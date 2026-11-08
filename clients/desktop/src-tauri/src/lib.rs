@@ -7,7 +7,6 @@ mod capture;
 mod config;
 mod context;
 mod panel;
-mod paths;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,8 +17,9 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::api::{Api, CommandIds};
-use crate::auth::TokenStore;
+use marskal_shell_common::{Api, GrantError, Tokens, await_grant};
+
+use crate::api::{Capture, CommandIds};
 use crate::capture::TaskFields;
 
 const SHORTCUT: &str = "CommandOrControl+Shift+M";
@@ -250,9 +250,9 @@ fn start_sign_in(app: AppHandle, server: String) -> Result<SignInStarted, String
             "MARSKAL_SERVER is set to {fixed}, so Marskal signs in there."
         ));
     }
-    let api = Api::new(&server);
+    let api = api::connect(&server);
     let device = api
-        .device_code()
+        .device_code(api::SCOPE)
         .map_err(|e| format!("Could not start signing in: {e}"))?;
 
     let link = device
@@ -272,71 +272,35 @@ fn start_sign_in(app: AppHandle, server: String) -> Result<SignInStarted, String
         previous.store(true, Ordering::Relaxed);
     }
 
-    let device_code = device.device_code.clone();
-    let interval = device.interval.max(1);
-    let expires_in = device.expires_in;
-    std::thread::spawn(move || {
-        poll_sign_in(app, api, server, device_code, interval, expires_in, cancel)
-    });
-
-    Ok(SignInStarted {
-        user_code: device.user_code,
-        verification_uri: device.verification_uri,
-    })
+    let started = SignInStarted {
+        user_code: device.user_code.clone(),
+        verification_uri: device.verification_uri.clone(),
+    };
+    std::thread::spawn(move || poll_sign_in(app, api, server, device, cancel));
+    Ok(started)
 }
 
 fn poll_sign_in(
     app: AppHandle,
     api: Api,
     server: String,
-    device_code: String,
-    mut interval: u64,
-    expires_in: u64,
+    device: marskal_shell_common::DeviceCode,
     cancel: Arc<AtomicBool>,
 ) {
-    let deadline = jiff::Timestamp::now().as_second() + expires_in as i64;
-    loop {
-        std::thread::sleep(std::time::Duration::from_secs(interval));
-        if cancel.load(Ordering::Relaxed) {
-            return;
-        }
-        match api.poll_token(&device_code) {
-            Ok(response) => {
-                let tokens = auth::Tokens::from_response(response);
-                if let Err(error) = TokenStore::new(&server).save(&tokens) {
-                    let _ = app.emit("sign-in-failed", error);
-                    return;
-                }
+    let message = match await_grant(&api, &device, || cancel.load(Ordering::Relaxed)) {
+        Ok(response) => match auth::store(&server).save(&Tokens::from_response(response)) {
+            Ok(()) => {
                 config::remember_server(&server);
                 let _ = app.emit("signed-in", ());
                 return;
             }
-            Err(api::ApiError::OAuth(code)) => match code.as_str() {
-                "authorization_pending" => {}
-                "slow_down" => interval += 5,
-                "access_denied" => {
-                    let _ = app.emit("sign-in-failed", "Sign-in was denied.".to_string());
-                    return;
-                }
-                "expired_token" => {
-                    let _ = app.emit("sign-in-failed", "The code expired. Try again.".to_string());
-                    return;
-                }
-                other => {
-                    let _ = app.emit("sign-in-failed", format!("Sign-in failed: {other}"));
-                    return;
-                }
-            },
-            Err(error) => {
-                let _ = app.emit("sign-in-failed", format!("Sign-in failed: {error}"));
-                return;
-            }
-        }
-        if jiff::Timestamp::now().as_second() > deadline {
-            let _ = app.emit("sign-in-failed", "The code expired. Try again.".to_string());
-            return;
-        }
-    }
+            Err(error) => error.to_string(),
+        },
+        Err(GrantError::Stopped) => return,
+        Err(GrantError::Expired) => "The code expired. Try again.".to_string(),
+        Err(error) => error.to_string(),
+    };
+    let _ = app.emit("sign-in-failed", message);
 }
 
 #[tauri::command]
@@ -378,13 +342,15 @@ async fn add_task(
 
 fn push_task(fields: &TaskFields, ids: CommandIds) -> Result<(), String> {
     let server = config::default_server().ok_or_else(|| "Sign in first.".to_string())?;
-    let api = Api::new(&server);
-    let store = TokenStore::new(&server);
-    let mut token = store.access_token(&api, None)?;
+    let api = api::connect(&server);
+    let store = auth::store(&server);
+    let mut token = store.access_token(&api, None).map_err(|e| e.to_string())?;
     match api.add_task(&token, fields, ids) {
         Ok(()) => Ok(()),
         Err(api::ApiError::Unauthorized) => {
-            token = store.access_token(&api, Some(&token))?;
+            token = store
+                .access_token(&api, Some(&token))
+                .map_err(|e| e.to_string())?;
             api.add_task(&token, fields, ids).map_err(|e| e.to_string())
         }
         Err(error) => Err(error.to_string()),

@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::paths;
+use marskal_shell_common::paths;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 struct SharedConfig {

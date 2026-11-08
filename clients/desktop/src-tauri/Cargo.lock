@@ -2352,7 +2352,7 @@ dependencies = [
  "cocoa",
  "core-foundation",
  "jiff",
- "keyring",
+ "marskal-shell-common",
  "objc",
  "serde",
  "serde_json",
@@ -2364,6 +2364,17 @@ dependencies = [
  "toml 1.2.1+spec-1.1.0",
  "ureq",
  "uuid",
+]
+
+[[package]]
+name = "marskal-shell-common"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "keyring",
+ "serde",
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]
