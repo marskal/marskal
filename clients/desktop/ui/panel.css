@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(oklch(99% 0.005 76), oklch(19.5% 0.009 76));
+  --text: light-dark(oklch(15.5% 0.008 76), oklch(97.2% 0.01 76));
+  --muted: light-dark(oklch(48% 0.015 76), oklch(70% 0.018 76));
+  --border: light-dark(oklch(90% 0.016 76), oklch(28% 0.011 76));
+  --accent: light-dark(oklch(42% 0.075 171), oklch(78% 0.1 171));
+  --accent-contrast: light-dark(oklch(99% 0.005 76), oklch(20% 0.035 171));
+  --danger: light-dark(oklch(50% 0.17 27), oklch(78% 0.11 27));
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+main {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.55rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+textarea {
+  resize: none;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#close {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0.2rem 0.4rem;
+}
+
+/* A plain `display` here would override the `hidden` attribute, so both
+   sections would stay on screen. */
+form:not([hidden]),
+#signin:not([hidden]),
+#sign-in-form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.source,
+.hint,
+#status,
+#code {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+#status:not(:empty) {
+  color: var(--danger);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

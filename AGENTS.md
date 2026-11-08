@@ -44,6 +44,7 @@ This file is **short and actionable**. Rationale and history live in
 | Go to, search | [0033](docs/adr/0033-go-to.md) |
 | Database collation | [0034](docs/adr/0034-builtin-collation.md) |
 | Browser extension | [0035](docs/adr/0035-browser-extension.md) |
+| Desktop capture widget | [0036](docs/adr/0036-desktop-capture.md) |
 | Development on GitHub | [0037](docs/adr/0037-github.md) |
 | Changelog, releases | [0038](docs/adr/0038-changelog-and-releases.md) |
 | Client library: replica and rules | [0039](docs/adr/0039-replica-and-rules.md) |
@@ -234,6 +235,9 @@ The repository root is the product, not the web app (ADR 0015).
   or edits tasks links the library. Sign-in and push live in
   `clients/webext-common`, which a capture extension links as
   `file:../webext-common`; it has no runtime dependencies.
+- `clients/desktop` (ADR 0036): a Tauri capture widget. A global hotkey
+  opens quick entry and pushes one inbox task. It links `core/replica` only
+  once it shows or edits tasks. Its `devenv.nix` is its own.
 - `clients/ios` (ADR 0029): iOS 27, Swift 6, SwiftUI. It links `core/replica`
   and `core/rules` through `core/ffi`, a UniFFI wrapper crate built into an
   XCFramework. The
