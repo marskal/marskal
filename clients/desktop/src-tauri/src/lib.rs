@@ -18,14 +18,20 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::api::Api;
+use crate::api::{Api, CommandIds};
 use crate::auth::TokenStore;
+use crate::capture::TaskFields;
+
 const SHORTCUT: &str = "CommandOrControl+Shift+M";
 
 struct AppState {
     shortcut_error: Mutex<Option<String>>,
     /// Set when a sign-in poll should stop.
     sign_in_cancel: Mutex<Option<Arc<AtomicBool>>>,
+    /// The ids of a capture that has not been confirmed. Sending the same
+    /// fields again reuses them, so the server applies the task once even
+    /// when an earlier answer was lost.
+    pending: Mutex<Option<(TaskFields, CommandIds)>>,
 }
 
 #[derive(serde::Serialize)]
@@ -64,6 +70,7 @@ pub fn run() {
         .manage(AppState {
             shortcut_error: Mutex::new(None),
             sign_in_cancel: Mutex::new(None),
+            pending: Mutex::new(None),
         })
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -144,7 +151,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => panel::open(app),
             "selection" => context::prompt_selection(),
-            "sign-out" => sign_out_current(app),
+            "sign-out" => {
+                let app = app.clone();
+                std::thread::spawn(move || sign_out_current(&app));
+            }
             "quit" => app.exit(0),
             _ => {}
         });
@@ -164,7 +174,25 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Runs `work` off the main thread. Tauri runs a synchronous command on the
+/// main thread, and these block on the network or the keychain.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .expect("a blocking command panicked")
+}
+
+/// Stops a sign-in still waiting for approval, then signs out. Blocks.
 fn sign_out_current(app: &AppHandle) {
+    if let Some(cancel) = app
+        .state::<AppState>()
+        .sign_in_cancel
+        .lock()
+        .expect("lock")
+        .take()
+    {
+        cancel.store(true, Ordering::Relaxed);
+    }
     if let Some(server) = config::default_server() {
         auth::sign_out(&server);
     }
@@ -172,21 +200,28 @@ fn sign_out_current(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn session(state: tauri::State<AppState>) -> Session {
-    let server = config::default_server().unwrap_or_default();
-    let signed_in = !server.is_empty() && auth::signed_in(&server);
-    Session {
-        signed_in,
-        server,
-        shortcut: shortcut_label().to_string(),
-        shortcut_error: state.shortcut_error.lock().expect("lock").clone(),
-        selection_hint: selection_hint(),
-    }
+async fn session(app: AppHandle) -> Session {
+    blocking(move || {
+        let server = config::default_server().unwrap_or_default();
+        let signed_in = !server.is_empty() && auth::signed_in(&server);
+        Session {
+            signed_in,
+            server,
+            shortcut: shortcut_label().to_string(),
+            shortcut_error: app
+                .state::<AppState>()
+                .shortcut_error
+                .lock()
+                .expect("lock")
+                .clone(),
+            selection_hint: selection_hint(),
+        }
+    })
+    .await
 }
 
-#[cfg(target_os = "macos")]
 fn selection_hint() -> Option<String> {
-    if macos_trusted() {
+    if context::selection_allowed() {
         None
     } else {
         Some(
@@ -196,32 +231,25 @@ fn selection_hint() -> Option<String> {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn macos_trusted() -> bool {
-    #[link(name = "ApplicationServices", kind = "framework")]
-    unsafe extern "C" {
-        fn AXIsProcessTrusted() -> u8;
-    }
-    unsafe { AXIsProcessTrusted() != 0 }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn selection_hint() -> Option<String> {
-    None
-}
-
 #[tauri::command]
 fn current_draft() -> Option<capture::Draft> {
     panel::latest()
 }
 
 #[tauri::command]
-fn begin_sign_in(
-    app: AppHandle,
-    state: tauri::State<AppState>,
-    server: String,
-) -> Result<SignInStarted, String> {
+async fn begin_sign_in(app: AppHandle, server: String) -> Result<SignInStarted, String> {
+    blocking(move || start_sign_in(app, server)).await
+}
+
+fn start_sign_in(app: AppHandle, server: String) -> Result<SignInStarted, String> {
     let server = config::normalize_server(&server)?;
+    if let Some(fixed) = config::env_server()
+        && fixed != server
+    {
+        return Err(format!(
+            "MARSKAL_SERVER is set to {fixed}, so Marskal signs in there."
+        ));
+    }
     let api = Api::new(&server);
     let device = api
         .device_code()
@@ -234,7 +262,8 @@ fn begin_sign_in(
     let _ = app.opener().open_url(link, None::<&str>);
 
     let cancel = Arc::new(AtomicBool::new(false));
-    if let Some(previous) = state
+    if let Some(previous) = app
+        .state::<AppState>()
         .sign_in_cancel
         .lock()
         .expect("lock")
@@ -311,25 +340,52 @@ fn poll_sign_in(
 }
 
 #[tauri::command]
-fn sign_out(app: AppHandle, state: tauri::State<AppState>) {
-    if let Some(cancel) = state.sign_in_cancel.lock().expect("lock").take() {
-        cancel.store(true, Ordering::Relaxed);
-    }
-    sign_out_current(&app);
+async fn sign_out(app: AppHandle) {
+    blocking(move || sign_out_current(&app)).await
 }
 
 #[tauri::command]
-fn add_task(title: String, notes: String, url: String, source: String) -> Result<(), String> {
-    let fields = capture::task_fields(&title, &notes, &url, &source)?;
+async fn add_task(
+    app: AppHandle,
+    title: String,
+    notes: String,
+    url: String,
+    source: String,
+) -> Result<(), String> {
+    blocking(move || {
+        let fields = capture::task_fields(&title, &notes, &url, &source)?;
+        let state = app.state::<AppState>();
+        let ids = {
+            let mut pending = state.pending.lock().expect("lock");
+            match pending.as_ref() {
+                Some((sent, ids)) if *sent == fields => *ids,
+                _ => {
+                    let ids = CommandIds::new();
+                    *pending = Some((fields.clone(), ids));
+                    ids
+                }
+            }
+        };
+        push_task(&fields, ids)?;
+        let mut pending = state.pending.lock().expect("lock");
+        if pending.as_ref().is_some_and(|(_, sent)| *sent == ids) {
+            *pending = None;
+        }
+        Ok(())
+    })
+    .await
+}
+
+fn push_task(fields: &TaskFields, ids: CommandIds) -> Result<(), String> {
     let server = config::default_server().ok_or_else(|| "Sign in first.".to_string())?;
     let api = Api::new(&server);
     let store = TokenStore::new(&server);
     let mut token = store.access_token(&api, None)?;
-    match api.add_task(&token, &fields) {
+    match api.add_task(&token, fields, ids) {
         Ok(()) => Ok(()),
         Err(api::ApiError::Unauthorized) => {
             token = store.access_token(&api, Some(&token))?;
-            api.add_task(&token, &fields).map_err(|e| e.to_string())
+            api.add_task(&token, fields, ids).map_err(|e| e.to_string())
         }
         Err(error) => Err(error.to_string()),
     }

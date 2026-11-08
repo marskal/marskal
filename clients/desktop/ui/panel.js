@@ -100,8 +100,15 @@ signIn.addEventListener("click", async () => {
   }
 });
 
+let adding = false;
+
 capture.addEventListener("submit", async (event) => {
   event.preventDefault();
+  // Enter twice, or Enter then the button, must not push two tasks.
+  if (adding) return;
+  adding = true;
+  const button = capture.querySelector("button[type=submit]");
+  if (button) button.disabled = true;
   setStatus("");
   try {
     await invoke("add_task", {
@@ -116,6 +123,9 @@ capture.addEventListener("submit", async (event) => {
     await invoke("hide");
   } catch (error) {
     setStatus(String(error));
+  } finally {
+    adding = false;
+    if (button) button.disabled = false;
   }
 });
 

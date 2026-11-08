@@ -178,12 +178,18 @@ impl Api {
         }
     }
 
-    /// One inbox task. The server places it.
-    pub fn add_task(&self, access_token: &str, fields: &TaskFields) -> Result<(), ApiError> {
+    /// One inbox task. The server places it. Sending the same `ids` again
+    /// applies it once.
+    pub fn add_task(
+        &self,
+        access_token: &str,
+        fields: &TaskFields,
+        ids: CommandIds,
+    ) -> Result<(), ApiError> {
         let command = Command {
-            id: Uuid::now_v7(),
+            id: ids.command,
             entity: "task",
-            entity_id: Uuid::now_v7(),
+            entity_id: ids.task,
             op: "insert",
             fields: Fields {
                 title: &fields.title,
@@ -202,12 +208,30 @@ impl Api {
 
         let results = json_or_error::<Results>(response)?.results;
         match results.first() {
-            Some(result) if result.status == "applied" || result.status == "noop" => Ok(()),
+            Some(result) if matches!(result.status.as_str(), "applied" | "noop" | "replayed") => {
+                Ok(())
+            }
             Some(result) => Err(ApiError::Http(422, rejection(result))),
             None => Err(ApiError::Http(
                 502,
                 "the server stopped before the task".into(),
             )),
+        }
+    }
+}
+
+/// The command id and the new task's id of one capture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CommandIds {
+    pub command: Uuid,
+    pub task: Uuid,
+}
+
+impl CommandIds {
+    pub fn new() -> Self {
+        Self {
+            command: Uuid::now_v7(),
+            task: Uuid::now_v7(),
         }
     }
 }

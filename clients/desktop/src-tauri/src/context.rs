@@ -13,6 +13,14 @@ pub fn snapshot() -> Snapshot {
     snapshot
 }
 
+/// Whether the selection can be read. Only macOS asks for a grant.
+pub fn selection_allowed() -> bool {
+    #[cfg(target_os = "macos")]
+    return macos::trusted();
+    #[cfg(not(target_os = "macos"))]
+    true
+}
+
 /// Ask the system to let the user grant Accessibility. macOS only; elsewhere
 /// there is nothing to ask.
 pub fn prompt_selection() {
@@ -108,6 +116,10 @@ mod macos {
                 |element| ax_string(element.as_CFTypeRef(), selected.as_concrete_TypeRef()),
             );
         snapshot
+    }
+
+    pub fn trusted() -> bool {
+        unsafe { AXIsProcessTrusted() != 0 }
     }
 
     pub fn prompt() {

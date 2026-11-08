@@ -122,9 +122,18 @@ fn source_line(snapshot: &Snapshot) -> String {
     }
 }
 
+/// A selection that is only an address. `check_url` accepts any scheme, so
+/// this also wants `//` after it, or a scheme that never has one, so that
+/// `TODO:refactor` or `localhost:8080` stays a title.
 fn whole_url(text: &str) -> Option<String> {
     let text = text.trim();
     if text.is_empty() || !one_line(text) {
+        return None;
+    }
+    let (scheme, rest) = text.split_once(':')?;
+    let addressed =
+        rest.starts_with("//") || matches!(scheme.to_ascii_lowercase().as_str(), "mailto" | "tel");
+    if !addressed {
         return None;
     }
     check_url(text).ok()
@@ -231,6 +240,19 @@ mod tests {
         let draft = draft(&snap(&long));
         assert_eq!(draft.title, "");
         assert_eq!(draft.notes.chars().count(), TITLE_MAX + 1);
+    }
+
+    #[test]
+    fn a_word_and_a_colon_is_a_title_not_a_url() {
+        for text in ["TODO:refactor", "Re:budget", "localhost:8080"] {
+            let draft = draft(&snap(text));
+            assert_eq!(draft.url, "", "{text}");
+            assert_eq!(draft.title, text);
+        }
+        assert_eq!(
+            draft(&snap("mailto:kvp@marskal.example")).url,
+            "mailto:kvp@marskal.example"
+        );
     }
 
     #[test]

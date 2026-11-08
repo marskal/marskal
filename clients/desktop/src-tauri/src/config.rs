@@ -1,6 +1,8 @@
-//! Which server to talk to. `MARSKAL_SERVER` wins, then the shared
-//! `config.toml` (the terminal client's file; this app does not write it),
-//! then the server this app last signed in to.
+//! Which server to talk to. `MARSKAL_SERVER` wins, then the server this app
+//! last signed in to, then the shared `config.toml` (the terminal client's
+//! file; this app does not write it). Sign-in, capture, and sign-out all go
+//! through `default_server`, so tokens are always looked up where they were
+//! saved.
 
 use serde::{Deserialize, Serialize};
 
@@ -27,11 +29,14 @@ pub fn normalize_server(server: &str) -> Result<String, String> {
     }
 }
 
-pub fn default_server() -> Option<String> {
-    if let Some(server) = std::env::var("MARSKAL_SERVER")
+pub fn env_server() -> Option<String> {
+    std::env::var("MARSKAL_SERVER")
         .ok()
         .and_then(|s| normalize_server(&s).ok())
-    {
+}
+
+pub fn default_server() -> Option<String> {
+    if let Some(server) = env_server().or_else(remembered_server) {
         return Some(server);
     }
 
@@ -46,7 +51,7 @@ pub fn default_server() -> Option<String> {
         return Some(server);
     }
 
-    remembered_server()
+    None
 }
 
 pub fn remembered_server() -> Option<String> {
