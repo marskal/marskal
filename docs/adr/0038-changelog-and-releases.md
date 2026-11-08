@@ -20,6 +20,7 @@ their own schedules:
 | iOS app (`clients/ios`) | the App Store | `project.yml` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`) |
 | Browser extension (`clients/browser`) | the Firefox and Chrome stores | `static/manifest.json` |
 | Thunderbird extension (`clients/thunderbird`) | the Thunderbird add-on store | `static/manifest.json` |
+| Desktop widget (`clients/desktop`) | a bundle built from source | `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` |
 
 `core/replica`, `core/rules`, `core/ffi`, `clients/shell-common`, and
 `clients/webext-common` are libraries that

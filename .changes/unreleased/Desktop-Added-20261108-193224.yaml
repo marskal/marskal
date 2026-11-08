@@ -1,0 +1,4 @@
+component: Desktop
+kind: Added
+body: "A desktop capture widget: press ⌘⇧M (Ctrl+Shift+M elsewhere) or click the menu-bar icon to add a task to your Inbox. On macOS it fills in the selected text and the window you were in; elsewhere the clipboard can fill it in. Sign in from the panel with a code."
+time: 2026-11-08T19:32:24.339022+01:00
