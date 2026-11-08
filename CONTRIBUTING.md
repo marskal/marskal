@@ -46,9 +46,11 @@ every iOS upload, release or not.
 To publish a version whose notes are already on `master` without a release
 PR, run the Release workflow by hand with that version.
 
-When a component's version moves to another file, or a component joins,
-change `tools/scripts/set-version` and the paths `tools/scripts/release`
-commits.
+A new component that ships joins in four places: its name under
+`components` in `.changie.yaml`, its version files in
+`tools/scripts/set-version` and in the paths `tools/scripts/release`
+commits, and a row in the version table of ADR 0038. When a version moves
+to another file, change the same two scripts.
 
 ## Updating Nix inputs
 

@@ -211,6 +211,8 @@ The repository root is the product, not the web app (ADR 0015).
 - Do not add a root `devenv.nix`.
 - **`tools/`** — repository-wide chores in a devenv of its own, not a
   program: `devenv shell release-pr` opens the release PR (ADR 0038).
+  A new client or app that ships joins the release in `.changie.yaml` and
+  `tools/scripts/` (`CONTRIBUTING.md`, Releasing).
 - **`core/replica/`** — the client's local replica (ADR 0018, ADR 0039):
   SQLite, outbox, pull merge, reads, and the operations every shell shares.
   **`core/rules/`** — functions of plain values the server has too (rank,
