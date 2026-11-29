@@ -1,6 +1,9 @@
-# A web/mix.lock change needs a new `depsHash` in web/nix/package.nix, or the
-# Nix build fails. On a Dependabot PR that changes the lock, this computes
-# the hash and commits it to the PR branch.
+# web/nix/package.nix pins two hashes that follow web/mix.lock: `depsHash`
+# for the Hex deps, and the mdex_native NIF's hash, which comes from the
+# checksum file in the mdex_native package. On a Dependabot PR that
+# changes the lock, or when run by hand on a branch, this computes both and
+# commits them. On every PR that touches the lock or the Nix files, it then
+# builds the package, so a stale hash fails the PR instead of the deploy.
 #
 # A push with GITHUB_TOKEN starts no other workflow, and Dependabot stops
 # rebasing a branch someone else has pushed to: comment
@@ -12,48 +15,81 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - web/mix.lock
+      - web/flake.nix
+      - web/flake.lock
+      - web/nix/**
+      - .github/workflows/deps-hash.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: deps-hash-${{ github.event.pull_request.number }}
+  group: deps-hash-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   deps-hash:
-    name: Update depsHash
+    name: Nix build
     runs-on: ubuntu-latest
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    env:
+      UPDATE: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.head_ref }}
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - uses: cachix/install-nix-action@v32
 
-      - name: Compute the hash
+      # Each hash is computed from its own derivation. Building the whole
+      # package would stop at whichever fetch fails first, and its "got:"
+      # line could belong to the other one.
+      - name: Compute depsHash
+        if: env.UPDATE == 'true'
         run: |
           file=web/nix/package.nix
           # An empty hash fails the deps derivation and prints the real one.
           sed -i -E 's|(depsHash = )"[^"]*";|\1"";|' "$file"
-          out=$(nix build ./web#default --no-link 2>&1 || true)
+          out=$(nix build ./web#default.mixFodDeps --no-link 2>&1 || true)
           hash=$(grep -oE 'got: +sha256-[A-Za-z0-9+/=]+' <<<"$out" | awk '{print $2}' | head -n1)
           if [ -z "$hash" ]; then
             echo "$out"
-            echo "::error::The build printed no deps hash."
+            echo "::error::The deps build printed no hash."
             exit 1
           fi
           sed -i -E "s|(depsHash = )\"\";|\1\"$hash\";|" "$file"
           echo "depsHash = $hash"
 
-      - name: Commit the hash
+      - name: Compute the mdex_native NIF hashes
+        if: env.UPDATE == 'true'
+        run: |
+          file=web/nix/package.nix
+          deps=$(nix build ./web#default.mixFodDeps --no-link --print-out-paths)
+          checksums="$deps/mdex_native/checksum-Elixir.MDExNative.Native.exs"
+          version=$(nix eval --raw ./web#default.mdexNativeNif.path.name | grep -oE 'v[0-9][^-]*')
+          grep -oE 'triple = "[^"]+"' "$file" | cut -d'"' -f2 | while read -r triple; do
+            name="libmdex_native_nif-$version-nif-2.15-$triple.so.tar.gz"
+            hash=$(grep -F "\"$name\"" "$checksums" | grep -oE 'sha256:[0-9a-f]{64}' || true)
+            if [ -z "$hash" ]; then
+              cat "$checksums"
+              echo "::error::No checksum for $name."
+              exit 1
+            fi
+            perl -0pi -e "s|(triple = \"\Q$triple\E\";\s*hash = )\"[^\"]*\"|\$1\"$hash\"|" "$file"
+            echo "$triple = $hash"
+          done
+
+      - name: Commit the hashes
+        if: env.UPDATE == 'true'
         run: |
           if git diff --quiet; then
-            echo "depsHash is current."
+            echo "The hashes are current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Update depsHash for mix.lock"
+          git commit -am "Update Nix hashes for mix.lock"
           git push
+
+      - name: Build the package
+        run: nix build ./web#default --no-link -L

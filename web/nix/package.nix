@@ -59,7 +59,8 @@ let
   );
 
   # One entry per system we build on. Hashes are the sha256 values from
-  # deps/mdex_native/checksum-Elixir.MDExNative.Native.exs.
+  # deps/mdex_native/checksum-Elixir.MDExNative.Native.exs; the deps-hash
+  # workflow updates them with depsHash.
   mdexNativeNifs = {
     x86_64-linux = {
       triple = "x86_64-unknown-linux-gnu";
@@ -145,6 +146,10 @@ beamPackages.mixRelease {
   postBuild = ''
     mix do deps.loadpaths --no-deps-check, assets.deploy
   '';
+
+  # The deps-hash workflow builds these on their own, so that a missing
+  # hash names the derivation it belongs to.
+  passthru = { inherit mixFodDeps mdexNativeNif; };
 
   meta = {
     description = "Personal task manager";

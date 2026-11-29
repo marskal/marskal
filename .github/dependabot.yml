@@ -3,8 +3,8 @@
 # major across directories is one PR. A dependency bump changes nothing a
 # user reads, so each PR is labelled `no changelog` (ADR 0038).
 #
-# A web/mix.lock bump also needs a new `depsHash` in web/nix/package.nix;
-# the Nix deps hash workflow commits it to the PR.
+# A web/mix.lock bump also needs a new `depsHash` and mdex_native NIF hash
+# in web/nix/package.nix; the Nix deps hash workflow commits them to the PR.
 version: 2
 
 updates:
