@@ -28,8 +28,12 @@ struct HomeTab: View {
                     SyncStatus()
                 }
                 Section {
-                    Button("Sign Out", role: .destructive) {
+                    Button(role: .destructive) {
                         confirmingSignOut = true
+                    } label: {
+                        // Red icon too: a list tints it, not the role.
+                        Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                            .foregroundStyle(.red)
                     }
                 } footer: {
                     // A footer, not a row, so it does not look like something to tap.
