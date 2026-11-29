@@ -35,7 +35,7 @@
 }:
 let
   pname = "marskal";
-  version = "0.4.0";
+  version = "0.5.0";
 
   depsHash = "sha256-pH99SA0Hc7o1aVw94bSJMsvoDRUWda4u88gzzayAN7I=";
 
