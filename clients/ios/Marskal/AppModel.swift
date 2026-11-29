@@ -1,6 +1,7 @@
 import Foundation
 import MarskalKit
 import Observation
+import SwiftUI
 import UIKit
 import WidgetKit
 
@@ -45,6 +46,16 @@ final class AppModel {
         (UserDefaults.standard.stringArray(forKey: AppModel.collapsedKey) ?? []).compactMap(UUID.init(uuidString:)))
     private static let collapsedKey = "collapsedTasks"
     var problem: Problem?
+    /// The tab shown, and the views open on the Home tab.
+    var tab: AppTab = .home
+    var homePath = NavigationPath()
+    /// The Inbox's capture sheet, from the app icon's menu.
+    var capturing = false
+    /// The launch view is open, or a quick action opened another.
+    private var started = false
+    private var backgroundedAt: Date?
+    /// How long the app is away before it opens the launch view again.
+    private static let away: TimeInterval = 60 * 60
     /// The version the server last said it needs, when this one is older.
     private(set) var outdated: String?
 
@@ -63,10 +74,14 @@ final class AppModel {
         NotificationCenter.default.addObserver(forName: .marskalStoreChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
+        NotificationCenter.default.addObserver(forName: .marskalQuickAction, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.performQuickAction() }
+        }
         if let saved = AppGroup.server {
             let session = Session(server: saved, tokens: tokens)
             if session.isSignedIn { self.session = session }
         }
+        performQuickAction()
     }
 
     /// The locale dates and text go by: the user's preference, once a sync
@@ -126,6 +141,10 @@ final class AppModel {
         AppGroup.server = nil
         WidgetCenter.shared.reloadAllTimelines()
         self.session = nil
+        QuickActions.offer(false)
+        tab = .home
+        homePath = NavigationPath()
+        started = false
         inbox = []
         agenda = []
         projects = []
@@ -163,8 +182,54 @@ final class AppModel {
             }
         }
         reload()
+        openStartIfAway()
+        QuickActions.offer(true)
         sync()
         listen()
+    }
+
+    // MARK: Navigation
+
+    /// The view the home view preference names (ADR 0023). Open tasks has
+    /// no view here yet, so it opens the Inbox.
+    var startRoute: HomeRoute {
+        switch preferences?.homeView {
+        case .agenda: .agenda
+        case .flagged: .flagged
+        default: .inbox
+        }
+    }
+
+    /// Shows a view on the Home tab, with the Home list one step back.
+    func open(_ route: HomeRoute) {
+        tab = .home
+        homePath = NavigationPath([route])
+    }
+
+    // At launch, and after a while in the background, as a fresh start.
+    private func openStartIfAway() {
+        let away = backgroundedAt.map { Date.now.timeIntervalSince($0) >= Self.away } ?? !started
+        backgroundedAt = nil
+        guard away else { return }
+        started = true
+        capturing = false
+        open(startRoute)
+    }
+
+    private func performQuickAction() {
+        guard session != nil, let action = QuickActions.pending else { return }
+        QuickActions.pending = nil
+        // It chose where to go: the launch view does not take over after it.
+        started = true
+        backgroundedAt = nil
+        switch action {
+        case .capture:
+            open(.inbox)
+            capturing = true
+        case .inbox: open(.inbox)
+        case .agenda: open(.agenda)
+        case .flagged: open(.flagged)
+        }
     }
 
     /// Keeps the sync event stream open while the app is in the foreground,
@@ -189,6 +254,7 @@ final class AppModel {
     func deactivate() async {
         let application = UIApplication.shared
         let id = application.beginBackgroundTask(withName: "Close the database")
+        backgroundedAt = .now
         listenTask?.cancel()
         listenTask = nil
         // Send what is waiting now rather than when the app comes back.

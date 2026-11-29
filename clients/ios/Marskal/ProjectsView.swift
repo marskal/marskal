@@ -6,7 +6,7 @@ import SwiftUI
 struct ProjectsView: View {
     static let folderSymbol = "folder"
     static let projectSymbol = "list.bullet.rectangle"
-    static let inboxSymbol = "tray"
+    nonisolated static let inboxSymbol = "tray"
     static let noProjectSymbol = "circle.dashed"
 
     var body: some View {

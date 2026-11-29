@@ -8,66 +8,42 @@ struct InboxView: View {
     @State private var capturing = false
     @State private var moving: TaskItem?
     @State private var addingSubtask: TaskItem?
-    @State private var confirmingSignOut = false
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(TaskOutline(tasks: model.inbox, collapsed: model.collapsed).rows) { row($0) }
-                } footer: {
-                    SyncStatus()
-                }
+        List {
+            Section {
+                ForEach(TaskOutline(tasks: model.inbox, collapsed: model.collapsed).rows) { row($0) }
+            } footer: {
+                SyncStatus()
             }
-            .animation(.default, value: model.inbox.map(\.id))
-            .overlay {
-                if model.inbox.isEmpty && !model.syncing {
-                    if model.hidesDeferred(at: .inbox) {
-                        DeferredHidden()
-                    } else {
-                        ContentUnavailableView("The Inbox is empty", systemImage: "tray")
-                    }
-                }
-            }
-            .refreshable { await model.refresh() }
-            .navigationTitle("Inbox")
-            .taskDestination()
-            .showDeferredToggle()
-            .toolbar {
-                // Not the bottom bar: the tab bar covers it.
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Add to Inbox", systemImage: "plus") { capturing = true }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                            confirmingSignOut = true
-                        }
-                    } label: {
-                        Label("More", systemImage: "ellipsis")
-                    }
-                }
-            }
-            .sheet(isPresented: $capturing) {
-                CaptureSheet(place: .inbox)
-            }
-            .sheet(item: $moving) { task in
-                MoveSheet(task: task)
-            }
-            .sheet(item: $addingSubtask) { task in
-                CaptureSheet(under: task)
-            }
-            .confirmationDialog("Sign out?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
-                Button("Sign Out", role: .destructive) {
-                    Task { await model.signOut() }
-                }
-            } message: {
-                if model.pending > 0 {
-                    Text("\(model.pending) changes on this device have not reached the server, and will be lost.")
+        }
+        .animation(.default, value: model.inbox.map(\.id))
+        .overlay {
+            if model.inbox.isEmpty && !model.syncing {
+                if model.hidesDeferred(at: .inbox) {
+                    DeferredHidden()
                 } else {
-                    Text("The tasks on this device are removed. They stay on the server.")
+                    ContentUnavailableView("The Inbox is empty", systemImage: "tray")
                 }
             }
+        }
+        .refreshable { await model.refresh() }
+        .navigationTitle("Inbox")
+        .showDeferredToggle()
+        .toolbar {
+            // Not the bottom bar: the tab bar covers it.
+            ToolbarItem(placement: .primaryAction) {
+                Button("Add to Inbox", systemImage: "plus") { capturing = true }
+            }
+        }
+        .sheet(isPresented: $capturing) {
+            CaptureSheet(place: .inbox)
+        }
+        .sheet(item: $moving) { task in
+            MoveSheet(task: task)
+        }
+        .sheet(item: $addingSubtask) { task in
+            CaptureSheet(under: task)
         }
     }
 

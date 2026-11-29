@@ -1,0 +1,4 @@
+component: iOS
+kind: Changed
+body: The Inbox, Today, and Flagged are now on a Home tab, which opens your home view at launch and after an hour away. Long-press the app icon to add to the Inbox or open one of them.
+time: 2026-11-29T12:35:00.000000+01:00

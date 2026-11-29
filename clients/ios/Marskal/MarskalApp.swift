@@ -5,6 +5,7 @@ import SwiftUI
 
 @main
 struct MarskalApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -51,22 +52,19 @@ struct RootView: View {
             if model.session == nil {
                 SignInView()
             } else {
-                TabView {
-                    Tab("Inbox", systemImage: "tray") {
-                        InboxView()
+                TabView(selection: $model.tab) {
+                    Tab("Home", systemImage: "house", value: .home) {
+                        HomeTab()
                     }
-                    Tab("Projects", systemImage: ProjectsView.folderSymbol) {
+                    Tab("Projects", systemImage: ProjectsView.folderSymbol, value: .projects) {
                         ProjectsView()
                     }
-                    Tab("Tags", systemImage: TagsView.tagSymbol) {
+                    Tab("Tags", systemImage: TagsView.tagSymbol, value: .tags) {
                         TagsView()
                     }
-                    Tab("Agenda", systemImage: "calendar") {
-                        AgendaView()
-                    }
-                    Tab("Flagged", systemImage: FlaggedView.flagSymbol) {
-                        FlaggedView()
-                    }
+                }
+                .sheet(isPresented: $model.capturing) {
+                    CaptureSheet(place: .inbox)
                 }
             }
         }

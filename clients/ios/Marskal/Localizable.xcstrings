@@ -157,16 +157,6 @@
         }
       }
     },
-    "Agenda" : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agenda"
-          }
-        }
-      }
-    },
     "All deferred" : {
       "localizations" : {
         "da" : {
@@ -382,6 +372,16 @@
         }
       }
     },
+    "Home" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjem"
+          }
+        }
+      }
+    },
     "Inbox" : {
       "localizations" : {
         "da" : {
@@ -477,9 +477,6 @@
           }
         }
       }
-    },
-    "More" : {
-
     },
     "Move" : {
 
@@ -722,7 +719,14 @@
       }
     },
     "Server" : {
-
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        }
+      }
     },
     "Server address" : {
 
@@ -771,6 +775,16 @@
     },
     "Sign-in did not finish" : {
 
+    },
+    "Signed in to %@" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logget ind på %@"
+          }
+        }
+      }
     },
     "Synced %@" : {
 
