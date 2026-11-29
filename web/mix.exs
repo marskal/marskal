@@ -112,6 +112,7 @@ defmodule Marskal.MixProject do
       ],
       ci: [
         "compile --warnings-as-errors",
+        "deps.unlock --check-unused",
         "format --check-formatted",
         "gettext.extract --check-up-to-date",
         "test",
