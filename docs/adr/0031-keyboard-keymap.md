@@ -38,10 +38,24 @@ are the product, so they are recorded here.
   task inline on an outline, as a sibling of the current row. Below a row
   whose subtasks show, the new task is its first subtask, where it reads
   on screen. A title is required, so no blank task is saved.
-  Enter adds it and opens the next row below it; Escape, or leaving the
-  row empty, ends and returns to the last row. A list without an outline
+  Enter adds it and opens the next row below it. Once a title has been
+  typed, leaving the field adds it too, and the inspector edits that
+  saved task. Escape, or leaving the row empty, ends without saving and
+  returns to the last row. A list without an outline
   has no place to put it, so there the keys focus the page's add field,
   or the inbox capture when the page has none.
+  The add field below a task list (inbox, project, tag) works the same
+  way: once a title is typed, the inspector shows it, leaving the field
+  adds the task and the inspector edits it, and Enter adds it and keeps
+  the field for the next. The page files the task where its field says.
+  While a new task is typed, the inspector shows the whole task form,
+  with where the task will go. Only the title takes typing: the first use
+  of any other field saves the task, and that field goes on in the saved
+  task, a click included. Without a title, focus stays on the title.
+  All of this is for an inspector beside the list. Where it is a sheet
+  over the list, it would cover what is typed, so a new task has no
+  inspector: only Enter adds it, and a typed title waits when the row
+  or field is left.
 - One current row. A click and the movement keys both select it, and it
   has one highlight. Where the inspector is a pane beside the list, it
   shows the current row, and focus stays on the list, so the keys go on
