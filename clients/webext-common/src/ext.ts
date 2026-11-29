@@ -11,7 +11,9 @@ export interface Storage {
 export interface Ext {
   storage: {
     local: Storage;
-    onChanged: { addListener(listener: (changes: Record<string, unknown>, area: string) => void): void };
+    onChanged: {
+      addListener(listener: (changes: Record<string, unknown>, area: string) => void): void;
+    };
   };
   permissions: {
     request(permissions: { origins: string[] }): Promise<boolean>;

@@ -60,7 +60,9 @@ export function startOptions(config: OptionsConfig): void {
   signOutButton.addEventListener("click", () => {
     signOutButton.disabled = true;
     void signOut(config.clientId)
-      .catch((error: unknown) => show(`Signed out here; the server was not told: ${describeError(error)}`))
+      .catch((error: unknown) =>
+        show(`Signed out here; the server was not told: ${describeError(error)}`),
+      )
       .finally(() => {
         signOutButton.disabled = false;
         void render();

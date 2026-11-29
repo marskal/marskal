@@ -15,7 +15,11 @@ const ADD_LINK = "add-link";
 // Also run on an update, when the menu may still be there.
 api.runtime.onInstalled.addListener(async () => {
   await api.contextMenus.removeAll();
-  api.contextMenus.create({ id: ADD_PAGE, title: "Add page to Marskal inbox", contexts: ["page", "selection"] });
+  api.contextMenus.create({
+    id: ADD_PAGE,
+    title: "Add page to Marskal inbox",
+    contexts: ["page", "selection"],
+  });
   api.contextMenus.create({ id: ADD_LINK, title: "Add link to Marskal inbox", contexts: ["link"] });
 });
 
@@ -26,7 +30,11 @@ api.contextMenus.onClicked.addListener((info, tab) => {
 
 function menuFields(info: MenuClick, tab: Tab | undefined): TaskFields | null {
   if (info.menuItemId === ADD_LINK && info.linkUrl) {
-    return linkFields({ text: info.linkText ?? null, url: info.linkUrl, pageUrl: info.pageUrl ?? tab?.url ?? null });
+    return linkFields({
+      text: info.linkText ?? null,
+      url: info.linkUrl,
+      pageUrl: info.pageUrl ?? tab?.url ?? null,
+    });
   }
   const url = tab?.url ?? info.pageUrl;
   if (info.menuItemId === ADD_PAGE && url) {
@@ -46,5 +54,10 @@ async function add(fields: TaskFields): Promise<void> {
 }
 
 function notify(message: string): Promise<string> {
-  return api.notifications.create({ type: "basic", title: "Marskal", message, iconUrl: "icon-128.png" });
+  return api.notifications.create({
+    type: "basic",
+    title: "Marskal",
+    message,
+    iconUrl: "icon-128.png",
+  });
 }

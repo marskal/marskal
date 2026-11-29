@@ -16,7 +16,9 @@ declare namespace messenger {
   }
 
   namespace messages {
-    function listInlineTextParts(messageId: number): Promise<{ contentType: string; content: string }[]>;
+    function listInlineTextParts(
+      messageId: number,
+    ): Promise<{ contentType: string; content: string }[]>;
     function continueList(messageListId: string): Promise<MessageList>;
   }
 
@@ -29,7 +31,10 @@ declare namespace messenger {
   }
 
   namespace tabs {
-    function query(query: { active?: boolean; currentWindow?: boolean }): Promise<{ id?: number }[]>;
+    function query(query: {
+      active?: boolean;
+      currentWindow?: boolean;
+    }): Promise<{ id?: number }[]>;
   }
 
   namespace menus {
@@ -47,7 +52,12 @@ declare namespace messenger {
   }
 
   namespace notifications {
-    function create(options: { type: "basic"; title: string; message: string; iconUrl?: string }): Promise<string>;
+    function create(options: {
+      type: "basic";
+      title: string;
+      message: string;
+      iconUrl?: string;
+    }): Promise<string>;
   }
 
   namespace windows {

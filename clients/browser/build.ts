@@ -57,6 +57,6 @@ for (const [name, manifest] of Object.entries(targets)) {
 
   await cp(new URL("style.css", common), new URL("style.css", out));
   await cp(new URL("./static/", root), out, { recursive: true });
-  await writeFile(new URL("manifest.json", out), JSON.stringify(manifest, null, 2) + "\n");
+  await writeFile(new URL("manifest.json", out), `${JSON.stringify(manifest, null, 2)}\n`);
   for (const { size, png } of icons) await writeFile(new URL(`icon-${size}.png`, out), png);
 }

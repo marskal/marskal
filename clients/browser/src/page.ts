@@ -1,7 +1,7 @@
 // A web page or link as an inbox task (ADR 0035). Pure, so Node can test it.
 
 import type { TaskFields } from "@marskal/webext-common/command";
-import { NOTES_MAX, URL_MAX, cleanTitle, fit, length } from "@marskal/webext-common/text";
+import { cleanTitle, fit, length, NOTES_MAX, URL_MAX } from "@marskal/webext-common/text";
 
 const CUT_MARK = "\n\n[Cut to fit.]";
 

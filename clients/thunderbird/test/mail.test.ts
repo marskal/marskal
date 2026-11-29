@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  NOTES_MAX,
-  TITLE_MAX,
+  type Mail,
   messageText,
   messageUrl,
+  NOTES_MAX,
   senderName,
+  TITLE_MAX,
   taskFields,
   title,
-  type Mail,
 } from "../src/mail.ts";
 
 const mail: Mail = {
@@ -24,7 +24,8 @@ const isoDate = (date: Date) => date.toISOString();
 test("a message becomes an inbox task", () => {
   assert.deepEqual(taskFields(mail, isoDate), {
     title: "Invoice for October",
-    notes: "From: Ada Lovelace <ada@marskal.example>  \nDate: 2026-10-08T09:30:00.000Z\n\nPlease pay by Friday.",
+    notes:
+      "From: Ada Lovelace <ada@marskal.example>  \nDate: 2026-10-08T09:30:00.000Z\n\nPlease pay by Friday.",
     url: "mid:abc.123@mail.marskal.example",
     inbox: true,
   });
@@ -38,8 +39,14 @@ test("without text the notes are the sender and date", () => {
 });
 
 test("a message without a subject is titled by its sender", () => {
-  assert.equal(title({ subject: "  ", author: "Ada Lovelace <ada@marskal.example>" }), "Mail from Ada Lovelace");
-  assert.equal(title({ subject: "", author: "<ada@marskal.example>" }), "Mail from ada@marskal.example");
+  assert.equal(
+    title({ subject: "  ", author: "Ada Lovelace <ada@marskal.example>" }),
+    "Mail from Ada Lovelace",
+  );
+  assert.equal(
+    title({ subject: "", author: "<ada@marskal.example>" }),
+    "Mail from ada@marskal.example",
+  );
   assert.equal(title({ subject: "", author: "" }), "Mail");
 });
 
@@ -78,6 +85,9 @@ test("plain text is preferred to HTML", async () => {
     ),
     "Hi\nthere",
   );
-  assert.equal(await messageText([{ contentType: "text/html", content: "<p>Hi</p>" }], convert), "converted <p>Hi</p>");
+  assert.equal(
+    await messageText([{ contentType: "text/html", content: "<p>Hi</p>" }], convert),
+    "converted <p>Hi</p>",
+  );
   assert.equal(await messageText([], convert), null);
 });

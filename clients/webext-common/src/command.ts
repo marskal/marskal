@@ -35,7 +35,11 @@ export interface Outcome {
  * UUIDv7 generator. The extension passes its own, so this package has no
  * dependencies of its own to install.
  */
-export function insertCommand(fields: TaskFields, newId: () => string, now: Date = new Date()): Command {
+export function insertCommand(
+  fields: TaskFields,
+  newId: () => string,
+  now: Date = new Date(),
+): Command {
   return {
     id: newId(),
     entity: "task",

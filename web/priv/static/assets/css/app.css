@@ -93,8 +93,9 @@
   --radius: 8px;
   --space: 1rem;
   /* The default typeface; a user preference may later swap it. */
-  --font: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto,
-    Ubuntu, Cantarell, sans-serif;
+  --font:
+    "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu,
+    Cantarell, sans-serif;
   /* Code, and Markdown source where columns must line up. The named faces
      have the box-drawing characters drawn tables need, which Consolas lacks;
      elsewhere the system's own monospace. */
@@ -520,7 +521,8 @@ h1 {
 }
 
 /* The row wash covers this button, so its own fill would sit inside the bar. */
-.nav-row:is(:hover, :focus-within, :has(> a.inspect-row.is-selected)) > .nav-toggle:is(:hover, :focus-visible) {
+.nav-row:is(:hover, :focus-within, :has(> a.inspect-row.is-selected))
+  > .nav-toggle:is(:hover, :focus-visible) {
   background: transparent;
 }
 
@@ -641,7 +643,9 @@ h1 {
 }
 
 .sidebar-links a:not([aria-current="page"]):focus-visible,
-.nav-tree > .nav-row:not(:has(> .nav-toggle)) > a:not(.inspect-row):not([aria-current="page"]):focus-visible,
+.nav-tree
+  > .nav-row:not(:has(> .nav-toggle))
+  > a:not(.inspect-row):not([aria-current="page"]):focus-visible,
 .nav-row:not(:has(> .nav-toggle)) > a.inspect-row:not(.is-selected):focus-visible {
   margin-inline: -0.4rem;
   padding-inline: 0.4rem;
@@ -651,7 +655,9 @@ h1 {
 
 @media (hover: hover) {
   .sidebar-links a:not([aria-current="page"]):hover,
-  .nav-tree > .nav-row:not(:has(> .nav-toggle)) > a:not(.inspect-row):not([aria-current="page"]):hover,
+  .nav-tree
+    > .nav-row:not(:has(> .nav-toggle))
+    > a:not(.inspect-row):not([aria-current="page"]):hover,
   .nav-row:not(:has(> .nav-toggle)) > a.inspect-row:not(.is-selected):hover {
     margin-inline: -0.4rem;
     padding-inline: 0.4rem;
@@ -1303,11 +1309,15 @@ a.btn {
 
 /* JS.show and JS.hide transitions, from CoreComponents.show/2 and hide/2. */
 .fx-ease-out {
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.3s ease-out;
 }
 
 .fx-ease-in {
-  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+  transition:
+    opacity 0.2s ease-in,
+    transform 0.2s ease-in;
 }
 
 .fx-away {

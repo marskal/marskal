@@ -2,7 +2,7 @@
 // the message to the inbox (ADR 0024).
 
 import { account, push, SignedOut } from "@marskal/webext-common/account";
-import { insertCommand, type Command } from "@marskal/webext-common/command";
+import { type Command, insertCommand } from "@marskal/webext-common/command";
 import { cleanTitle, describeError } from "@marskal/webext-common/text";
 import { v7 as uuidv7 } from "uuid";
 import { readMessage } from "./capture.ts";

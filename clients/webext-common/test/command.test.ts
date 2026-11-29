@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { v7 as uuidv7 } from "uuid";
-import { insertCommand, outcome } from "../src/command.ts";
 import type { TaskFields } from "../src/command.ts";
+import { insertCommand, outcome } from "../src/command.ts";
 
 const fields = (title: string): TaskFields => ({ title, notes: "", url: null, inbox: true });
 
@@ -40,14 +40,18 @@ test("rejected and missing commands are problems", () => {
     ),
     {
       added: 1,
-      problems: ["“B” was refused: title can't be blank.", "“C” was not added; the server stopped first."],
+      problems: [
+        "“B” was refused: title can't be blank.",
+        "“C” was not added; the server stopped first.",
+      ],
     },
   );
 });
 
 test("a rejection without field errors gives its reason", () => {
   const command = insertCommand(fields("A"), uuidv7);
-  assert.deepEqual(outcome([command], [{ id: command.id, status: "rejected", reason: "not_found" }]).problems, [
-    "“A” was refused: not_found.",
-  ]);
+  assert.deepEqual(
+    outcome([command], [{ id: command.id, status: "rejected", reason: "not_found" }]).problems,
+    ["“A” was refused: not_found."],
+  );
 });

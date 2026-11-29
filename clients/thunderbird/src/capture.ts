@@ -3,7 +3,10 @@
 import type { TaskFields } from "@marskal/webext-common/command";
 import { messageText, taskFields } from "./mail.ts";
 
-export async function readMessage(message: messenger.MessageHeader, withText: boolean): Promise<TaskFields> {
+export async function readMessage(
+  message: messenger.MessageHeader,
+  withText: boolean,
+): Promise<TaskFields> {
   const text = withText
     ? await messageText(await messenger.messages.listInlineTextParts(message.id), (html) =>
         messenger.messengerUtilities.convertToPlainText(html),
