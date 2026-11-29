@@ -37,7 +37,7 @@ let
   pname = "marskal";
   version = "0.5.0";
 
-  depsHash = "sha256-pH99SA0Hc7o1aVw94bSJMsvoDRUWda4u88gzzayAN7I=";
+  depsHash = "sha256-Vwa0qFrSWSKshX+QNkXLqTYofbBdVSz8o/HxHEIXerw=";
 
   src = lib.fileset.toSource {
     root = ../.;
@@ -59,11 +59,12 @@ let
   );
 
   # One entry per system we build on. Hashes are the sha256 values from
-  # deps/mdex_native/checksum-Elixir.MDExNative.Native.exs.
+  # deps/mdex_native/checksum-Elixir.MDExNative.Native.exs; the deps-hash
+  # workflow updates them with depsHash.
   mdexNativeNifs = {
     x86_64-linux = {
       triple = "x86_64-unknown-linux-gnu";
-      hash = "sha256:9a5ae57c9ee192c21c121832ce102aa9817087d26522582fd44dd16b6add5110";
+      hash = "sha256:a47f7d480d0773ba35695c3de1b48932cbe80d151675ae2ef3c833cdac8037b2";
     };
   };
 
@@ -145,6 +146,10 @@ beamPackages.mixRelease {
   postBuild = ''
     mix do deps.loadpaths --no-deps-check, assets.deploy
   '';
+
+  # The deps-hash workflow builds these on their own, so that a missing
+  # hash names the derivation it belongs to.
+  passthru = { inherit mixFodDeps mdexNativeNif; };
 
   meta = {
     description = "Personal task manager";
