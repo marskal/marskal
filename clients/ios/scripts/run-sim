@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Installs the simulator build from scripts/build-app and launches it,
+# quitting the copy that is running. With no simulator booted, boots
+# MARSKAL_SIMULATOR (an iPhone 17 unless set) and opens DeviceHub.
+#
+# Run from the clients/ios devenv shell, after scripts/build-app.
+
+set -euo pipefail
+
+ios=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ios"
+
+# Xcode's xcrun, not the Nix shell's, which has no simctl.
+xcode() { /usr/bin/env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$@"; }
+
+app=build/derived/Build/Products/Debug-iphonesimulator/Marskal.app
+if [ ! -d "$app" ]; then
+  echo "No simulator build. Run scripts/build-app first." >&2
+  exit 1
+fi
+
+if ! xcode xcrun simctl list devices booted | grep -q '(Booted)'; then
+  xcode xcrun simctl boot "${MARSKAL_SIMULATOR:-iPhone 17}"
+  xcode open -a DeviceHub
+fi
+
+xcode xcrun simctl terminate booted app.marskal.ios 2>/dev/null || true
+xcode xcrun simctl install booted "$app"
+xcode xcrun simctl launch booted app.marskal.ios >/dev/null
+echo "Launched Marskal in the simulator"

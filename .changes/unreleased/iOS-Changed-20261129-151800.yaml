@@ -1,0 +1,4 @@
+component: iOS
+kind: Changed
+body: The app and its widgets use the web app's teal as their accent color, in place of the system blue.
+time: 2026-11-29T15:18:00.000000+01:00
