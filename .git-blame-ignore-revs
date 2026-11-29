@@ -1,0 +1,4 @@
+# Formatting-only commits, skipped by git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# Format TypeScript and CSS with Biome
+896fa9222c26eade12100cd7907748419a135ea7
