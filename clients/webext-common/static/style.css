@@ -96,5 +96,6 @@ button:disabled {
 }
 
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden wins over any display a rule sets. */
   display: none !important;
 }

@@ -1,6 +1,6 @@
-# The capture extensions' checks (tsc and node --test) in each one's devenv.
-# A change to clients/webext-common checks it and both extensions that
-# bundle it (ADR 0024, ADR 0035).
+# The capture extensions' checks (tsc, Biome, and node --test) in each
+# one's devenv. A change to clients/webext-common or biome.json checks it
+# and both extensions that bundle it (ADR 0024, ADR 0035).
 name: Extensions
 
 on:
@@ -9,6 +9,7 @@ on:
       - "clients/webext-common/**"
       - "clients/browser/**"
       - "clients/thunderbird/**"
+      - biome.json
       - .github/workflows/extensions.yml
   push:
     branches: [master]
@@ -16,6 +17,7 @@ on:
       - "clients/webext-common/**"
       - "clients/browser/**"
       - "clients/thunderbird/**"
+      - biome.json
 
 permissions:
   contents: read
@@ -48,6 +50,7 @@ jobs:
           all=(clients/webext-common clients/browser clients/thunderbird)
           has '\.github/workflows/extensions\.yml' && add "${all[@]}"
           has 'clients/webext-common/' && add "${all[@]}"
+          has 'biome\.json'            && add "${all[@]}"
           has 'clients/browser/'       && add clients/browser
           has 'clients/thunderbird/'   && add clients/thunderbird
           json=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -sc 'map(select(. != ""))')
@@ -76,5 +79,5 @@ jobs:
       - name: Install devenv
         run: nix profile add nixpkgs#devenv
 
-      - name: tsc and tests
-        run: devenv shell -- bash -euo pipefail -c 'npm ci && npm run check && npm test'
+      - name: tsc, Biome, and tests
+        run: devenv shell -- bash -euo pipefail -c 'npm ci && npm run check && npm run lint && npm test'

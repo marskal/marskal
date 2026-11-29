@@ -1,5 +1,5 @@
 # The web app's checks: `mix ci` (compile, format, Gettext, tests, Credo,
-# Dialyzer, ex_dna, reach) and the TypeScript check, in web/'s devenv.
+# Dialyzer, ex_dna, reach) and the asset checks (tsc, Biome), in web/'s devenv.
 # core/fixtures is here because Marskal.FixturesTest reads it.
 #
 # Postgres is a service container, not devenv's: the shell sets PGHOST and
@@ -12,12 +12,14 @@ on:
     paths:
       - "web/**"
       - "core/fixtures/**"
+      - biome.json
       - .github/workflows/web.yml
   push:
     branches: [master]
     paths:
       - "web/**"
       - "core/fixtures/**"
+      - biome.json
 
 permissions:
   contents: read
