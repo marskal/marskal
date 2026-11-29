@@ -4,6 +4,21 @@ What changed in each release of Marskal, by component. One version
 covers every component; a component without a section did not change
 (ADR 0038).
 
+## 0.5.0 - 2026-11-29
+
+### Web
+
+#### Added
+
+- A task typed into an outline shows in the inspector beside the list. Leaving its title saves it, and the inspector goes on editing it. ([#122](https://github.com/marskal/marskal/pull/122))
+- The add field below the inbox, a project, or a tag shows the new task in the inspector too, with the whole task form, and the first use of a field other than the title saves the task. On a narrow window, where the inspector would cover the list, a new task stays out of it. ([#122](https://github.com/marskal/marskal/pull/122))
+
+### iOS
+
+#### Added
+
+- Indent and outdent tasks from a swipe or a task’s menu, and collapse a task’s subtasks with the chevron before it. ([#192](https://github.com/marskal/marskal/pull/192))
+
 ## 0.4.0 - 2026-11-21
 
 ### Web

@@ -1,4 +1,0 @@
-component: Web
-kind: Added
-body: A task typed into an outline shows in the inspector beside the list. Leaving its title saves it, and the inspector goes on editing it.
-time: 2026-11-29T09:01:50.000000+01:00

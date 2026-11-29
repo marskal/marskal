@@ -1,4 +1,0 @@
-component: Web
-kind: Added
-body: The add field below the inbox, a project, or a tag shows the new task in the inspector too, with the whole task form, and the first use of a field other than the title saves the task. On a narrow window, where the inspector would cover the list, a new task stays out of it.
-time: 2026-11-29T09:01:59.000000+01:00
