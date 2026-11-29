@@ -1,0 +1,80 @@
+# The web app's checks: `mix ci` (compile, format, Gettext, tests, Credo,
+# Dialyzer, ex_dna, reach) and the asset checks (tsc, Biome), in web/'s devenv.
+# core/fixtures is here because Marskal.FixturesTest reads it.
+#
+# Postgres is a service container, not devenv's: the shell sets PGHOST and
+# PGPORT to 127.0.0.1:8271, so the container listens there, initialised as
+# web/devenv.nix initialises its cluster (ADR 0034).
+name: Web
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "core/fixtures/**"
+      - biome.json
+      - .github/workflows/web.yml
+  push:
+    branches: [master]
+    paths:
+      - "web/**"
+      - "core/fixtures/**"
+      - biome.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: mix ci
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    services:
+      postgres:
+        image: postgres:18
+        ports: ["8271:5432"]
+        env:
+          POSTGRES_USER: runner
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: >-
+            --encoding=UTF8
+            --locale-provider=builtin
+            --builtin-locale=PG_UNICODE_FAST
+            --locale=C.UTF-8
+        options: >-
+          --health-cmd "pg_isready -U runner"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v17
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      # Hex packages, compiled deps, and Dialyzer's PLTs. devenv puts
+      # MIX_HOME in .devenv/state/mix.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.hex
+            web/deps
+            web/_build
+            web/.devenv/state/mix
+          key: mix-${{ runner.os }}-${{ hashFiles('web/mix.lock', 'web/devenv.lock') }}
+          restore-keys: mix-${{ runner.os }}-
+
+      - name: mix ci
+        env:
+          MIX_ENV: test
+        run: devenv shell -- bash -euo pipefail -c 'mix deps.get && mix assets.check && mix ci'

@@ -32,4 +32,7 @@ const icon = await readFile(
 );
 const style =
   "<style>svg { color: #18181b } @media (prefers-color-scheme: dark) { svg { color: #fbfbfe } }</style>";
-await writeFile(new URL("icon.svg", dist), icon.replace(/<svg[^>]*>/, (tag) => `${tag}\n  ${style}`));
+await writeFile(
+  new URL("icon.svg", dist),
+  icon.replace(/<svg[^>]*>/, (tag) => `${tag}\n  ${style}`),
+);

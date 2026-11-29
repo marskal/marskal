@@ -23,7 +23,10 @@ export interface Browser {
     create(properties: { url: string }): Promise<Tab>;
   };
   scripting: {
-    executeScript<T>(injection: { target: { tabId: number }; func: () => T }): Promise<{ result?: T }[]>;
+    executeScript<T>(injection: {
+      target: { tabId: number };
+      func: () => T;
+    }): Promise<{ result?: T }[]>;
   };
   contextMenus: {
     create(properties: { id: string; title: string; contexts: string[] }): void;
@@ -31,7 +34,12 @@ export interface Browser {
     onClicked: { addListener(listener: (info: MenuClick, tab?: Tab) => void): void };
   };
   notifications: {
-    create(options: { type: "basic"; title: string; message: string; iconUrl: string }): Promise<string>;
+    create(options: {
+      type: "basic";
+      title: string;
+      message: string;
+      iconUrl: string;
+    }): Promise<string>;
   };
   runtime: {
     openOptionsPage(): Promise<void>;

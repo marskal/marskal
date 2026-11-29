@@ -140,7 +140,10 @@ export class Api {
 
   async #form<T>(endpoint: keyof Endpoints, fields: Record<string, string>): Promise<T> {
     const endpoints = await this.#metadata();
-    const response = await send(endpoints[endpoint], { method: "POST", body: new URLSearchParams(fields) });
+    const response = await send(endpoints[endpoint], {
+      method: "POST",
+      body: new URLSearchParams(fields),
+    });
     return json<T>(response);
   }
 }
@@ -152,7 +155,11 @@ export function clientHeader(clientId: string, version: string): string {
 
 /** Tokens go only over HTTPS, wherever the metadata points. */
 export function requireHttps(endpoints: Endpoints): Endpoints {
-  const used = [endpoints.device_authorization_endpoint, endpoints.token_endpoint, endpoints.revocation_endpoint];
+  const used = [
+    endpoints.device_authorization_endpoint,
+    endpoints.token_endpoint,
+    endpoints.revocation_endpoint,
+  ];
   for (const url of used) {
     if (!url?.startsWith("https://")) {
       throw new ApiError("http", `The server named an endpoint that is not HTTPS: ${url}`);
@@ -181,8 +188,10 @@ async function json<T>(response: Response): Promise<T> {
   if (response.ok && body !== null) return body as T;
 
   const code = (body as { error?: unknown } | null)?.error;
-  if (response.status === 401) throw new ApiError("unauthorized", "The server did not accept the sign-in.");
-  if (response.status === 403) throw new ApiError("forbidden", "This device is not allowed to add tasks.");
+  if (response.status === 401)
+    throw new ApiError("unauthorized", "The server did not accept the sign-in.");
+  if (response.status === 403)
+    throw new ApiError("forbidden", "This device is not allowed to add tasks.");
   if (response.status === 426) {
     const minimum = (body as { minimum_version?: unknown } | null)?.minimum_version;
     const needed = typeof minimum === "string" ? minimum : null;

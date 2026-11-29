@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TITLE_MAX, cleanTitle, fit, length } from "../src/text.ts";
+import { cleanTitle, fit, length, TITLE_MAX } from "../src/text.ts";
 
 test("titles collapse whitespace and are cut by code point", () => {
   assert.equal(cleanTitle("  Invoice\tfor \n October "), "Invoice for October");

@@ -1,7 +1,7 @@
 // A message as an inbox task (ADR 0024). Pure, so Node can test it.
 
 import type { TaskFields } from "@marskal/webext-common/command";
-import { NOTES_MAX, TITLE_MAX, URL_MAX, clip, fit } from "@marskal/webext-common/text";
+import { clip, fit, NOTES_MAX, TITLE_MAX, URL_MAX } from "@marskal/webext-common/text";
 
 export { NOTES_MAX, TITLE_MAX };
 
@@ -75,7 +75,9 @@ export async function messageText(
     plain.length > 0
       ? plain.map((part) => part.content)
       : await Promise.all(
-          parts.filter((part) => part.contentType === "text/html").map((part) => toPlainText(part.content)),
+          parts
+            .filter((part) => part.contentType === "text/html")
+            .map((part) => toPlainText(part.content)),
         );
 
   const text = texts
@@ -86,5 +88,7 @@ export async function messageText(
 }
 
 function localDate(date: Date): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+    date,
+  );
 }

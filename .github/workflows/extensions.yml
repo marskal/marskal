@@ -1,0 +1,83 @@
+# The capture extensions' checks (tsc, Biome, and node --test) in each
+# one's devenv. A change to clients/webext-common or biome.json checks it
+# and both extensions that bundle it (ADR 0024, ADR 0035).
+name: Extensions
+
+on:
+  pull_request:
+    paths:
+      - "clients/webext-common/**"
+      - "clients/browser/**"
+      - "clients/thunderbird/**"
+      - biome.json
+      - .github/workflows/extensions.yml
+  push:
+    branches: [master]
+    paths:
+      - "clients/webext-common/**"
+      - "clients/browser/**"
+      - "clients/thunderbird/**"
+      - biome.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extensions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find the packages to check
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ steps.dirs.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Map changed paths to packages
+        id: dirs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE...$HEAD" 2>/dev/null || git ls-files)
+          has() { grep -qE "^$1" <<<"$changed"; }
+          dirs=()
+          add() { for d in "$@"; do [[ " ${dirs[*]} " == *" $d "* ]] || dirs+=("$d"); done; }
+          all=(clients/webext-common clients/browser clients/thunderbird)
+          has '\.github/workflows/extensions\.yml' && add "${all[@]}"
+          has 'clients/webext-common/' && add "${all[@]}"
+          has 'biome\.json'            && add "${all[@]}"
+          has 'clients/browser/'       && add clients/browser
+          has 'clients/thunderbird/'   && add clients/thunderbird
+          json=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -sc 'map(select(. != ""))')
+          echo "dirs=$json" >> "$GITHUB_OUTPUT"
+          echo "Packages: $json"
+
+  check:
+    name: ${{ matrix.dir }}
+    needs: changes
+    if: needs.changes.outputs.dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.changes.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v17
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - name: tsc, Biome, and tests
+        run: devenv shell -- bash -euo pipefail -c 'npm ci && npm run check && npm run lint && npm test'

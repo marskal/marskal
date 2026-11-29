@@ -13,7 +13,11 @@ const MENU_ID = "add-to-inbox";
 const MAX_MESSAGES = 1000;
 
 messenger.runtime.onInstalled.addListener(() => {
-  messenger.menus.create({ id: MENU_ID, title: "Add to Marskal inbox", contexts: ["message_list"] });
+  messenger.menus.create({
+    id: MENU_ID,
+    title: "Add to Marskal inbox",
+    contexts: ["message_list"],
+  });
 });
 
 messenger.menus.onClicked.addListener((info) => {
@@ -34,7 +38,8 @@ async function addSelected(list: messenger.MessageList): Promise<void> {
     );
     const { added, problems } = await push(CLIENT_ID, commands);
 
-    const summary = added === 1 ? "Added 1 message to the inbox." : `Added ${added} messages to the inbox.`;
+    const summary =
+      added === 1 ? "Added 1 message to the inbox." : `Added ${added} messages to the inbox.`;
     await notify([summary, ...problems].join("\n"));
   } catch (error) {
     await notify(describeError(error));
@@ -43,5 +48,10 @@ async function addSelected(list: messenger.MessageList): Promise<void> {
 }
 
 function notify(message: string): Promise<string> {
-  return messenger.notifications.create({ type: "basic", title: "Marskal", message, iconUrl: "logo.svg" });
+  return messenger.notifications.create({
+    type: "basic",
+    title: "Marskal",
+    message,
+    iconUrl: "logo.svg",
+  });
 }

@@ -4,7 +4,7 @@
 // device out (ADR 0021).
 
 import { Api, ApiError, type TokenResponse } from "./api.ts";
-import { outcome, type Command, type Outcome } from "./command.ts";
+import { type Command, type Outcome, outcome } from "./command.ts";
 import { ext } from "./ext.ts";
 
 export interface Account {
@@ -76,7 +76,10 @@ function fresh(clientId: string, force: boolean): Promise<Account> {
     try {
       tokens = await new Api(current.server, clientId).refresh(current.refreshToken);
     } catch (error) {
-      if (error instanceof ApiError && (error.code === "invalid_grant" || error.kind === "unauthorized")) {
+      if (
+        error instanceof ApiError &&
+        (error.code === "invalid_grant" || error.kind === "unauthorized")
+      ) {
         await ext().storage.local.remove(KEY);
         throw new SignedOut();
       }

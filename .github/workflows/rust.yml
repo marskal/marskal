@@ -1,0 +1,103 @@
+# Each Rust program's checks (rustfmt, Clippy, tests) in its own devenv,
+# for the programs a change reaches: a crate's own files, a crate it links
+# by path, or core/fixtures, which rules and replica run (ADR 0018, 0039).
+name: Rust
+
+on:
+  pull_request:
+    paths:
+      - "core/rules/**"
+      - "core/replica/**"
+      - "core/ffi/**"
+      - "core/fixtures/**"
+      - "clients/shell-common/**"
+      - "clients/terminal/**"
+      - .github/workflows/rust.yml
+  push:
+    branches: [master]
+    paths:
+      - "core/rules/**"
+      - "core/replica/**"
+      - "core/ffi/**"
+      - "core/fixtures/**"
+      - "clients/shell-common/**"
+      - "clients/terminal/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Find the crates to check
+    runs-on: ubuntu-latest
+    outputs:
+      dirs: ${{ steps.dirs.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Map changed paths to crates
+        id: dirs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE...$HEAD" 2>/dev/null || git ls-files)
+          has() { grep -qE "^$1" <<<"$changed"; }
+          dirs=()
+          add() { for d in "$@"; do [[ " ${dirs[*]} " == *" $d "* ]] || dirs+=("$d"); done; }
+          all=(core/rules core/replica core/ffi clients/shell-common clients/terminal)
+          has '\.github/workflows/rust\.yml' && add "${all[@]}"
+          has 'core/rules/'           && add core/rules core/replica core/ffi clients/terminal
+          has 'core/fixtures/'        && add core/rules core/replica
+          has 'core/replica/'         && add core/replica core/ffi clients/terminal
+          has 'core/ffi/'             && add core/ffi
+          has 'clients/shell-common/' && add clients/shell-common clients/terminal
+          has 'clients/terminal/'     && add clients/terminal
+          json=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -sc 'map(select(. != ""))')
+          echo "dirs=$json" >> "$GITHUB_OUTPUT"
+          echo "Crates: $json"
+
+  check:
+    name: ${{ matrix.dir }}
+    needs: changes
+    if: needs.changes.outputs.dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.changes.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v17
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ matrix.dir }}/target
+          key: cargo-${{ runner.os }}-${{ matrix.dir }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.dir), format('{0}/devenv.lock', matrix.dir)) }}
+          restore-keys: cargo-${{ runner.os }}-${{ matrix.dir }}-
+
+      - name: rustfmt, Clippy, tests
+        run: |
+          devenv shell -- bash -euo pipefail -c '
+            cargo fmt --check
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
+          '

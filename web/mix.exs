@@ -92,7 +92,12 @@ defmodule Marskal.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["esbuild.install --if-missing", "cmd --cd assets npm ci"],
-      "assets.check": ["compile", "cmd --cd assets npm run --silent typecheck"],
+      "assets.check": [
+        "compile",
+        "cmd --cd assets npm run --silent typecheck",
+        "cmd --cd assets npm run --silent lint"
+      ],
+      "assets.format": ["cmd --cd assets npm run --silent format"],
       "assets.build": ["compile", "esbuild marskal"],
       "assets.deploy": [
         "esbuild marskal --minify",
@@ -100,6 +105,7 @@ defmodule Marskal.MixProject do
       ],
       precommit: [
         "compile --warnings-as-errors",
+        "assets.format",
         "assets.check",
         "deps.unlock --unused",
         "format",
@@ -112,6 +118,7 @@ defmodule Marskal.MixProject do
       ],
       ci: [
         "compile --warnings-as-errors",
+        "deps.unlock --check-unused",
         "format --check-formatted",
         "gettext.extract --check-up-to-date",
         "test",

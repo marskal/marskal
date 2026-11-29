@@ -7,7 +7,9 @@
   --accent: #2f6f5e;
   --accent-fg: #ffffff;
   --space: 0.75rem;
-  font: 14px/1.4 system-ui, sans-serif;
+  font:
+    14px / 1.4 system-ui,
+    sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -82,7 +84,9 @@ button:disabled {
 }
 
 .code {
-  font: 600 1.5rem/1 ui-monospace, monospace;
+  font:
+    600 1.5rem / 1 ui-monospace,
+    monospace;
   letter-spacing: 0.1em;
 }
 
@@ -96,5 +100,6 @@ button:disabled {
 }
 
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden wins over any display a rule sets. */
   display: none !important;
 }
