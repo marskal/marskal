@@ -74,7 +74,11 @@ jobs:
           key: mix-${{ runner.os }}-${{ hashFiles('web/mix.lock', 'web/devenv.lock') }}
           restore-keys: mix-${{ runner.os }}-
 
+      # mix clean drops the app's cached build, not deps or PLTs. A
+      # recompile over the cached protocol consolidation (a version bump
+      # in mix.exs does it) warns about Inspect for User, and
+      # --warnings-as-errors fails on that.
       - name: mix ci
         env:
           MIX_ENV: test
-        run: devenv shell -- bash -euo pipefail -c 'mix deps.get && mix assets.check && mix ci'
+        run: devenv shell -- bash -euo pipefail -c 'mix deps.get && mix clean && mix assets.check && mix ci'
