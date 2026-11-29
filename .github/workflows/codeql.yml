@@ -1,0 +1,82 @@
+# CodeQL, for the languages a change touches. GitHub's default setup scans
+# every language on every PR; this replaces it, so default setup must be
+# off (Settings → Code security → CodeQL analysis → Switch to advanced).
+#
+# A PR or push to master scans the languages its files are in; the weekly
+# run scans them all. Categories match default setup's, so alerts carry over.
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Find the languages to scan
+    runs-on: ubuntu-latest
+    outputs:
+      languages: ${{ steps.languages.outputs.languages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Map changed paths to languages
+        id: languages
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          all='["actions","javascript-typescript","rust"]'
+          if [[ "$EVENT" == schedule ]]; then
+            echo "languages=$all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed=$(git diff --name-only "$BASE...$HEAD" 2>/dev/null); then
+            echo "languages=$all" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          has() { grep -qE "$1" <<<"$changed"; }
+          langs=()
+          has '^\.github/workflows/codeql\.yml$' && langs=(actions javascript-typescript rust)
+          has '^\.github/(workflows|actions)/' && langs+=(actions)
+          has '\.(ts|tsx|js|mjs|cjs)$|(^|/)package(-lock)?\.json$' && langs+=(javascript-typescript)
+          has '\.rs$|(^|/)Cargo\.(toml|lock)$' && langs+=(rust)
+          json=$(printf '%s\n' "${langs[@]}" | sort -u | jq -R . | jq -sc 'map(select(. != ""))')
+          echo "languages=$json" >> "$GITHUB_OUTPUT"
+          echo "Languages: $json"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.languages != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
