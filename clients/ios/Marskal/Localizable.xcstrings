@@ -342,6 +342,16 @@
         }
       }
     },
+    "Flag a task, or its project, to keep it here." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markér en opgave eller dens projekt for at have den her."
+          }
+        }
+      }
+    },
     "Flagged" : {
       "localizations" : {
         "da" : {
@@ -562,6 +572,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noter"
+          }
+        }
+      }
+    },
+    "Nothing flagged" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet er markeret"
           }
         }
       }
@@ -815,6 +835,16 @@
     },
     "The address you open Marskal at in a browser." : {
 
+    },
+    "The flagged tasks still to do are deferred or unavailable." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De markerede opgaver, der mangler, er udsat eller utilgængelige."
+          }
+        }
+      }
     },
     "The local data could not be read" : {
 

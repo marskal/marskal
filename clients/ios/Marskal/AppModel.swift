@@ -385,6 +385,23 @@ final class AppModel {
         return shown((try? store.tasks(filter: .tag(id: id))) ?? [])
     }
 
+    /// Open tasks flagged by themselves or by their project, the Inbox's
+    /// included (ADR 0025). Flat: a parent task does not flag its subtasks.
+    /// Deferred and unavailable ones only while deferred ones are shown.
+    var flagged: [TaskItem] {
+        _ = revision
+        guard let store else { return [] }
+        return (try? store.tasks(filter: .flagged(unavailable: showsDeferred))) ?? []
+    }
+
+    /// Whether flagged tasks are hidden because they are deferred or
+    /// unavailable.
+    var hidesFlagged: Bool {
+        _ = revision
+        guard !showsDeferred, let store else { return false }
+        return !((try? store.tasks(filter: .flagged(unavailable: true))) ?? []).isEmpty
+    }
+
     /// To-do tasks with no tags, the Inbox's included.
     var untagged: [TaskItem] {
         _ = revision

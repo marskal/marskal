@@ -148,6 +148,9 @@ struct TaskRow<Detail: View>: View {
     var showsProject = true
     /// Its dates under the title; off where the list shows its time.
     var showsDates = true
+    /// "Inbox" under the title of a task in the Inbox, where the list mixes
+    /// places.
+    var marksInbox = false
     /// Its row in an outline, for a button that shows or hides its subtasks.
     var outline: TaskOutline.Row?
     let complete: () -> Void
@@ -168,12 +171,16 @@ struct TaskRow<Detail: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
                 let project = showsProject ? task.project : nil
-                if project != nil || (showsDates && RowDates.any(task)) {
+                let inInbox = marksInbox && task.inbox
+                if project != nil || inInbox || (showsDates && RowDates.any(task)) {
                     HStack(spacing: 10) {
                         if let project {
                             Text(project)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
+                        } else if inInbox {
+                            Text("Inbox")
+                                .foregroundStyle(.secondary)
                         }
                         if showsDates {
                             RowDates(task: task)
@@ -200,11 +207,11 @@ struct TaskRow<Detail: View>: View {
 extension TaskRow where Detail == EmptyView {
     init(
         task: TaskItem, indented: Bool = true, showsProject: Bool = true, showsDates: Bool = true,
-        outline: TaskOutline.Row? = nil, complete: @escaping () -> Void
+        marksInbox: Bool = false, outline: TaskOutline.Row? = nil, complete: @escaping () -> Void
     ) {
         self.init(
             task: task, indented: indented, showsProject: showsProject, showsDates: showsDates,
-            outline: outline, complete: complete
+            marksInbox: marksInbox, outline: outline, complete: complete
         ) { EmptyView() }
     }
 }

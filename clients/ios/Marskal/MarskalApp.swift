@@ -64,6 +64,9 @@ struct RootView: View {
                     Tab("Agenda", systemImage: "calendar") {
                         AgendaView()
                     }
+                    Tab("Flagged", systemImage: FlaggedView.flagSymbol) {
+                        FlaggedView()
+                    }
                 }
             }
         }
