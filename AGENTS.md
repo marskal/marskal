@@ -49,6 +49,7 @@ This file is **short and actionable**. Rationale and history live in
 | Client library: replica and rules | [0039](docs/adr/0039-replica-and-rules.md) |
 | Client versions | [0040](docs/adr/0040-client-versions.md) |
 | Project boards, sections | [0041](docs/adr/0041-project-boards.md) |
+| Daily agenda email | [0042](docs/adr/0042-agenda-email.md) |
 | Repository layout | [0015](docs/adr/0015-repository-layout.md) |
 
 ---

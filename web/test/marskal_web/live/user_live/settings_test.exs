@@ -133,5 +133,23 @@ defmodule MarskalWeb.UserLive.SettingsTest do
       assert has_element?(lv, "#settings-tabs a[aria-current=page]", "Preferences")
       refute has_element?(lv, "#email_form")
     end
+
+    test "turns the daily agenda email on, and sets when it comes", %{conn: conn} do
+      user = user_fixture()
+      {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")
+
+      assert has_element?(lv, "#preferences_agenda_email_at[disabled]")
+
+      lv |> form("#preferences_form", preferences: %{agenda_email: "true"}) |> render_change()
+      refute has_element?(lv, "#preferences_agenda_email_at[disabled]")
+
+      lv
+      |> form("#preferences_form", preferences: %{agenda_email_at: "06:30"})
+      |> render_change()
+
+      preferences = Accounts.preferences(Accounts.get_user!(user.id))
+      assert preferences.agenda_email
+      assert preferences.agenda_email_at == ~T[06:30:00]
+    end
   end
 end

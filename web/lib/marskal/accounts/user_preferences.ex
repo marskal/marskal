@@ -10,7 +10,15 @@ defmodule Marskal.Accounts.UserPreferences do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @required [:timezone, :week_start, :locale, :home_view, :keymap]
+  @required [
+    :timezone,
+    :week_start,
+    :locale,
+    :home_view,
+    :keymap,
+    :agenda_email,
+    :agenda_email_at
+  ]
   @fields @required ++ [:default_review_interval]
   @home_views [:inbox, :open_tasks, :agenda, :flagged]
   @keymaps [:standard, :vim]
@@ -32,6 +40,9 @@ defmodule Marskal.Accounts.UserPreferences do
     field :keymap, Ecto.Enum, values: @keymaps, default: :standard
     # The review interval new projects take; nil is Never (ADR 0026).
     field :default_review_interval, Marskal.ReviewInterval, default: Duration.new!(day: 7)
+    # Whether the day's agenda is emailed, and when on the user's clock (ADR 0042).
+    field :agenda_email, :boolean, default: false
+    field :agenda_email_at, :time, default: ~T[07:00:00]
     field :user_id, Ecto.UUID, source: :user_id
 
     timestamps(type: :utc_datetime)
@@ -56,7 +67,9 @@ defmodule Marskal.Accounts.UserPreferences do
     |> validate_inclusion(:locale, Enum.map(Marskal.Cldr.known_locale_names(), &to_string/1))
     |> check_constraint(:week_start, name: :user_preferences_week_start)
     |> check_constraint(:home_view, name: :user_preferences_home_view)
+    |> update_change(:agenda_email_at, &%{&1 | second: 0, microsecond: {0, 0}})
     |> check_constraint(:keymap, name: :user_preferences_keymap)
+    |> check_constraint(:agenda_email_at, name: :user_preferences_agenda_email_at)
     |> check_constraint(:default_review_interval,
       name: :user_preferences_default_review_interval
     )
