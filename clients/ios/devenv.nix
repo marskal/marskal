@@ -18,4 +18,8 @@
     pkgs.resvg # scripts/make-icons renders the logo
     pkgs.imagemagick
   ];
+
+  # On the PATH in the shell, from any directory: `devenv shell -- build-app`.
+  scripts.build-app.exec = ''exec "$DEVENV_ROOT/scripts/build-app" "$@"'';
+  scripts.run-sim.exec = ''exec "$DEVENV_ROOT/scripts/run-sim" "$@"'';
 }

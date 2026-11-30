@@ -19,19 +19,20 @@ committed. Run it again after any change to `core/replica`, `core/rules`, or `co
 ## Build and run the app
 
 ```sh
-devenv shell -- scripts/build-app
+devenv shell -- build-app
+devenv shell -- run-sim
 ```
 
-This generates `Marskal.xcodeproj` from `project.yml` with XcodeGen, builds
-the app for the simulator, and adds new strings to
-`Marskal/Localizable.xcstrings` (commit that file). Install and launch it:
+`build-app` generates `Marskal.xcodeproj` from `project.yml` with XcodeGen,
+builds the app for the simulator, and adds new strings to
+`Marskal/Localizable.xcstrings` (commit that file). `run-sim` installs that
+build and launches it, in place of a copy already running; with no
+simulator booted it boots an iPhone 17 (`MARSKAL_SIMULATOR` names another)
+and opens DeviceHub. Both are devenv scripts, so inside `devenv shell` they
+work from any directory.
 
-```sh
-xcrun simctl boot "iPhone 17"
-open -a DeviceHub
-xcrun simctl install booted build/derived/Build/Products/Debug-iphonesimulator/Marskal.app
-xcrun simctl launch booted app.marskal.ios
-```
+Run Xcode's tools, such as `xcrun simctl`, outside the devenv shell: its
+`xcrun` is Nix's, which has no `simctl`. The scripts run Xcode's own.
 
 After an Xcode update, `xcrun simctl` may say CoreSimulator is out of date.
 Run `sudo xcodebuild -runFirstLaunch` once.
