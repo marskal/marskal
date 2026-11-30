@@ -22,14 +22,12 @@ let draftSource = "";
 function setStatus(message) {
   status.textContent = message ?? "";
   status.hidden = status.textContent === "";
-  fit();
 }
 
 function showCapture() {
   signin.hidden = true;
   capture.hidden = false;
   title.focus();
-  fit();
 }
 
 function showSignIn() {
@@ -40,18 +38,22 @@ function showSignIn() {
   signIn.disabled = false;
   server.disabled = false;
   server.focus();
-  fit();
 }
 
 function showCode(userCode) {
   signInForm.hidden = true;
   code.hidden = false;
   code.textContent = `Enter ${userCode} in the browser.`;
-  fit();
 }
 
+const main = document.querySelector("main");
+
+// The window takes the panel's height. Any part that appears, disappears,
+// or wraps to more lines refits it, with no fit() call after each change.
+const fitter = new ResizeObserver(() => fit());
+for (const el of main.children) fitter.observe(el);
+
 function fit() {
-  const main = document.querySelector("main");
   const style = getComputedStyle(main);
   const children = [...main.children].filter((el) => !el.hidden);
   const gap = parseFloat(style.rowGap) || 0;
