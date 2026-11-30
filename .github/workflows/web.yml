@@ -64,7 +64,7 @@ jobs:
 
       # Hex packages, compiled deps, and Dialyzer's PLTs. devenv puts
       # MIX_HOME in .devenv/state/mix.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.hex
