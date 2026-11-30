@@ -37,6 +37,7 @@ updates:
       - /core/ffi
       - /clients/shell-common
       - /clients/terminal
+      - /clients/desktop/src-tauri
     schedule:
       interval: weekly
     labels: [no changelog]

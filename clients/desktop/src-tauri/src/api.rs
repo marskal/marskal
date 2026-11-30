@@ -53,6 +53,7 @@ pub fn connect(server: &str) -> Api {
     Api::new(
         server,
         CLIENT_ID,
+        env!("CARGO_PKG_VERSION"),
         concat!("marskal-desktop/", env!("CARGO_PKG_VERSION")),
     )
 }
@@ -91,9 +92,7 @@ impl Capture for Api {
         };
 
         let response = self
-            .agent()
-            .post(self.url("/api/v1/sync/push"))
-            .header("authorization", &format!("Bearer {access_token}"))
+            .sync_post("/api/v1/sync/push", access_token)
             .send_json(json!({ "commands": [command] }));
 
         let results = json_or_error::<Results>(response)?.results;
