@@ -61,6 +61,9 @@ impl std::fmt::Display for ApiError {
                 )
             }
             ApiError::OAuth(code) => write!(f, "the server said {code}"),
+            ApiError::Http(status, body) if body.is_empty() => {
+                write!(f, "the server answered {status}")
+            }
             ApiError::Http(status, body) => write!(f, "the server answered {status}: {body}"),
             ApiError::Network(message) => f.write_str(message),
         }
@@ -240,8 +243,24 @@ pub fn json_or_error<T: serde::de::DeserializeOwned>(
             .and_then(|v| v["error"].as_str().map(str::to_string))
         {
             Some(code) => Err(ApiError::OAuth(code)),
-            None => Err(ApiError::Http(status, body)),
+            None => Err(ApiError::Http(status, summary(&body))),
         },
+    }
+}
+
+/// What of an error body is worth showing: its first line of plain text,
+/// shortened. An HTML page, such as a framework's error page, says nothing a
+/// user can read in one line, so it is dropped.
+fn summary(body: &str) -> String {
+    const LIMIT: usize = 200;
+    let body = body.trim();
+    if body.starts_with('<') {
+        return String::new();
+    }
+    let line = body.lines().next().unwrap_or_default().trim();
+    match line.char_indices().nth(LIMIT) {
+        Some((end, _)) => format!("{}…", &line[..end]),
+        None => line.to_string(),
     }
 }
 
@@ -255,6 +274,28 @@ mod tests {
             .status(status)
             .body(body)
             .unwrap())
+    }
+
+    #[test]
+    fn an_html_error_page_is_left_out() {
+        let page = "<!DOCTYPE html>\n<html><head><title>CompileError</title></head></html>";
+        match json_or_error::<Value>(answer(500, page)) {
+            Err(error @ ApiError::Http(500, _)) => {
+                assert_eq!(error.to_string(), "the server answered 500")
+            }
+            other => panic!("expected Http(500), got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_plain_error_keeps_its_first_line_shortened() {
+        let body = format!("{}\nsecond line", "x".repeat(300));
+        match json_or_error::<Value>(answer(502, &body)) {
+            Err(ApiError::Http(502, text)) => {
+                assert_eq!(text, format!("{}…", "x".repeat(200)))
+            }
+            other => panic!("expected Http(502), got {other:?}"),
+        }
     }
 
     #[test]

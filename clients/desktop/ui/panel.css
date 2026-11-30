@@ -113,6 +113,7 @@ form:not([hidden]),
 
 #status:not(:empty) {
   color: var(--danger);
+  overflow-wrap: anywhere;
 }
 
 :focus-visible {

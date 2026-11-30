@@ -6,6 +6,7 @@ mod auth;
 mod capture;
 mod config;
 mod context;
+mod failure;
 mod panel;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,10 +18,11 @@ use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 
-use marskal_shell_common::{Api, GrantError, Tokens, await_grant};
+use marskal_shell_common::{Api, ApiError, AuthError, GrantError, Tokens, await_grant};
 
 use crate::api::{Capture, CommandIds};
 use crate::capture::TaskFields;
+use crate::failure::Failure;
 
 const SHORTCUT: &str = "CommandOrControl+Shift+M";
 
@@ -153,7 +155,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "selection" => context::prompt_selection(),
             "sign-out" => {
                 let app = app.clone();
-                std::thread::spawn(move || sign_out_current(&app));
+                std::thread::spawn(move || sign_out_current(&app, None));
             }
             "quit" => app.exit(0),
             _ => {}
@@ -183,7 +185,8 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
 }
 
 /// Stops a sign-in still waiting for approval, then signs out. Blocks.
-fn sign_out_current(app: &AppHandle) {
+/// The panel shows sign-in, with `reason` when there is one.
+fn sign_out_current(app: &AppHandle, reason: Option<&str>) {
     if let Some(cancel) = app
         .state::<AppState>()
         .sign_in_cancel
@@ -196,7 +199,7 @@ fn sign_out_current(app: &AppHandle) {
     if let Some(server) = config::default_server() {
         auth::sign_out(&server);
     }
-    let _ = app.emit("signed-out", ());
+    let _ = app.emit("signed-out", reason);
 }
 
 #[tauri::command]
@@ -305,7 +308,7 @@ fn poll_sign_in(
 
 #[tauri::command]
 async fn sign_out(app: AppHandle) {
-    blocking(move || sign_out_current(&app)).await
+    blocking(move || sign_out_current(&app, None)).await
 }
 
 #[tauri::command]
@@ -330,7 +333,12 @@ async fn add_task(
                 }
             }
         };
-        push_task(&fields, ids)?;
+        if let Err(failure) = push_task(&fields, ids) {
+            if failure.signed_out {
+                sign_out_current(&app, Some(&failure.message));
+            }
+            return Err(failure.message);
+        }
         let mut pending = state.pending.lock().expect("lock");
         if pending.as_ref().is_some_and(|(_, sent)| *sent == ids) {
             *pending = None;
@@ -340,20 +348,29 @@ async fn add_task(
     .await
 }
 
-fn push_task(fields: &TaskFields, ids: CommandIds) -> Result<(), String> {
-    let server = config::default_server().ok_or_else(|| "Sign in first.".to_string())?;
+fn push_task(fields: &TaskFields, ids: CommandIds) -> Result<(), Failure> {
+    let server =
+        config::default_server().ok_or_else(|| failure::from_auth(&AuthError::NotSignedIn))?;
     let api = api::connect(&server);
     let store = auth::store(&server);
-    let mut token = store.access_token(&api, None).map_err(|e| e.to_string())?;
+    let auth_failed = |error: AuthError| {
+        eprintln!("marskal-desktop: sign-in: {error}");
+        failure::from_auth(&error)
+    };
+    let api_failed = |error: ApiError| {
+        eprintln!("marskal-desktop: add task: {error}");
+        failure::from_api(&error)
+    };
+    let token = store.access_token(&api, None).map_err(auth_failed)?;
     match api.add_task(&token, fields, ids) {
         Ok(()) => Ok(()),
-        Err(api::ApiError::Unauthorized) => {
-            token = store
+        Err(ApiError::Unauthorized) => {
+            let token = store
                 .access_token(&api, Some(&token))
-                .map_err(|e| e.to_string())?;
-            api.add_task(&token, fields, ids).map_err(|e| e.to_string())
+                .map_err(auth_failed)?;
+            api.add_task(&token, fields, ids).map_err(api_failed)
         }
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(api_failed(error)),
     }
 }
 

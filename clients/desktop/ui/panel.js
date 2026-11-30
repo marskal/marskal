@@ -124,7 +124,8 @@ capture.addEventListener("submit", async (event) => {
     url.value = "";
     await invoke("hide");
   } catch (error) {
-    setStatus(String(error));
+    // A capture that signed the device out is answered by "signed-out".
+    if (!capture.hidden) setStatus(String(error));
   } finally {
     adding = false;
     if (button) button.disabled = false;
@@ -145,9 +146,10 @@ listen("sign-in-failed", (event) => {
   setStatus(String(event.payload));
 });
 
-listen("signed-out", () => {
+// The payload says why, when the server ended the sign-in.
+listen("signed-out", (event) => {
   showSignIn();
-  setStatus("");
+  setStatus(event.payload ?? "");
 });
 
 invoke("session").then(async (session) => {
