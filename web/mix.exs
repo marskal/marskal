@@ -47,7 +47,7 @@ defmodule Marskal.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:argon2_elixir, "~> 4.0"},
+      {:argon2_elixir, "~> 5.0"},
       {:oban, "~> 2.20"},
       {:mdex, "~> 0.13"},
       {:lucide_icons, "~> 2.4"},
