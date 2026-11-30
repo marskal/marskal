@@ -59,6 +59,7 @@ defmodule MarskalWeb.AgendaEmailTest do
       assert_email_sent(to: "kim@marskal.example")
 
       assert email.subject =~ "Your agenda for"
+      assert email.headers["X-Marskal-Email"] == "agenda"
       [due, planned] = String.split(email.text_body, "Planned\n")
 
       assert due =~ "Due and overdue"

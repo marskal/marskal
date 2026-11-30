@@ -37,6 +37,7 @@ email through Swoosh. Not everyone wants email, and an email that says
   locale (ADR 0027), so the email is written in the web layer
   (`MarskalWeb.AgendaEmail`); `Marskal.AgendaEmail` chooses who gets it
   and what it holds.
+- It carries the header `X-Marskal-Email: agenda`, for mail filters.
 - It is plain text, with links to the Agenda and to Settings, where it is
   turned off.
 

@@ -6,7 +6,7 @@ defmodule MarskalWeb.AgendaEmail do
 
   Each task is a line with its title, and under it when it is due or
   planned and where it lives. Dates are on the user's clock, in their
-  locale (ADR 0027).
+  locale (ADR 0027). `X-Marskal-Email: agenda` marks it for mail filters.
   """
 
   use Gettext, backend: MarskalWeb.Gettext
@@ -42,6 +42,7 @@ defmodule MarskalWeb.AgendaEmail do
 
     new()
     |> to(user.email)
+    |> header("X-Marskal-Email", "agenda")
     |> from(Application.fetch_env!(:marskal, :mail_from))
     |> subject(
       gettext("Your agenda for %{day}",
