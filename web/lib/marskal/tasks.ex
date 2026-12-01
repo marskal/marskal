@@ -16,6 +16,7 @@ defmodule Marskal.Tasks do
   alias Marskal.Tasks.EffectiveDates
   alias Marskal.Tasks.Outline
   alias Marskal.Tasks.Task
+  alias Marskal.Timestamptz
 
   def list_inbox(%User{} = user, opts \\ []) do
     without_deferred(user, list_visible(user, true, opts), show_kinds(opts))
@@ -37,7 +38,7 @@ defmodule Marskal.Tasks do
     |> where([_t, d], not d.deferred_indefinitely)
     |> where(
       [_t, d],
-      is_nil(d.defer_until) or d.defer_until <= type(^now, :utc_datetime)
+      is_nil(d.defer_until) or d.defer_until <= type(^now, Timestamptz)
     )
     |> EffectiveDates.with_dates(user)
     |> Repo.aggregate(:count)
@@ -272,18 +273,18 @@ defmodule Marskal.Tasks do
       Task
       |> where_shown(user, show_kinds(opts))
       |> join(:inner, [t], d in ^EffectiveDates.name(), on: d.id == t.id)
-      |> where([t, d], field(d, ^field) < type(^until, :utc_datetime))
+      |> where([t, d], field(d, ^field) < type(^until, Timestamptz))
       |> then(fn query ->
         if earlier?,
           do:
             where(
               query,
               [t, d],
-              field(d, ^field) >= type(^from, :utc_datetime) or t.id in subquery(open) or
-                (t.resolved_at >= type(^from, :utc_datetime) and
-                   t.resolved_at < type(^until, :utc_datetime))
+              field(d, ^field) >= type(^from, Timestamptz) or t.id in subquery(open) or
+                (t.resolved_at >= type(^from, Timestamptz) and
+                   t.resolved_at < type(^until, Timestamptz))
             ),
-          else: where(query, [t, d], field(d, ^field) >= type(^from, :utc_datetime))
+          else: where(query, [t, d], field(d, ^field) >= type(^from, Timestamptz))
       end)
       |> order_by([t, d], asc: field(d, ^field), asc: t.inserted_at, asc: t.id)
       |> EffectiveDates.with_dates(user)

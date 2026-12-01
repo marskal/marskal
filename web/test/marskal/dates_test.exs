@@ -348,6 +348,37 @@ defmodule Marskal.DatesTest do
     end
   end
 
+  describe "the database session's zone" do
+    # Day bounds and inherited dates are moments; a session zone behind
+    # UTC must not move them. SET LOCAL ends with the test's transaction.
+    setup do
+      Repo.query!("SET LOCAL timezone = 'Pacific/Pago_Pago'")
+      :ok
+    end
+
+    test "does not move the agenda's day", %{user: user} do
+      {:ok, _} =
+        Tasks.create_task(
+          user,
+          %{title: "Midnight", planned_at: ~U[2026-09-29 22:00:00Z]},
+          command_id()
+        )
+
+      assert titles(Tasks.list_planned(user, ~D[2026-09-30])) == ["Midnight"]
+      assert titles(Tasks.list_planned(user, ~D[2026-09-29])) == []
+    end
+
+    test "does not move inherited dates", %{user: user} do
+      due = ~U[2026-09-30 15:00:00Z]
+      {:ok, parent} = Tasks.create_task(user, %{title: "Parent", due_at: due}, command_id())
+
+      {:ok, child} =
+        Tasks.create_task(user, %{title: "Child", parent_id: parent.id}, command_id())
+
+      assert Tasks.EffectiveDates.for_tasks(user, [child])[child.id].due_at == due
+    end
+  end
+
   defp titles(tasks), do: Enum.map(tasks, & &1.title)
 
   defp last_patch do
