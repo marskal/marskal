@@ -1,4 +1,4 @@
 component: Web
 kind: Fixed
-body: The agenda shows the right days again, and a task shows the right Defer, Planned, and Due taken from the task or project above it, on a server whose database is not set to UTC.
+body: On a server whose database uses a local time zone rather than UTC, the agenda no longer shows tasks on the wrong day, and Defer, Planned, and Due taken from the task or project above are no longer off by that zone's offset.
 time: 2026-12-01T23:56:38.239473462+01:00
