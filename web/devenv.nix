@@ -35,7 +35,7 @@ in
 
   services.postgres = {
     enable = true;
-    package = pkgs.postgresql_18;
+    package = pkgs.postgresql_19;
     listen_addresses = "127.0.0.1";
     port = 8271; # off the default, so other devenvs do not clash
     # The built-in provider's PG_UNICODE_FAST for collation and ctype (ADR

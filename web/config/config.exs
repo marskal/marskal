@@ -24,8 +24,13 @@ config :marskal,
   ecto_repos: [Marskal.Repo],
   generators: [timestamp_type: :utc_datetime]
 
-# Intervals decode to `Duration` (ADR 0026).
-config :marskal, Marskal.Repo, types: Marskal.PostgresTypes
+# Intervals decode to `Duration` (ADR 0026). Sessions run in UTC whatever
+# zone the cluster was initialised in: SQL that casts a timestamptz to a
+# date, or truncates one, reads the session zone, and user zones are applied
+# in code (ADR 0014, ADR 0027).
+config :marskal, Marskal.Repo,
+  types: Marskal.PostgresTypes,
+  parameters: [timezone: "UTC"]
 
 # Configure the endpoint
 config :marskal, MarskalWeb.Endpoint,

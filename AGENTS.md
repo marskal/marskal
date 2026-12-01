@@ -3,7 +3,7 @@
 Personal task/todo manager: **recurring tasks**, **soft-GTD**, **planning**.
 **PostgreSQL** (single DB), **devenv** locally, **VPS/Nix** in production.
 The web app in `web/` is **Phoenix + LiveView** (ADR 0016): Elixir 1.20,
-Erlang/OTP 29, Bandit, Ecto, Postgres 18.
+Erlang/OTP 29, Bandit, Ecto, Postgres 19 (18 or later in production).
 
 This file is **short and actionable**. Rationale and history live in
 **[docs/adr/](docs/adr/)** — follow accepted ADRs; don’t re-litigate them in code.

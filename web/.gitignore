@@ -46,3 +46,6 @@ npm-debug.log
 
 # CLDR locale data: ex_cldr downloads it in dev, nix/package.nix fetches it (ADR 0027).
 /priv/cldr/
+
+# Dialyzer PLTs (mix.exs).
+/priv/plts/

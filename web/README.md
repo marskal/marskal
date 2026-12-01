@@ -8,7 +8,7 @@ Product rules: **[AGENTS.md](../AGENTS.md)**. Decisions: **[docs/adr/](../docs/a
 
 - Elixir 1.20, Erlang/OTP 29 (pinned in `devenv.nix`)
 - Phoenix 1.8, LiveView 1.2, Bandit
-- PostgreSQL 18 (devenv service)
+- PostgreSQL 19 (devenv service; the NixOS module accepts 18 or later)
 - Ecto. Domain ids are `uuid` with `DEFAULT uuidv7()`
 
 ## Local development
