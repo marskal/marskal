@@ -16,7 +16,10 @@ defmodule Marskal.MixProject do
       gettext: [write_reference_line_numbers: false, sort_by_msgid: :case_sensitive],
       dialyzer: [
         plt_add_apps: [:ex_unit],
-        ignore_warnings: ".dialyzer_ignore.exs"
+        ignore_warnings: ".dialyzer_ignore.exs",
+        # Core and project PLTs together, so CI caches them apart from deps.
+        plt_core_path: "priv/plts",
+        plt_local_path: "priv/plts"
       ],
       package: [licenses: ["Apache-2.0"]]
     ]

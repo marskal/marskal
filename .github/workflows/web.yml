@@ -62,8 +62,8 @@ jobs:
       - name: Install devenv
         run: nix profile add nixpkgs#devenv
 
-      # Hex packages, compiled deps, and Dialyzer's PLTs. devenv puts
-      # MIX_HOME in .devenv/state/mix.
+      # Hex packages and compiled deps. devenv puts MIX_HOME in
+      # .devenv/state/mix.
       - uses: actions/cache@v6
         with:
           path: |
@@ -73,6 +73,16 @@ jobs:
             web/.devenv/state/mix
           key: mix-${{ runner.os }}-${{ hashFiles('web/mix.lock', 'web/devenv.lock') }}
           restore-keys: mix-${{ runner.os }}-
+
+      # Dialyzer's PLTs (priv/plts, see mix.exs) hold Erlang's store path,
+      # and Dialyxir trusts one whose name matches the Erlang version. A new
+      # devenv.lock can keep the version and move the path, so a PLT is
+      # restored only from the same devenv.lock; a new mix.lock updates it.
+      - uses: actions/cache@v6
+        with:
+          path: web/priv/plts
+          key: plts-${{ runner.os }}-${{ hashFiles('web/devenv.lock') }}-${{ hashFiles('web/mix.lock') }}
+          restore-keys: plts-${{ runner.os }}-${{ hashFiles('web/devenv.lock') }}-
 
       # mix clean drops the app's cached build, not deps or PLTs. A
       # recompile over the cached protocol consolidation (a version bump
