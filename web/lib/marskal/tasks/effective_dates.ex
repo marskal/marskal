@@ -16,6 +16,7 @@ defmodule Marskal.Tasks.EffectiveDates do
   alias Marskal.Projects.Project
   alias Marskal.Repo
   alias Marskal.Tasks.Task
+  alias Marskal.Timestamptz
 
   @name "task_dates"
 
@@ -43,10 +44,10 @@ defmodule Marskal.Tasks.EffectiveDates do
       select:
         {type(d.id, Ecto.UUID),
          %{
-           defer_until: type(d.defer_until, :utc_datetime),
+           defer_until: type(d.defer_until, Timestamptz),
            deferred_indefinitely: d.deferred_indefinitely,
-           planned_at: type(d.planned_at, :utc_datetime),
-           due_at: type(d.due_at, :utc_datetime)
+           planned_at: type(d.planned_at, Timestamptz),
+           due_at: type(d.due_at, Timestamptz)
          }}
     )
     |> with_dates(user)
