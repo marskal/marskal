@@ -9,6 +9,8 @@ defmodule MarskalWeb.Layouts do
   # The default root.html.heex file contains the HTML
   # skeleton of your application, namely HTML headers
   # and other static content.
+  import Inertia.HTML
+
   embed_templates "layouts/*"
 
   @doc """

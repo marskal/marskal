@@ -71,6 +71,12 @@ config :marskal, Oban,
      ]}
   ]
 
+# Spike: Inertia, for the Svelte project page (ProjectPageController).
+config :inertia,
+  endpoint: MarskalWeb.Endpoint,
+  static_paths: ["/assets/js/inertia.js"],
+  csp_nonce_assign_key: :csp_nonce
+
 # Configure esbuild (the version is required). The Nix build supplies its
 # own binary through MIX_ESBUILD_PATH instead of downloading one; keep the
 # version in step with nixpkgs' esbuild.
