@@ -26,7 +26,15 @@ config :marskal, MarskalWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "67Lb4WQtVZom1h7dPWqKaGvvyX3YLsmxOisk5Da0przSUwn1v6TOm2VXRA6lYOyO",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:marskal, ~w(--sourcemap=inline --watch)]}
+    esbuild: {Esbuild, :install_and_run, [:marskal, ~w(--sourcemap=inline --watch)]},
+    # Spike: the Svelte bundle, which needs the esbuild-svelte plugin.
+    svelte:
+      {System, :cmd,
+       [
+         "node",
+         ["build-svelte.mjs", "--watch"],
+         [cd: Path.expand("../assets", __DIR__), into: IO.stream()]
+       ]}
   ]
 
 # ## SSL Support

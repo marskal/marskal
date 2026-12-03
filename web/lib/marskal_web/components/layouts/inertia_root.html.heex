@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content={get_csrf_token()} />
+    <.inertia_title>{assigns[:page_title]} · Marskal</.inertia_title>
+    <.inertia_head content={@inertia_head} />
+    <link rel="icon" href={~p"/images/icon.svg"} type="image/svg+xml" />
+    <script nonce={@conn.assigns[:csp_nonce]}>
+      try {
+        const theme = localStorage.getItem("marskal:theme")
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+    <%!-- The LiveView app's stylesheets, for the tokens and shared classes,
+         then the Svelte components' own. --%>
+    <link rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <link rel="stylesheet" href={~p"/assets/js/app.css"} />
+    <link rel="stylesheet" href={~p"/assets/js/inertia.css"} />
+    <script defer type="text/javascript" src={~p"/assets/js/inertia.js"}>
+    </script>
+  </head>
+  <body>
+    {@inner_content}
+  </body>
+</html>
