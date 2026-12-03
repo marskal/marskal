@@ -23,6 +23,7 @@ This file is **short and actionable**. Rationale and history live in
 | UUIDv7 primary keys | [0011](docs/adr/0011-uuidv7-primary-keys.md) |
 | ViewComponent + `@scope` CSS | [0012](docs/adr/0012-viewcomponent-scoped-css.md) |
 | Web stack (Phoenix, at the port) | [0016](docs/adr/0016-elixir-phoenix-web.md) |
+| Web UI (Inertia, Svelte; proposed) | [0043](docs/adr/0043-inertia-svelte-web-ui.md) |
 | Inbox as a location | [0017](docs/adr/0017-inbox-location.md) |
 | Import framework | [0013](docs/adr/0013-import-framework.md) |
 | Sync, offline clients | [0014](docs/adr/0014-offline-sync.md) |
