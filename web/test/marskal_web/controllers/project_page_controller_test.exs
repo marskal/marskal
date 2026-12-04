@@ -120,20 +120,51 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
   end
 
-  test "the changes channel tells the page when the user's data changes", %{
+  test "the props are live on the user's changes channel", %{
+    conn: conn,
+    user: user,
+    project: project
+  } do
+    conn = get(conn, ~p"/spike/projects/#{project.id}")
+    channel = %{"name" => "changes:#{user.id}", "type" => "public"}
+
+    assert %{"tasks" => %{"listeners" => [%{"channel" => ^channel, "events" => events}]}} =
+             Inertia.Testing.inertia_live_props(conn)
+
+    assert "task" in events
+  end
+
+  test "the changes channel pushes each change as its entity type, marked with its origin", %{
     user: user,
     project: project
   } do
     {:ok, _, _socket} =
       MarskalWeb.SpikeSocket
       |> socket("spike_socket:#{user.id}", %{user: user})
-      |> subscribe_and_join(MarskalWeb.SpikeChangesChannel, "changes")
+      |> subscribe_and_join(MarskalWeb.SpikeChangesChannel, "changes:#{user.id}")
 
     {:ok, task} =
       Tasks.create_task(user, %{"title" => "Elsewhere", "project_id" => project.id}, command())
 
     task_id = task.id
-    assert_push "change", %{type: "task", id: ^task_id}
+    assert_push "task", %{"type" => "task", "id" => ^task_id} = payload, 1_000
+    refute Map.has_key?(payload, "__inertia")
+
+    {:ok, _} =
+      Marskal.Changes.with_origin("page-1", fn ->
+        Tasks.complete_task(user, task.id, command())
+      end)
+
+    assert_push "task", %{"id" => ^task_id, "__inertia" => %{"socketId" => "page-1"}}, 1_000
+  end
+
+  test "the changes channel refuses another user's topic", %{user: user} do
+    other = user_fixture()
+
+    assert {:error, %{reason: "unauthorized"}} =
+             MarskalWeb.SpikeSocket
+             |> socket("spike_socket:#{user.id}", %{user: user})
+             |> subscribe_and_join(MarskalWeb.SpikeChangesChannel, "changes:#{other.id}")
   end
 
   test "another user's project is not shown", %{conn: conn} do
