@@ -1,6 +1,6 @@
-defmodule MarskalWeb.SpikeChangesChannel do
+defmodule MarskalWeb.ChangesChannel do
   @moduledoc """
-  Spike: the channel Inertia's live props listen on (`inertia_live/2`), fed
+  The channel Inertia's live props listen on (`inertia_live/2`), fed
   by the broadcasts a LiveView gets (`Marskal.Changes`). Each change is
   pushed as an event named for its entity type ("task", "project", …), so a
   prop reloads only for the types that may change it. The connection that

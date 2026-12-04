@@ -21,6 +21,7 @@ msgstr ""
 msgid "%{done} done · %{dropped} dropped · %{missed} missed"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "%{name} (%{email})"
@@ -197,6 +198,7 @@ msgstr ""
 msgid "Add to inbox"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
@@ -213,6 +215,7 @@ msgstr ""
 msgid "Attempting to reconnect"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Automatic"
@@ -275,6 +278,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Close inspector"
@@ -374,9 +378,15 @@ msgstr ""
 msgid "Current location"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Dark"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Dashboard"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
@@ -394,6 +404,7 @@ msgstr ""
 msgid "Defer until"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/task_components.ex
 #: lib/marskal_web/live/review_live.ex
@@ -416,11 +427,17 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Details"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/security.ex
 #, elixir-autogen, elixir-format
 msgid "Devices"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
@@ -449,6 +466,7 @@ msgstr ""
 msgid "Drop your OmniFocus backup here"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
@@ -610,6 +628,11 @@ msgstr ""
 msgid "Flagged"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Folder"
+msgstr ""
+
 #: lib/marskal_web/components/nav_components.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
@@ -704,6 +727,7 @@ msgid "Import"
 msgstr ""
 
 #: lib/marskal_web/agenda_email.ex
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/nav_components.ex
 #: lib/marskal_web/live/go_to.ex
@@ -716,6 +740,11 @@ msgstr ""
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Indent and outdent"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Inspector"
 msgstr ""
 
 #: lib/marskal_web/live/review_panel.ex
@@ -758,6 +787,7 @@ msgstr ""
 msgid "Last reviewed %{day}."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Light"
@@ -776,6 +806,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Log in"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Log out"
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex
@@ -802,6 +837,11 @@ msgstr ""
 #: lib/marskal_web/components/layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Marskal has been updated. Reload to use the new version."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Menu"
 msgstr ""
 
 #: lib/marskal_web/live/repeat_panel.ex
@@ -957,6 +997,7 @@ msgstr ""
 msgid "Older entries are not shown."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
@@ -1067,6 +1108,16 @@ msgstr ""
 msgid "Programs signed in as you, such as the %{command} command."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Project"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Projects"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Projects you make from now on take this. Each project can have its own in its inspector."
@@ -1169,6 +1220,7 @@ msgstr ""
 msgid "Set password"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/settings_components.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
@@ -1181,21 +1233,25 @@ msgstr ""
 msgid "Shift"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Show deferred tasks and projects"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Show done tasks and projects"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Show dropped tasks, projects, folders, and tags"
@@ -1211,6 +1267,7 @@ msgstr ""
 msgid "Show this help"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Sidebar width"
@@ -1291,6 +1348,11 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Tag"
+msgstr ""
+
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
 msgid "Tags"
@@ -1299,6 +1361,11 @@ msgstr ""
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Tags inside"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Task"
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex
@@ -1343,6 +1410,7 @@ msgstr ""
 msgid "The order of day and month, and the clock, as in the region you pick."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Theme"
@@ -1438,6 +1506,11 @@ msgstr ""
 msgid "Usually done on time"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Views"
+msgstr ""
+
 #: lib/marskal_web/components/keys_help.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
@@ -1504,6 +1577,7 @@ msgstr ""
 msgid "Your password is changed. Log in with the new one."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -1558,6 +1632,7 @@ msgstr ""
 msgid "open"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
