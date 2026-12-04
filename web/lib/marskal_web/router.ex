@@ -15,7 +15,7 @@ defmodule MarskalWeb.Router do
     plug :fetch_current_scope_for_user
   end
 
-  # Spike (Inertia + Svelte): its own root layout and bundle.
+  # Inertia + Svelte (ADR 0042): its own root layout and bundle.
   pipeline :inertia do
     plug Inertia.Plug
     plug MarskalWeb.InertiaShared
@@ -132,7 +132,8 @@ defmodule MarskalWeb.Router do
     post "/users/update-password", UserSessionController, :update_password
   end
 
-  scope "/spike", MarskalWeb do
+  # The Inertia pages, beside the LiveView ones until each has moved.
+  scope "/next", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
 
     get "/projects/:id", ProjectPageController, :show

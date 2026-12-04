@@ -71,7 +71,7 @@ config :marskal, Oban,
      ]}
   ]
 
-# Spike: Inertia, for the Svelte project page (ProjectPageController).
+# Inertia, for the Svelte pages (ADR 0042).
 config :inertia,
   endpoint: MarskalWeb.Endpoint,
   static_paths: ["/assets/js/inertia.js"],

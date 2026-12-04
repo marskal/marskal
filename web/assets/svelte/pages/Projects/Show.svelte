@@ -39,7 +39,7 @@
 
   let { project, counts, tasks }: Props = $props()
 
-  const base = $derived(`/spike/projects/${project.id}`)
+  const base = $derived(`/next/projects/${project.id}`)
 
   // Rows changed on this page stay until the user leaves it, as in
   // MarskalWeb.TaskList. `previous` is what was on screen last time.

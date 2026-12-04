@@ -25,7 +25,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
         command()
       )
 
-    conn = get(conn, ~p"/spike/projects/#{project.id}")
+    conn = get(conn, ~p"/next/projects/#{project.id}")
 
     assert inertia_component(conn) == "Projects/Show"
     props = inertia_props(conn)
@@ -44,7 +44,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     id = command()
 
     conn =
-      post(conn, ~p"/spike/projects/#{project.id}/tasks", %{
+      post(conn, ~p"/next/projects/#{project.id}/tasks", %{
         task_id: id,
         title: "Ship",
         command_id: command()
@@ -54,7 +54,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
              json_response(conn, 200)
 
     conn =
-      post(recycle(conn), ~p"/spike/projects/#{project.id}/tasks/#{id}/state", %{state: "done"})
+      post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{id}/state", %{state: "done"})
 
     assert %{"tasks" => [], "counts" => %{"done" => 1}} = json_response(conn, 200)
     assert Tasks.list_project_tasks(user, project.id) == []
@@ -72,7 +72,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     ship_id = ship.id
 
     conn =
-      post(conn, ~p"/spike/projects/#{project.id}/tasks/#{ship.id}/place", %{
+      post(conn, ~p"/next/projects/#{project.id}/tasks/#{ship.id}/place", %{
         parent_id: plan.id,
         after_id: nil
       })
@@ -85,7 +85,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
            } = json_response(conn, 200)
 
     conn =
-      post(recycle(conn), ~p"/spike/projects/#{project.id}/tasks/#{ship.id}/place", %{
+      post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{ship.id}/place", %{
         parent_id: nil,
         after_id: plan.id
       })
@@ -106,7 +106,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       )
 
     conn =
-      post(conn, ~p"/spike/projects/#{project.id}/tasks/#{plan.id}/place", %{
+      post(conn, ~p"/next/projects/#{project.id}/tasks/#{plan.id}/place", %{
         parent_id: draft.id,
         after_id: nil
       })
@@ -116,7 +116,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
 
   test "a blank title comes back as an error", %{conn: conn, project: project} do
     conn =
-      post(conn, ~p"/spike/projects/#{project.id}/tasks", %{title: "", command_id: command()})
+      post(conn, ~p"/next/projects/#{project.id}/tasks", %{title: "", command_id: command()})
 
     assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
   end
@@ -126,7 +126,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     user: user,
     project: project
   } do
-    conn = get(conn, ~p"/spike/projects/#{project.id}")
+    conn = get(conn, ~p"/next/projects/#{project.id}")
     channel = %{"name" => "changes:#{user.id}", "type" => "public"}
 
     assert %{"tasks" => %{"listeners" => [%{"channel" => ^channel, "events" => events}]}} =
@@ -140,9 +140,9 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     project: project
   } do
     {:ok, _, _socket} =
-      MarskalWeb.SpikeSocket
-      |> socket("spike_socket:#{user.id}", %{user: user})
-      |> subscribe_and_join(MarskalWeb.SpikeChangesChannel, "changes:#{user.id}")
+      MarskalWeb.ChangesSocket
+      |> socket("changes_socket:#{user.id}", %{user: user})
+      |> subscribe_and_join(MarskalWeb.ChangesChannel, "changes:#{user.id}")
 
     {:ok, task} =
       Tasks.create_task(user, %{"title" => "Elsewhere", "project_id" => project.id}, command())
@@ -163,16 +163,16 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     other = user_fixture()
 
     assert {:error, %{reason: "unauthorized"}} =
-             MarskalWeb.SpikeSocket
-             |> socket("spike_socket:#{user.id}", %{user: user})
-             |> subscribe_and_join(MarskalWeb.SpikeChangesChannel, "changes:#{other.id}")
+             MarskalWeb.ChangesSocket
+             |> socket("changes_socket:#{user.id}", %{user: user})
+             |> subscribe_and_join(MarskalWeb.ChangesChannel, "changes:#{other.id}")
   end
 
   test "another user's project is not shown", %{conn: conn} do
     other = user_fixture()
     {:ok, theirs} = Projects.create_project(other, %{"title" => "Theirs"}, command())
 
-    conn = get(conn, ~p"/spike/projects/#{theirs.id}")
+    conn = get(conn, ~p"/next/projects/#{theirs.id}")
     assert redirected_to(conn) =~ "/"
   end
 

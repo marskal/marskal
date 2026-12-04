@@ -10,7 +10,7 @@ defmodule MarskalWeb.ProjectPageController do
   then the fresh page.
 
   The props are live (`inertia_live/2`): a change from elsewhere arrives on
-  `MarskalWeb.SpikeChangesChannel` as an event named for its entity type,
+  `MarskalWeb.ChangesChannel` as an event named for its entity type,
   and Inertia reloads the props that listen for it. Writes here are marked
   with the page's socket id, so the page skips their echo.
   """
@@ -29,6 +29,7 @@ defmodule MarskalWeb.ProjectPageController do
 
       conn
       |> assign(:page_title, project.title)
+      |> assign_prop(:current, %{nav: "project", id: project.id})
       |> assign_prop(
         :project,
         inertia_live(fn -> project_props(user, project) end,
@@ -144,7 +145,7 @@ defmodule MarskalWeb.ProjectPageController do
     end
   end
 
-  defp back(conn, project), do: redirect(conn, to: ~p"/spike/projects/#{project.id}")
+  defp back(conn, project), do: redirect(conn, to: ~p"/next/projects/#{project.id}")
 
   # What a task write answers with: the props it may have changed.
   defp fresh(conn, user, project) do
