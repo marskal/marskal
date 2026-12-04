@@ -338,6 +338,11 @@ msgstr ""
 msgid "Could not mark it reviewed."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not move that task there."
+msgstr ""
+
 #: lib/marskal_web/nav_moves.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that there."
