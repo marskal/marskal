@@ -38,7 +38,7 @@ defmodule MarskalWeb.ProjectPageController do
       )
       |> assign_prop(
         :counts,
-        inertia_live(fn -> counts_props(Tasks.project_task_counts(user, project.id)) end,
+        inertia_live(fn -> Tasks.project_task_counts(user, project.id) end,
           on: ["task", "project"],
           channel: channel
         )
@@ -50,7 +50,6 @@ defmodule MarskalWeb.ProjectPageController do
           channel: channel
         )
       )
-      |> assign_prop(:t, strings())
       |> render_inertia("Projects/Show")
     end)
   end
@@ -151,7 +150,7 @@ defmodule MarskalWeb.ProjectPageController do
   defp fresh(conn, user, project) do
     json(conn, %{
       tasks: task_props(user, project, visibility(conn)),
-      counts: counts_props(Tasks.project_task_counts(user, project.id))
+      counts: Tasks.project_task_counts(user, project.id)
     })
   end
 
@@ -219,38 +218,4 @@ defmodule MarskalWeb.ProjectPageController do
 
   defp day(at, zone),
     do: at |> DateTime.shift_zone!(zone) |> Marskal.DateFormat.date(:day_month)
-
-  # ngettext needs the count, so a plural is formatted where the count is.
-  defp counts_props(counts),
-    do:
-      Map.put(
-        counts,
-        :label,
-        ngettext("1 task", "%{count} tasks", counts.total, count: counts.total)
-      )
-
-  # The page's text, translated here: Svelte has no Gettext.
-  defp strings do
-    %{
-      add_task: gettext("Add a task"),
-      add: gettext("Add"),
-      open: gettext("Open"),
-      done: gettext("Done"),
-      dropped: gettext("Dropped"),
-      due: gettext("Due"),
-      planned: gettext("Planned"),
-      mark_done: gettext("Mark project done"),
-      drop: gettext("Drop project"),
-      reopen: gettext("Reopen"),
-      resolved_done: gettext("This project is done"),
-      resolved_dropped: gettext("This project is dropped"),
-      nothing_left: gettext("Nothing left to do"),
-      nothing_left_body: gettext("Every task here is resolved. Is the project done too?"),
-      no_tasks: gettext("No tasks yet"),
-      no_tasks_body: gettext("What is the next thing to do? Add it above."),
-      collapse: gettext("Collapse"),
-      expand: gettext("Expand"),
-      live_view: gettext("Open the LiveView page")
-    }
-  end
 end

@@ -18,6 +18,7 @@ defmodule MarskalWeb.Router do
   # Spike (Inertia + Svelte): its own root layout and bundle.
   pipeline :inertia do
     plug Inertia.Plug
+    plug MarskalWeb.InertiaShared
     plug :put_root_layout, html: {MarskalWeb.Layouts, :inertia_root}
   end
 
