@@ -6,7 +6,7 @@ defmodule MarskalWeb.SpikeSocket do
 
   use Phoenix.Socket
 
-  channel "changes", MarskalWeb.SpikeChangesChannel
+  channel "changes:*", MarskalWeb.SpikeChangesChannel
 
   @impl true
   def connect(_params, socket, %{session: %{"user_token" => token}}) do

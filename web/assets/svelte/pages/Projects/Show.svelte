@@ -1,8 +1,9 @@
 <script lang="ts">
   // Spike: the project page (MarskalWeb.ProjectLive) as an Inertia page.
-  // Props come from MarskalWeb.ProjectPageController.show/2. Task writes are
-  // JSON calls that answer with fresh props (lib/live.ts); project writes
-  // are Inertia visits.
+  // Props come from MarskalWeb.ProjectPageController.show/2, and are live:
+  // Inertia reloads them when a change arrives from elsewhere. Task writes
+  // are JSON calls that answer with fresh props (lib/live.ts); project
+  // writes are Inertia visits.
   import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine"
   import { draggable, dropTargetForElements, monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
   import {
@@ -15,7 +16,7 @@
   import { tick } from "svelte"
   import { flip } from "svelte/animate"
   import type { Attachment } from "svelte/attachments"
-  import { listen, write } from "../../lib/live"
+  import { write } from "../../lib/live"
   import { SvelteMap, SvelteSet } from "svelte/reactivity"
   import { keepResolved, placeTask, tree, within, type Node, type Place, type Task } from "../../lib/outline"
   import { uuidv7 } from "../../lib/uuidv7"
@@ -39,9 +40,6 @@
   let { project, counts, tasks, t }: Props = $props()
 
   const base = $derived(`/spike/projects/${project.id}`)
-
-  // Changes from elsewhere reload what may show them.
-  $effect(() => listen(["project", "tasks", "counts"]))
 
   // Rows changed on this page stay until the user leaves it, as in
   // MarskalWeb.TaskList. `previous` is what was on screen last time.
