@@ -68,6 +68,24 @@ defmodule MarskalWeb.ProjectPageController do
     end)
   end
 
+  # A drop, an indent or outdent, or a move up or down: the page works out
+  # where the task goes (under `parent_id`, after `after_id`, either nil),
+  # as the LiveView outline's "outline-place" does. Its subtasks come along.
+  def place_task(conn, %{"id" => id, "task_id" => task_id} = params) do
+    with_project(conn, id, fn user, project ->
+      case Tasks.place_task(
+             user,
+             task_id,
+             params["parent_id"],
+             params["after_id"],
+             Ecto.UUID.generate(version: 7)
+           ) do
+        {:ok, _} -> fresh(conn, user, project)
+        {:error, _} -> refuse(conn, %{place: gettext("Could not move that task there.")})
+      end
+    end)
+  end
+
   def project_state(conn, %{"id" => id, "state" => state}) do
     with_project(conn, id, fn user, project ->
       fun =

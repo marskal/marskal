@@ -137,6 +137,7 @@ defmodule MarskalWeb.Router do
     get "/projects/:id", ProjectPageController, :show
     post "/projects/:id/tasks", ProjectPageController, :create_task
     post "/projects/:id/tasks/:task_id/state", ProjectPageController, :task_state
+    post "/projects/:id/tasks/:task_id/place", ProjectPageController, :place_task
     post "/projects/:id/state", ProjectPageController, :project_state
   end
 

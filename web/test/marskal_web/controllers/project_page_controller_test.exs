@@ -59,6 +59,60 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     assert Tasks.list_project_tasks(user, project.id) == []
   end
 
+  test "places a task under another, then back to the top after it; each answers with fresh props",
+       %{conn: conn, user: user, project: project} do
+    {:ok, plan} =
+      Tasks.create_task(user, %{"title" => "Plan", "project_id" => project.id}, command())
+
+    {:ok, ship} =
+      Tasks.create_task(user, %{"title" => "Ship", "project_id" => project.id}, command())
+
+    plan_id = plan.id
+    ship_id = ship.id
+
+    conn =
+      post(conn, ~p"/spike/projects/#{project.id}/tasks/#{ship.id}/place", %{
+        parent_id: plan.id,
+        after_id: nil
+      })
+
+    assert %{
+             "tasks" => [
+               %{"id" => ^plan_id, "parent_id" => nil},
+               %{"id" => ^ship_id, "parent_id" => ^plan_id}
+             ]
+           } = json_response(conn, 200)
+
+    conn =
+      post(recycle(conn), ~p"/spike/projects/#{project.id}/tasks/#{ship.id}/place", %{
+        parent_id: nil,
+        after_id: plan.id
+      })
+
+    assert %{"tasks" => [%{"id" => ^plan_id}, %{"id" => ^ship_id, "parent_id" => nil}]} =
+             json_response(conn, 200)
+  end
+
+  test "a task cannot go under its own subtask", %{conn: conn, user: user, project: project} do
+    {:ok, plan} =
+      Tasks.create_task(user, %{"title" => "Plan", "project_id" => project.id}, command())
+
+    {:ok, draft} =
+      Tasks.create_task(
+        user,
+        %{"title" => "Draft", "parent_id" => plan.id, "project_id" => project.id},
+        command()
+      )
+
+    conn =
+      post(conn, ~p"/spike/projects/#{project.id}/tasks/#{plan.id}/place", %{
+        parent_id: draft.id,
+        after_id: nil
+      })
+
+    assert %{"errors" => %{"place" => _}} = json_response(conn, 422)
+  end
+
   test "a blank title comes back as an error", %{conn: conn, project: project} do
     conn =
       post(conn, ~p"/spike/projects/#{project.id}/tasks", %{title: "", command_id: command()})
