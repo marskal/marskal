@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Amends [ADR 0016](0016-elixir-phoenix-web.md): its UI layer (LiveView,
 HEEx function components) for the pages this ADR moves. Phoenix, Ecto,
@@ -68,8 +68,12 @@ the empty states, project Done/Drop/Reopen. Findings:
 - Server push works with a plain Phoenix Channel on `Marskal.Changes`,
   the broadcasts LiveViews get: the page reloads only the props that may
   show the change. A change in another session showed in about 0.3 s.
-  The Phoenix adapter does not yet support Inertia 3's live props, the
-  built-in mechanism for this.
+  The Phoenix adapter did not support Inertia 3's live props, the
+  built-in mechanism for this; we added them (below).
+- Drag to reorder and indent, with Pragmatic drag and drop's tree hitbox
+  (framework-agnostic), took about 120 lines in the page: drop rules,
+  hitbox wiring, the indicator. The LiveView hook needs about 200 lines of
+  DOM handling for the same. `animate:flip` slides rows into place.
 - Racing answers are the page's to handle: only the latest write's
   answer is applied, and a row changed on the page stays until the user
   leaves (as `MarskalWeb.TaskList` does on the server).
@@ -100,12 +104,19 @@ move is done, and a page moves whole.
   that answer with the props they may have changed: one round trip.
   **Navigation-like writes** (a project resolved, a page left) may be
   Inertia visits.
-- **Push**: one channel per user on the `Marskal.Changes` topic, joined
-  with the session (the CSRF token in the connect params, as LiveView's
-  socket). An event names what changed; the page reloads the props that
-  may show it, throttled and paused while hidden. The broadcast and the
-  write's answer carry the change-feed cursor, so a page skips the echo
-  of its own write.
+- **Push**: live props (`inertia_live/2`). A prop names the events it
+  may change on, on the user's channel `changes:<user id>`, joined with
+  the session (the CSRF token in the connect params, as LiveView's
+  socket). The channel pushes each `Marskal.Changes` broadcast as an event
+  named for its entity type; Inertia reloads the props that listen for
+  it, throttled and paused while hidden. The page sends a socket id
+  (`X-Socket-Id`) with its requests; a write runs in
+  `Changes.with_origin/2`, and its broadcast carries that id, so the page
+  skips the echo of its own write.
+- Live props come from a fork of the Phoenix adapter
+  (`mikl/inertia-phoenix`, pinned in `mix.exs`) until upstream takes them
+  ([inertiajs/inertia-phoenix#88](https://github.com/inertiajs/inertia-phoenix/pull/88)).
+  The client transport is ours (`assets/svelte/lib/phoenix_live.ts`).
 
 ### Client
 
@@ -120,11 +131,14 @@ move is done, and a page moves whole.
 
 ### Text
 
-Svelte has no Gettext. Text stays in the Gettext catalogues (ADR 0028),
-and `mix precommit` still extracts it. Until a client catalogue exists, a
-page's strings are translated by its controller and passed as a prop;
-plurals are formatted where the count is. A client catalogue, built from
-the `.po` files, replaces that before many pages have moved.
+Svelte has no Gettext. Text stays in the Gettext catalogues (ADR 0028).
+A page writes `t("…")` and `nt("…", "…", count)` with literal strings
+(`assets/svelte/lib/text.ts`). `MarskalWeb.ClientText` reads those calls
+out of `assets/svelte` at compile time, so `mix gettext.extract` puts
+them in `default.pot`, and every Inertia page gets the locale's
+translations as the shared `text` prop: a once prop keyed by locale, so
+the client keeps it across visits. Plural forms travel with a table of
+which form each count takes, from Gettext's own rule.
 
 ### Build
 
@@ -132,7 +146,10 @@ esbuild's plugin API is needed for Svelte, which the Hex esbuild binary
 does not offer. The Svelte bundle is built by esbuild from npm with
 `esbuild-svelte`, from a Node script that `mix assets.build`,
 `assets.deploy`, and the dev watcher run. The Nix package build runs the
-same script, with esbuild pointed at nixpkgs' binary.
+same script, with esbuild pointed at nixpkgs' binary
+(`ESBUILD_BINARY_PATH`). The npm esbuild refuses a binary of another
+version, so it is pinned to nixpkgs' version, and both are npm
+`dependencies`, which the Nix build installs.
 
 ### Toward the replica
 
@@ -150,9 +167,9 @@ is a separate decision, and this one does not make it harder.
   pieces (task row, date fields) until the last list moves.
 - The server keeps no per-page state. What LiveView did in its process
   (ordering of answers, rows kept after a change) is the page's job.
-- Live updates are built, not given: a channel, the cursor in broadcasts
-  and answers, reload throttling. Contributing live-prop support to the
-  Phoenix adapter would replace most of it.
+- Live updates come from Inertia's live props, through a fork of the
+  Phoenix adapter until the upstream PR lands. If it does not, the fork
+  is ours to keep current.
 - `.svelte` files are not type-checked: `svelte-check` does not support
   TypeScript 7 yet. `.ts` files are. Revisit when it does.
 - The npm `dependencies` grow by Svelte and Inertia; esbuild and
@@ -165,7 +182,4 @@ is a separate decision, and this one does not make it harder.
 
 ### Open questions
 
-- The client catalogue's format and how it is loaded per locale.
-- Whether to contribute live props to the Phoenix adapter or keep the
-  channel.
 - Browser tests: Playwright beside ExUnit, or Wallaby.

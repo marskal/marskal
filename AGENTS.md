@@ -23,7 +23,7 @@ This file is **short and actionable**. Rationale and history live in
 | UUIDv7 primary keys | [0011](docs/adr/0011-uuidv7-primary-keys.md) |
 | ViewComponent + `@scope` CSS | [0012](docs/adr/0012-viewcomponent-scoped-css.md) |
 | Web stack (Phoenix, at the port) | [0016](docs/adr/0016-elixir-phoenix-web.md) |
-| Web UI (Inertia, Svelte; proposed) | [0042](docs/adr/0042-inertia-svelte-web-ui.md) |
+| Web UI (Inertia, Svelte) | [0042](docs/adr/0042-inertia-svelte-web-ui.md) |
 | Inbox as a location | [0017](docs/adr/0017-inbox-location.md) |
 | Import framework | [0013](docs/adr/0013-import-framework.md) |
 | Sync, offline clients | [0014](docs/adr/0014-offline-sync.md) |
@@ -265,8 +265,12 @@ The repository root is the product, not the web app (ADR 0015).
   (ADR 0014). LiveViews do not save a whole row back.
 - Domain primary keys are `uuid` with `DEFAULT uuidv7()`. A caller may supply
   the id. The change-feed cursor is `bigint GENERATED ALWAYS AS IDENTITY`.
-- UI is HEEx function components. No Tailwind, no daisyUI. Tokens on `:root`,
-  isolation with `@scope` (ADR 0012, ADR 0016).
+- The pages people work in are Inertia + Svelte 5 (ADR 0042): a controller
+  answers `render_inertia` with plain-map props, the page in
+  `assets/svelte/pages` owns the UI. Forms and flows (sign-in, settings,
+  imports, OAuth) stay LiveView with HEEx function components. No Tailwind,
+  no daisyUI. Tokens on `:root`; Svelte scopes a component's `<style>`,
+  HEEx uses `@scope` (ADR 0012, ADR 0016).
 - Login that ships is email + password, hashed with Argon2id. Do not present magic link as the way in.
 - LiveDashboard is `/dev/dashboard`, and only a user with `superuser` set can open it.
 - **PostgreSQL only**, single app DB (ADR 0002).
@@ -297,19 +301,30 @@ The repository root is the product, not the web app (ADR 0015).
   `Imports.OmnifocusRecurrence` reads, makes the task or project a series'
   first occurrence; a closest fit is marked "Approximate repeat rule", and
   what is not read stays an import problem. Do not add competing-app libraries.
-- **UI (ADR 0012, ADR 0016):** HEEx function components plus plain CSS `@scope`.
+- **UI (ADR 0012, ADR 0016, ADR 0042):** Svelte 5 with runes for the work
+  pages, HEEx function components plus plain CSS `@scope` for LiveView.
   No Tailwind, no daisyUI, no UI kit. Tokens stay on `:root`.
+- **Inertia pages (ADR 0042):** props are already derived (effective dates and
+  tags, dates formatted per ADR 0027), never Ecto structs. Frequent writes are
+  JSON requests through the contexts that answer with the props they may have
+  changed (`lib/live.ts`'s `write`); a client-named id makes an optimistic row
+  the real one. Props that change from elsewhere are live (`inertia_live/2` on
+  `changes:<user id>`), and writes run in `Marskal.Changes.with_origin/2`.
 - **Text (ADR 0028):** new or changed text the user reads goes through Gettext:
   `gettext`, `ngettext` for counts, `dgettext("errors", …)` for validation.
   Whole sentences with `%{name}` placeholders, never assembled from pieces.
   User data, logs, and API codes are not translated; `Marskal` contexts do not
   call Gettext. Move an old literal over when you change the code around it.
-  `mix precommit` extracts `priv/gettext/*.pot`; commit them.
+  `mix precommit` extracts `priv/gettext/*.pot`; commit them. In Svelte, use
+  `t("…")` and `nt("…", "…", n)` from `lib/text.ts` with literal
+  double-quoted strings; `MarskalWeb.ClientText` extracts them.
 - **Icons:** the `lucide_icons` package. Use `<Lucideicons.inbox class="icon" />`.
-  Do not inline SVG paths, do not clone the icon repo, and do not add Heroicons.
+  In Svelte, `@lucide/svelte`, the same set. Do not inline SVG paths, do not
+  clone the icon repo, and do not add Heroicons.
 - **JavaScript is TypeScript**, erasable syntax only (no enums, namespaces, or
   parameter properties), so stripping types gives runnable JS. Colocated hooks take `extension="ts"` and extend
-  `ViewHook`. `mix assets.check` type-checks them (precommit runs it).
+  `ViewHook`. `mix assets.check` type-checks them (precommit runs it). Svelte
+  scripts are `lang="ts"`; `.svelte` files are not type-checked yet (ADR 0042).
 - **npm packages** go in `assets/package.json`. Do not vendor a published library.
   Hex JS packages (`phoenix`, `phoenix_live_view`) stay out of npm. For utilities
   reach for `es-toolkit` before writing helpers.
@@ -341,7 +356,9 @@ The repository root is the product, not the web app (ADR 0015).
 - A `mix.lock` change needs a new `depsHash` in `web/nix/package.nix`. A dep that
   downloads binaries at compile time needs a Nix-side fetch (see mdex_native there).
   A `package-lock.json` change needs nothing there. The build installs only npm
-  `dependencies`: whatever the bundle imports goes there, checkers in `devDependencies`.
+  `dependencies`: whatever the bundles import, and esbuild with esbuild-svelte,
+  which build the Svelte one, go there; checkers in `devDependencies`. npm's
+  esbuild stays pinned to nixpkgs' version, which the build runs.
 
 ### Quality
 

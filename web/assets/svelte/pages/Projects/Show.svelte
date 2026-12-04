@@ -17,6 +17,7 @@
   import { flip } from "svelte/animate"
   import type { Attachment } from "svelte/attachments"
   import { write } from "../../lib/live"
+  import { nt, t } from "../../lib/text"
   import { SvelteMap, SvelteSet } from "svelte/reactivity"
   import { keepResolved, placeTask, tree, within, type Node, type Place, type Task } from "../../lib/outline"
   import { uuidv7 } from "../../lib/uuidv7"
@@ -32,12 +33,11 @@
       folder: { id: string; name: string; path: string } | null
       live_path: string
     }
-    counts: { to_do: number; done: number; dropped: number; total: number; label: string }
+    counts: { to_do: number; done: number; dropped: number; total: number }
     tasks: Task[]
-    t: Record<string, string>
   }
 
-  let { project, counts, tasks, t }: Props = $props()
+  let { project, counts, tasks }: Props = $props()
 
   const base = $derived(`/spike/projects/${project.id}`)
 
@@ -307,7 +307,7 @@
               type="button"
               class="disclosure"
               aria-expanded={!collapsed.has(task.id)}
-              aria-label={collapsed.has(task.id) ? t.expand : t.collapse}
+              aria-label={collapsed.has(task.id) ? t("Expand") : t("Collapse")}
               onclick={() => (collapsed.has(task.id) ? collapsed.delete(task.id) : collapsed.add(task.id))}
             >{collapsed.has(task.id) ? "▸" : "▾"}</button>
           {:else}
@@ -322,10 +322,10 @@
           <span class="title">
             {#if task.url}<a href={task.url} rel="noopener noreferrer">{task.title}</a>{:else}{task.title}{/if}
           </span>
-          {#if task.flagged}<span class="flag" title="Flagged">⚑</span>{/if}
-          {#if task.repeating}<span class="meta" title="Repeats">↻</span>{/if}
-          {#if task.due}<span class="meta" class:overdue={task.overdue}>{t.due} {task.due}</span>{/if}
-          {#if task.planned && !task.due}<span class="meta">{t.planned} {task.planned}</span>{/if}
+          {#if task.flagged}<span class="flag" title={t("Flagged")}>⚑</span>{/if}
+          {#if task.repeating}<span class="meta" title={t("Repeats")}>↻</span>{/if}
+          {#if task.due}<span class="meta" class:overdue={task.overdue}>{t("Due %{date}", { date: task.due })}</span>{/if}
+          {#if task.planned && !task.due}<span class="meta">{t("Planned %{date}", { date: task.planned })}</span>{/if}
           {#each task.tags as tag (tag.id)}
             <span class="tag" class:inherited={tag.inherited}>{tag.name}</span>
           {/each}
@@ -340,7 +340,7 @@
 
 <main class="page">
   <p class="spike">
-    Inertia + Svelte spike · <a href={project.live_path}>{t.live_view}</a>
+    Inertia + Svelte spike · <a href={project.live_path}>{t("Open the LiveView page")}</a>
   </p>
 
   {#if project.folder}
@@ -350,9 +350,9 @@
   <header>
     <h1>{project.title}</h1>
     <span class="summary">
-      {counts.label}
+      {nt("1 task", "%{count} tasks", counts.total)}
       {#if counts.total > 0}
-        ({counts.to_do} {t.open} / {counts.done} {t.done} / {counts.dropped} {t.dropped})
+        {t("(%{open} open / %{done} done / %{dropped} dropped)", { open: counts.to_do, done: counts.done, dropped: counts.dropped })}
       {/if}
     </span>
   </header>
@@ -366,27 +366,27 @@
   {@render outline(roots, 0)}
 
   <form class="add" onsubmit={addTask}>
-    <input bind:this={input} bind:value={title} name="title" placeholder={t.add_task} aria-label={t.add_task} autocomplete="off" />
-    <button type="submit">{t.add}</button>
+    <input bind:this={input} bind:value={title} name="title" placeholder={t("Add a task")} aria-label={t("Add a task")} autocomplete="off" />
+    <button type="submit">{t("Add")}</button>
     {#if titleError}<p class="error">{titleError}</p>{/if}
   </form>
 
   {#if !open && project.state !== "to_do"}
     <section class="empty">
-      <h2>{project.state === "done" ? t.resolved_done : t.resolved_dropped}</h2>
-      <button type="button" onclick={() => setProjectState("to_do")}>{t.reopen}</button>
+      <h2>{project.state === "done" ? t("This project is done") : t("This project is dropped")}</h2>
+      <button type="button" onclick={() => setProjectState("to_do")}>{t("Reopen")}</button>
     </section>
   {:else if !open && counts.total > 0 && counts.to_do === 0}
     <section class="empty">
-      <h2>{t.nothing_left}</h2>
-      <p>{t.nothing_left_body}</p>
-      <button type="button" class="btn-primary" onclick={() => setProjectState("done")}>{t.mark_done}</button>
-      <button type="button" onclick={() => setProjectState("dropped")}>{t.drop}</button>
+      <h2>{t("Nothing left to do")}</h2>
+      <p>{t("Every task here is resolved. Is the project done too?")}</p>
+      <button type="button" class="btn-primary" onclick={() => setProjectState("done")}>{t("Mark project done")}</button>
+      <button type="button" onclick={() => setProjectState("dropped")}>{t("Drop project")}</button>
     </section>
   {:else if counts.total === 0}
     <section class="empty">
-      <h2>{t.no_tasks}</h2>
-      <p>{t.no_tasks_body}</p>
+      <h2>{t("No tasks yet")}</h2>
+      <p>{t("What is the next thing to do? Add it above.")}</p>
     </section>
   {/if}
 </main>

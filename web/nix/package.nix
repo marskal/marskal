@@ -8,8 +8,12 @@
 
   npm packages come from assets/package-lock.json through importNpmLock,
   which fetches each tarball by the integrity hash in the lock, so there is
-  no hash to update here. Only runtime dependencies are installed:
-  devDependencies like TypeScript are for checking, not for the bundle.
+  no hash to update here. Only `dependencies` are installed: what the
+  bundles import, and esbuild with esbuild-svelte, which build the Svelte
+  one (assets/build-svelte.mjs). devDependencies like TypeScript are for
+  checking. The esbuild npm package runs nixpkgs' binary through
+  `ESBUILD_BINARY_PATH`; it refuses one of another version, so keep its
+  pinned version on nixpkgs' esbuild, as config/config.exs does.
 
   Three deps download at compile time, which the sandbox forbids:
 
@@ -127,8 +131,11 @@ beamPackages.mixRelease {
     mixFodDeps
     ;
 
+  nativeBuildInputs = [ nodejs_26 ];
+
   env = {
     MIX_ESBUILD_PATH = lib.getExe esbuild;
+    ESBUILD_BINARY_PATH = lib.getExe esbuild;
     RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH = linkFarm "rustler-precompiled-cache" [ mdexNativeNif ];
   };
 
