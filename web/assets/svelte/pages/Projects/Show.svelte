@@ -3,10 +3,21 @@
   // Props come from MarskalWeb.ProjectPageController.show/2. Task writes are
   // JSON calls that answer with fresh props (lib/live.ts); project writes
   // are Inertia visits.
+  import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine"
+  import { draggable, dropTargetForElements, monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
+  import {
+    attachInstruction,
+    extractInstruction,
+    type Instruction,
+    type ItemMode,
+  } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item"
   import { router } from "@inertiajs/svelte"
+  import { tick } from "svelte"
+  import { flip } from "svelte/animate"
+  import type { Attachment } from "svelte/attachments"
   import { listen, write } from "../../lib/live"
   import { SvelteMap, SvelteSet } from "svelte/reactivity"
-  import { keepResolved, tree, type Node, type Task } from "../../lib/outline"
+  import { keepResolved, placeTask, tree, within, type Node, type Place, type Task } from "../../lib/outline"
   import { uuidv7 } from "../../lib/uuidv7"
 
   type State = Task["state"]
@@ -110,12 +121,158 @@
     })
   }
 
-  // Arrow keys move between rows and x completes, without the server.
+  // --- Moving tasks: drag, indent, outdent, up and down ---------------------
+
+  // Each shown task's sibling list, as the tree has it.
+  const siblings = $derived.by(() => {
+    const groups = new Map<string, Node[]>()
+    const walk = (nodes: Node[]) => {
+      for (const node of nodes) {
+        groups.set(node.task.id, nodes)
+        walk(node.children)
+      }
+    }
+    walk(roots)
+    return groups
+  })
+  const byId = $derived(new Map(rows.map((task) => [task.id, task])))
+
+  function neighbors(task: Task) {
+    const group = siblings.get(task.id) ?? []
+    const index = group.findIndex((node) => node.task.id === task.id)
+    return { group, index, above: group[index - 1], below: group[index + 1] }
+  }
+
+  // Shown at once; the server's answer, the same order, takes its place.
+  function move(task: Task, place: Place) {
+    const { above } = neighbors(task)
+    if (place.parent_id === task.parent_id && place.after_id === (above?.task.id ?? null)) return
+
+    if (place.parent_id) collapsed.delete(place.parent_id)
+    router.replaceProp("tasks", (old: Task[]) => placeTask(old, task.id, place))
+    write(`${base}/tasks/${task.id}/place`, place).then((result) => {
+      if (!result.ok) router.reload({ only: ["tasks", "counts"] })
+    })
+    // A row that changes lists is a new element: give it focus back.
+    tick().then(() => document.querySelector<HTMLElement>(`[data-row="${task.id}"]`)?.focus())
+  }
+
+  // The same moves as the LiveView outline (MarskalWeb.Tasks.Outline).
+  function indent(task: Task) {
+    const { above } = neighbors(task)
+    if (above) move(task, { parent_id: above.task.id, after_id: above.children.at(-1)?.task.id ?? null })
+  }
+
+  function outdent(task: Task) {
+    const parent = task.parent_id ? byId.get(task.parent_id) : undefined
+    if (parent) move(task, { parent_id: parent.parent_id, after_id: parent.id })
+  }
+
+  function moveUp(task: Task) {
+    const { group, index } = neighbors(task)
+    if (index > 0) move(task, { parent_id: task.parent_id, after_id: group[index - 2]?.task.id ?? null })
+  }
+
+  function moveDown(task: Task) {
+    const { below } = neighbors(task)
+    if (below) move(task, { parent_id: task.parent_id, after_id: below.task.id })
+  }
+
+  // One level of the outline: the nested list's padding.
+  const indentPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5
+
+  let dragging: string | null = $state(null)
+  let indicator: { id: string; instruction: Instruction } | null = $state(null)
+
+  // What a drop on `target` asks for, as a place. Pragmatic's tree hitbox
+  // reads the pointer: the top or bottom edge of a row, its middle (a
+  // subtask), or, below the last of a group, how far left (out a level).
+  function placeFor(target: Task, instruction: Instruction, dragged: string): Place | null {
+    switch (instruction.type) {
+      case "reorder-above": {
+        const { group, index } = neighbors(target)
+        const before = group.slice(0, index).filter((node) => node.task.id !== dragged)
+        return { parent_id: target.parent_id, after_id: before.at(-1)?.task.id ?? null }
+      }
+      case "reorder-below":
+        return { parent_id: target.parent_id, after_id: target.id }
+      case "make-child":
+        return { parent_id: target.id, after_id: null }
+      case "reparent": {
+        let ancestor = target
+        for (let level = instruction.currentLevel; level > instruction.desiredLevel; level--) {
+          const parent = ancestor.parent_id ? byId.get(ancestor.parent_id) : undefined
+          if (!parent) break
+          ancestor = parent
+        }
+        return { parent_id: ancestor.parent_id, after_id: ancestor.id }
+      }
+      case "instruction-blocked":
+        return null
+    }
+  }
+
+  // An expanded row's lower half means its first subtask; the last of a
+  // group can also be dropped below at a shallower level.
+  function modeOf(node: Node, group: Node[], index: number): ItemMode {
+    if (node.children.length && !collapsed.has(node.task.id)) return "expanded"
+    return index === group.length - 1 ? "last-in-group" : "standard"
+  }
+
+  function dnd(task: Task, depth: number, mode: ItemMode): Attachment<HTMLElement> {
+    return (element) =>
+      combine(
+        draggable({
+          element,
+          getInitialData: () => ({ id: task.id }),
+          onDragStart: () => (dragging = task.id),
+          onDrop: () => (dragging = null),
+        }),
+        dropTargetForElements({
+          element,
+          // Not onto itself or into its own subtree.
+          canDrop: ({ source }) => typeof source.data.id === "string" && !within(rows, task.id, source.data.id),
+          getData: ({ input, element }) =>
+            attachInstruction({ id: task.id }, { input, element, currentLevel: depth, indentPerLevel: indentPx(), mode }),
+          onDrag: ({ self }) => {
+            const instruction = extractInstruction(self.data)
+            indicator = instruction ? { id: task.id, instruction } : null
+          },
+          onDragLeave: () => {
+            if (indicator?.id === task.id) indicator = null
+          },
+          onDrop: () => (indicator = null),
+        }),
+      )
+  }
+
+  $effect(() =>
+    monitorForElements({
+      onDrop: ({ source, location }) => {
+        const target = location.current.dropTargets[0]
+        const dragged = typeof source.data.id === "string" ? byId.get(source.data.id) : undefined
+        const onto = typeof target?.data.id === "string" ? byId.get(target.data.id) : undefined
+        const instruction = target && extractInstruction(target.data)
+        if (!dragged || !onto || !instruction) return
+        const place = placeFor(onto, instruction, dragged.id)
+        if (place) move(dragged, place)
+      },
+    }),
+  )
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+  // Arrow keys move between rows and x completes, without the server. Tab
+  // and Shift-Tab indent and outdent, Alt-arrows move among siblings, as
+  // on the LiveView page (ADR 0031).
   function onKey(event: KeyboardEvent, task: Task) {
     const items = [...document.querySelectorAll<HTMLElement>(".row [data-row]")]
     const index = items.indexOf(event.currentTarget as HTMLElement)
 
-    if (event.key === "ArrowDown" || event.key === "j") items[index + 1]?.focus()
+    if (event.altKey && event.key === "ArrowUp") moveUp(task)
+    else if (event.altKey && event.key === "ArrowDown") moveDown(task)
+    else if (event.key === "Tab") event.shiftKey ? outdent(task) : indent(task)
+    else if (event.key === "ArrowDown" || event.key === "j") items[index + 1]?.focus()
     else if (event.key === "ArrowUp" || event.key === "k") items[index - 1]?.focus()
     else if (event.key === "x") setTaskState(task, task.state === "to_do" ? "done" : "to_do")
     else return
@@ -125,9 +282,28 @@
 
 {#snippet outline(nodes: Node[], depth: number)}
   <ul class="outline" class:nested={depth > 0} role={depth > 0 ? "group" : "tree"}>
-    {#each nodes as { task, children } (task.id)}
-      <li class="row" class:resolved={task.state !== "to_do"} class:unavailable={task.unavailable}>
-        <div class="line" data-row tabindex="0" role="treeitem" aria-selected="false" aria-expanded={children.length ? !collapsed.has(task.id) : undefined} onkeydown={(event) => onKey(event, task)}>
+    {#each nodes as node, index (node.task.id)}
+      {@const { task, children } = node}
+      {@const drop = indicator?.id === task.id ? indicator.instruction : null}
+      <li
+        class="row"
+        class:resolved={task.state !== "to_do"}
+        class:unavailable={task.unavailable}
+        animate:flip={{ duration: reducedMotion ? 0 : 160 }}
+      >
+        <div
+          class="line"
+          class:dragging={dragging === task.id}
+          data-row={task.id}
+          data-drop={drop?.type}
+          style:--shift={drop?.type === "reparent" ? drop.currentLevel - drop.desiredLevel : null}
+          tabindex="0"
+          role="treeitem"
+          aria-selected="false"
+          aria-expanded={children.length ? !collapsed.has(task.id) : undefined}
+          onkeydown={(event) => onKey(event, task)}
+          {@attach dnd(task, depth, modeOf(node, nodes, index))}
+        >
           {#if children.length}
             <button
               type="button"
@@ -266,6 +442,44 @@
     gap: 0.5rem;
     padding: 0.3rem 0.25rem;
     border-radius: var(--radius);
+  }
+
+  .line {
+    position: relative;
+  }
+
+  .line.dragging {
+    opacity: 0.4;
+  }
+
+  /* Where a drop lands: a line above or below the row, indented one level
+     for a subtask, or out by --shift levels below the last of a group. */
+  .line[data-drop]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  .line[data-drop="reorder-above"]::after {
+    top: -1px;
+  }
+
+  .line[data-drop="reorder-below"]::after,
+  .line[data-drop="make-child"]::after,
+  .line[data-drop="reparent"]::after {
+    bottom: -1px;
+  }
+
+  .line[data-drop="make-child"]::after {
+    left: 1.5rem;
+  }
+
+  .line[data-drop="reparent"]::after {
+    left: calc(var(--shift, 0) * -1.5rem);
   }
 
   .line:focus-visible {
