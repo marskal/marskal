@@ -1,0 +1,4 @@
+component: Terminal
+kind: Fixed
+body: "When the server fails with an error page, `marskal` says which status it answered instead of printing the page."
+time: 2026-11-30T20:15:00.000000+01:00

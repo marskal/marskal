@@ -25,6 +25,7 @@ components:
   - iOS
   - Browser extension
   - Thunderbird extension
+  - Desktop
 # `auto` is how `changie batch auto` picks the next version: SemVer 0.x, so
 # anything new or breaking is a minor version and a fix is a patch.
 kinds:

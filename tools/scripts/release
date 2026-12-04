@@ -83,7 +83,9 @@ git add .changes CHANGELOG.md \
   web/mix.exs web/nix/package.nix \
   clients/terminal/Cargo.toml clients/terminal/Cargo.lock \
   clients/ios/project.yml \
-  clients/browser/static/manifest.json clients/thunderbird/static/manifest.json
+  clients/browser/static/manifest.json clients/thunderbird/static/manifest.json \
+  clients/desktop/src-tauri/Cargo.toml clients/desktop/src-tauri/Cargo.lock \
+  clients/desktop/src-tauri/tauri.conf.json
 git commit --quiet -m "Release $version"
 git push --quiet -u origin "$branch"
 
