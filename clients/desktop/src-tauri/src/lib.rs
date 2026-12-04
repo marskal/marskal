@@ -354,11 +354,17 @@ fn push_task(fields: &TaskFields, ids: CommandIds) -> Result<(), Failure> {
     let api = api::connect(&server);
     let store = auth::store(&server);
     let auth_failed = |error: AuthError| {
-        eprintln!("marskal-desktop: sign-in: {error}");
+        eprintln!(
+            "marskal-desktop: sign-in: {}",
+            failure::kind_of_auth(&error)
+        );
         failure::from_auth(&error)
     };
     let api_failed = |error: ApiError| {
-        eprintln!("marskal-desktop: add task: {error}");
+        eprintln!(
+            "marskal-desktop: add task: {}",
+            failure::kind_of_api(&error)
+        );
         failure::from_api(&error)
     };
     let token = store.access_token(&api, None).map_err(auth_failed)?;

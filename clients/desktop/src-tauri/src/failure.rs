@@ -1,6 +1,8 @@
 //! What the panel says when a capture does not reach the server. One
-//! sentence the user can act on; the whole error goes to stderr. The panel
-//! keeps what was typed, so every message can end in "try again".
+//! sentence the user can act on; stderr gets the kind of failure and the
+//! status, never text the server or the token exchange sent, which the
+//! server's own log has. The panel keeps what was typed, so every message
+//! can end in "try again".
 
 use marskal_shell_common::{ApiError, AuthError};
 
@@ -65,6 +67,30 @@ pub fn from_auth(error: &AuthError) -> Failure {
         AuthError::Keychain(_) | AuthError::Io(_) => Failure::say(
             "Could not read the sign-in on this computer. Sign out, then sign in again.",
         ),
+    }
+}
+
+/// The kind of a failed sync call, for stderr.
+pub fn kind_of_api(error: &ApiError) -> String {
+    match error {
+        ApiError::Network(_) => "could not reach the server".into(),
+        ApiError::Unauthorized => "status 401".into(),
+        ApiError::Forbidden => "status 403".into(),
+        ApiError::Gone => "status 410".into(),
+        ApiError::ClientOutdated { .. } => "status 426".into(),
+        ApiError::OAuth(_) => "an OAuth error".into(),
+        ApiError::Http(status, _) => format!("status {status}"),
+    }
+}
+
+/// The kind of a failed token refresh or read, for stderr.
+pub fn kind_of_auth(error: &AuthError) -> &'static str {
+    match error {
+        AuthError::NotSignedIn => "not signed in",
+        AuthError::SignedOut => "the server ended the grant",
+        AuthError::Keychain(_) => "the keychain failed",
+        AuthError::Io(_) => "the token file could not be read",
+        AuthError::Network(_) => "the refresh failed",
     }
 }
 
