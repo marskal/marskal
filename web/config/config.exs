@@ -67,7 +67,8 @@ config :marskal, Oban,
      crontab: [
        {"@hourly", Marskal.Imports.ExpireJob},
        {"@daily", Marskal.Accounts.ExpireUnconfirmedJob},
-       {"@daily", Marskal.Accounts.ExpireTokensJob}
+       {"@daily", Marskal.Accounts.ExpireTokensJob},
+       {"*/5 * * * *", MarskalWeb.AgendaEmail.ScheduleJob}
      ]}
   ]
 

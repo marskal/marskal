@@ -81,6 +81,26 @@ defmodule MarskalWeb.UserLive.Settings do
               )}
             </p>
           </section>
+          <section id="preferences-email">
+            <h2>{gettext("Email")}</h2>
+            <.input
+              field={@preferences_form[:agenda_email]}
+              type="checkbox"
+              label={gettext("Email me my agenda each day")}
+            />
+            <.input
+              field={@preferences_form[:agenda_email_at]}
+              type="time"
+              step="300"
+              label={gettext("Send it at")}
+              disabled={!@preferences.agenda_email}
+            />
+            <p class="hint">
+              {gettext(
+                "What is due, overdue, and planned that day. A day with nothing on it sends nothing."
+              )}
+            </p>
+          </section>
           <section id="preferences-navigation">
             <h2>{gettext("Navigation")}</h2>
             <.input
