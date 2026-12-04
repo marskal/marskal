@@ -27,7 +27,7 @@ config :marskal, MarskalWeb.Endpoint,
   secret_key_base: "67Lb4WQtVZom1h7dPWqKaGvvyX3YLsmxOisk5Da0przSUwn1v6TOm2VXRA6lYOyO",
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:marskal, ~w(--sourcemap=inline --watch)]},
-    # Spike: the Svelte bundle, which needs the esbuild-svelte plugin.
+    # The Svelte bundle, which needs the esbuild-svelte plugin (ADR 0043).
     svelte:
       {System, :cmd,
        [

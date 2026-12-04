@@ -30,7 +30,8 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     assert inertia_component(conn) == "Projects/Show"
     props = inertia_props(conn)
     assert props.project.title == "Launch"
-    assert props.counts.label == "2 tasks"
+    assert props.counts.total == 2
+    assert "%{count} tasks" in props.text.plurals["1 task"]
 
     assert [%{title: "Plan", parent_id: nil}, %{title: "Draft", parent_id: parent_id}] =
              props.tasks
