@@ -1,12 +1,12 @@
-defmodule MarskalWeb.SpikeSocket do
+defmodule MarskalWeb.ChangesSocket do
   @moduledoc """
-  Spike: the socket the Inertia pages listen on for changes. Signed in by
+  The socket the Inertia pages' live props listen on (ADR 0043). Signed in by
   the session cookie, as the LiveView socket is; no token in the page.
   """
 
   use Phoenix.Socket
 
-  channel "changes:*", MarskalWeb.SpikeChangesChannel
+  channel "changes:*", MarskalWeb.ChangesChannel
 
   @impl true
   def connect(_params, socket, %{session: %{"user_token" => token}}) do
@@ -19,5 +19,5 @@ defmodule MarskalWeb.SpikeSocket do
   def connect(_params, _socket, _connect_info), do: :error
 
   @impl true
-  def id(socket), do: "spike_socket:#{socket.assigns.user.id}"
+  def id(socket), do: "changes_socket:#{socket.assigns.user.id}"
 end
