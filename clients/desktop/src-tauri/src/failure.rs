@@ -1,8 +1,8 @@
 //! What the panel says when a capture does not reach the server. One
-//! sentence the user can act on; stderr gets the kind of failure and the
-//! status, never text the server or the token exchange sent, which the
-//! server's own log has. The panel keeps what was typed, so every message
-//! can end in "try again".
+//! sentence the user can act on; stderr gets the kind of failure, never
+//! text the server or the token exchange sent, which the server's own log
+//! has. The panel keeps what was typed, so every message can end in
+//! "try again".
 
 use marskal_shell_common::{ApiError, AuthError};
 
@@ -70,16 +70,20 @@ pub fn from_auth(error: &AuthError) -> Failure {
     }
 }
 
-/// The kind of a failed sync call, for stderr.
-pub fn kind_of_api(error: &ApiError) -> String {
+/// The kind of a failed sync call, for stderr. Only fixed text: CodeQL
+/// counts every value read out of an `ApiError` as a possible secret.
+pub fn kind_of_api(error: &ApiError) -> &'static str {
     match error {
-        ApiError::Network(_) => "could not reach the server".into(),
-        ApiError::Unauthorized => "status 401".into(),
-        ApiError::Forbidden => "status 403".into(),
-        ApiError::Gone => "status 410".into(),
-        ApiError::ClientOutdated { .. } => "status 426".into(),
-        ApiError::OAuth(_) => "an OAuth error".into(),
-        ApiError::Http(status, _) => format!("status {status}"),
+        ApiError::Network(_) => "could not reach the server",
+        ApiError::Unauthorized => "status 401",
+        ApiError::Forbidden => "status 403",
+        ApiError::Gone => "status 410",
+        ApiError::ClientOutdated { .. } => "status 426",
+        ApiError::OAuth(_) => "an OAuth error",
+        ApiError::Http(422, _) => "status 422, the task was refused",
+        ApiError::Http(500..=599, _) => "a server error (5xx)",
+        ApiError::Http(400..=499, _) => "a client error (4xx)",
+        ApiError::Http(..) => "an unexpected status",
     }
 }
 
