@@ -7,8 +7,12 @@ defmodule MarskalWeb.ProjectPageController do
   Task writes are plain JSON requests that answer with the fresh `tasks`
   and `counts`, so a write is one round trip; the page swaps them in with
   `router.replaceProp`. Project writes are Inertia visits: a redirect back,
-  then the fresh page. Changes from elsewhere arrive on
-  `MarskalWeb.SpikeChangesChannel`, and the page reloads those two props.
+  then the fresh page.
+
+  The props are live (`inertia_live/2`): a change from elsewhere arrives on
+  `MarskalWeb.SpikeChangesChannel` as an event named for its entity type,
+  and Inertia reloads the props that listen for it. Writes here are marked
+  with the page's socket id, so the page skips their echo.
   """
 
   use MarskalWeb, :controller
@@ -20,11 +24,32 @@ defmodule MarskalWeb.ProjectPageController do
 
   def show(conn, %{"id" => id}) do
     with_project(conn, id, fn user, project ->
+      show = visibility(conn)
+      channel = "changes:#{user.id}"
+
       conn
       |> assign(:page_title, project.title)
-      |> assign_prop(:project, project_props(user, project))
-      |> assign_prop(:counts, counts_props(Tasks.project_task_counts(user, project.id)))
-      |> assign_prop(:tasks, task_props(user, project, visibility(conn)))
+      |> assign_prop(
+        :project,
+        inertia_live(fn -> project_props(user, project) end,
+          on: ["project", "project_folder"],
+          channel: channel
+        )
+      )
+      |> assign_prop(
+        :counts,
+        inertia_live(fn -> counts_props(Tasks.project_task_counts(user, project.id)) end,
+          on: ["task", "project"],
+          channel: channel
+        )
+      )
+      |> assign_prop(
+        :tasks,
+        inertia_live(fn -> task_props(user, project, show) end,
+          on: ["task", "project", "tag", "recurrence_series", "user_preferences"],
+          channel: channel
+        )
+      )
       |> assign_prop(:t, strings())
       |> render_inertia("Projects/Show")
     end)
@@ -105,6 +130,7 @@ defmodule MarskalWeb.ProjectPageController do
     end)
   end
 
+  # The changes a write here makes are marked with the page's socket id.
   defp with_project(conn, id, fun) do
     user = conn.assigns.current_scope.user
 
@@ -115,7 +141,7 @@ defmodule MarskalWeb.ProjectPageController do
         |> MarskalWeb.UserAuth.redirect_home()
 
       project ->
-        fun.(user, project)
+        Marskal.Changes.with_origin(Inertia.Live.socket_id(conn), fn -> fun.(user, project) end)
     end
   end
 
