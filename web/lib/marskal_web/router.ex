@@ -143,6 +143,37 @@ defmodule MarskalWeb.Router do
     post "/projects/:id/state", ProjectPageController, :project_state
   end
 
+  # The shell's JSON endpoints (ADR 0042, MarskalWeb.Shell): writes from the
+  # sidebar, the inspector, Go to, and quick capture. One scope each.
+
+  # --- Sidebar (MarskalWeb.Shell.NavController) ---
+  scope "/next/shell/nav", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+  end
+
+  # --- end Sidebar ---
+
+  # --- Go to, quick capture, keys (MarskalWeb.Shell.GoToController, QuickCaptureController) ---
+  scope "/next/shell", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+  end
+
+  # --- end Go to ---
+
+  # --- Inspector (MarskalWeb.Shell.InspectorController) ---
+  scope "/next/shell/inspector", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+  end
+
+  # --- end Inspector ---
+
+  # --- Repeat (MarskalWeb.Shell.RepeatController) ---
+  scope "/next/shell/repeat", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+  end
+
+  # --- end Repeat ---
+
   # Pages that need a recent login. They are a live session of their own,
   # so reaching one is always a request the plug sees, and the login page
   # can send the user back.
