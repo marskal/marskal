@@ -3,6 +3,9 @@
 import { createInertiaApp } from "@inertiajs/svelte"
 import { Socket } from "phoenix"
 import { phoenixLive } from "./lib/phoenix_live"
+import * as Agenda from "./pages/Agenda.svelte"
+import * as Inbox from "./pages/Inbox.svelte"
+import * as Open from "./pages/Open.svelte"
 import * as ProjectShow from "./pages/Projects/Show.svelte"
 import Shell from "./shell/Shell.svelte"
 
@@ -10,6 +13,9 @@ import Shell from "./shell/Shell.svelte"
 // wants the module (its `default`), not the component.
 const pages = {
   "Projects/Show": ProjectShow,
+  Open,
+  Inbox,
+  Agenda,
 }
 
 // The page's CSP nonce, from the inline script the layout gives one. The
