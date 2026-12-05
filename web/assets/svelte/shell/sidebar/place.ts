@@ -22,7 +22,8 @@ function siblingAbove(rows: Row[], index: number, skip: string): Row | null {
   return null
 }
 
-const parentId = (rows: Row[], index: number) => rows[parentIndex(rows, index)]?.id ?? null
+/** The id of the row `index` is in; at the top, the outline's own root (a page's folder or tag). */
+const parentId = (rows: Row[], index: number, root: string | null) => rows[parentIndex(rows, index)]?.id ?? root
 
 /** Whether row `index` is row `ancestor` or below it. */
 export function within(rows: Row[], index: number, ancestor: number): boolean {
@@ -30,19 +31,25 @@ export function within(rows: Row[], index: number, ancestor: number): boolean {
   return false
 }
 
-/** Where the row stands now. */
-export function placeOf(rows: Row[], index: number): Place {
-  return { parent_id: parentId(rows, index), after: siblingAbove(rows, index, rows[index]!.id) }
+/** Where the row stands now. `root` holds the top rows (nil: the sidebar's top). */
+export function placeOf(rows: Row[], index: number, root: string | null = null): Place {
+  return { parent_id: parentId(rows, index, root), after: siblingAbove(rows, index, rows[index]!.id) }
 }
 
 /** Where the dragged row goes, dropped on row `target` as `instruction` says. */
-export function placeFor(rows: Row[], target: number, instruction: Instruction, dragged: string): Place | null {
+export function placeFor(
+  rows: Row[],
+  target: number,
+  instruction: Instruction,
+  dragged: string,
+  root: string | null = null,
+): Place | null {
   const row = rows[target]!
   switch (instruction.type) {
     case "reorder-above":
-      return { parent_id: parentId(rows, target), after: siblingAbove(rows, target, dragged) }
+      return { parent_id: parentId(rows, target, root), after: siblingAbove(rows, target, dragged) }
     case "reorder-below":
-      return { parent_id: parentId(rows, target), after: row }
+      return { parent_id: parentId(rows, target, root), after: row }
     case "make-child":
       return { parent_id: row.id, after: null }
     case "reparent": {
@@ -52,7 +59,7 @@ export function placeFor(rows: Row[], target: number, instruction: Instruction, 
         if (parent < 0) break
         ancestor = parent
       }
-      return { parent_id: parentId(rows, ancestor), after: rows[ancestor]! }
+      return { parent_id: parentId(rows, ancestor, root), after: rows[ancestor]! }
     }
     case "instruction-blocked":
       return null
