@@ -163,6 +163,7 @@ msgid "A reviewed project needs a next review day."
 msgstr ""
 
 #: lib/marskal_web/nav_moves.ex
+#: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "A tag with that name is already there."
 msgstr ""
@@ -362,9 +363,27 @@ msgstr ""
 msgid "Confirm your new email address"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_outline.ex
 #, elixir-autogen, elixir-format
 msgid "Contents of %{name}"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/shell/nav_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add folder."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/shell/nav_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add tag."
+msgstr ""
+
+#: lib/marskal_web/shell/nav_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add tag: %{reason}."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -396,7 +415,9 @@ msgstr ""
 msgid "Could not move that task there."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/nav_moves.ex
+#: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that there."
 msgstr ""
@@ -724,6 +745,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
@@ -830,6 +852,7 @@ msgstr ""
 msgid "If %{email} has an account, we've sent it a link to choose a new password."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
@@ -979,6 +1002,7 @@ msgstr ""
 msgid "Mark reviewed"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
 msgid "Marskal %{version}"
@@ -1052,6 +1076,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "New folder"
@@ -1071,6 +1096,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "New projects are reviewed"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "New tag"
 msgstr ""
 
 #: lib/marskal_web/live/tag_live.ex
@@ -1129,6 +1159,11 @@ msgstr ""
 #: lib/marskal_web/live/inspector_panel.ex
 #, elixir-autogen, elixir-format
 msgid "No project"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "No projects yet."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1335,6 +1370,11 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Projects and tags"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Projects you make from now on take this. Each project can have its own in its inspector."
@@ -1395,6 +1435,7 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
@@ -1625,6 +1666,7 @@ msgstr ""
 msgid "Tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
 msgid "Tags"
@@ -1755,6 +1797,7 @@ msgstr ""
 msgid "Unit"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
@@ -1983,6 +2026,7 @@ msgstr ""
 msgid "dropped %{when}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
 msgid "due:"
