@@ -25,9 +25,12 @@ defmodule MarskalWeb.TaskWrites do
   Adds a task: `title`, the client's `task_id` and `command_id`, and where
   in the outline (`parent_id`, then `after_id` or `before_id`). `attrs` is
   where the page files it, such as `%{"project_id" => id}`, and wins over
-  the client's.
+  the client's. `opts` go to `Marskal.Tasks.create_task/4`, such as
+  `place: :last`, except `insert:`, a function that saves the task in
+  its place, for a page that adds something around it, such as its tag.
   """
-  def create(conn, params, attrs, fresh) do
+  def create(conn, params, attrs, fresh, opts \\ []) do
+    {insert, opts} = Keyword.pop(opts, :insert)
     user = conn.assigns.current_scope.user
 
     task_attrs =
@@ -40,7 +43,11 @@ defmodule MarskalWeb.TaskWrites do
     command_id = params["command_id"] || Ecto.UUID.generate(version: 7)
 
     conn
-    |> Shell.with_origin(fn -> Tasks.create_task(user, task_attrs, command_id) end)
+    |> Shell.with_origin(fn ->
+      if insert,
+        do: insert.(user, task_attrs, command_id),
+        else: Tasks.create_task(user, task_attrs, command_id, opts)
+    end)
     |> case do
       {:ok, _task} -> json(conn, fresh.())
       {:error, %Ecto.Changeset{} = changeset} -> refuse(conn, Inertia.Errors.to_errors(changeset))

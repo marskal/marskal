@@ -25,9 +25,13 @@
     place: DraftPlace
     /** What a new row shows until the server's takes its place. */
     rowBase?: Partial<Row>
+    /** Focus the field as the page opens. */
+    autofocus?: boolean
+    /** Called once the server has the task. */
+    onadded?: (id: string) => void
   }
 
-  let { id, label, writes, place, rowBase = {} }: Props = $props()
+  let { id, label, writes, place, rowBase = {}, autofocus = false, onadded }: Props = $props()
 
   const inputId = $derived(`${id}-title`)
   const narrow = window.matchMedia("(max-width: 64rem)")
@@ -77,7 +81,7 @@
       text = title
       error = Object.values(result.errors)[0] ?? t("Could not add the task.")
       input?.focus()
-    }
+    } else onadded?.(taskId)
     return result.ok
   }
 
@@ -142,6 +146,7 @@
 >
   <label for={inputId} class="sr-only">{label}</label>
   <Plus class="icon add-form__icon" aria-hidden="true" />
+  <!-- svelte-ignore a11y_autofocus (the inbox's field, as LiveView's: the page is for typing in) -->
   <input
     bind:this={input}
     type="text"
@@ -152,6 +157,7 @@
     autocomplete="off"
     enterkeyhint="done"
     required
+    {autofocus}
     {oninput}
     {onkeydown}
   />

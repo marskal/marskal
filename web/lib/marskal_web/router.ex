@@ -153,6 +153,57 @@ defmodule MarskalWeb.Router do
     post "/tasks/lingering", TaskListController, :lingering
   end
 
+  # The Open, Flagged, Inbox, and Agenda pages, and /next to the home view.
+  scope "/next", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user, :inertia]
+
+    get "/", OpenPageController, :home
+
+    get "/open", OpenPageController, :open
+    post "/open/tasks/:task_id/state", OpenPageController, :task_state, assigns: %{list: :open}
+    post "/open/tasks/:task_id/flag", OpenPageController, :task_flag, assigns: %{list: :open}
+
+    get "/flagged", OpenPageController, :flagged
+
+    post "/flagged/tasks/:task_id/state", OpenPageController, :task_state,
+      assigns: %{list: :flagged}
+
+    post "/flagged/tasks/:task_id/flag", OpenPageController, :task_flag,
+      assigns: %{list: :flagged}
+
+    get "/inbox", InboxPageController, :show
+    post "/inbox/tasks", InboxPageController, :create_task
+    post "/inbox/tasks/:task_id/state", InboxPageController, :task_state
+    post "/inbox/tasks/:task_id/flag", InboxPageController, :task_flag
+    post "/inbox/tasks/:task_id/place", InboxPageController, :place_task
+
+    get "/agenda", AgendaPageController, :show
+    post "/agenda/:date/tasks/:task_id/state", AgendaPageController, :task_state
+    post "/agenda/:date/tasks/:task_id/flag", AgendaPageController, :task_flag
+  end
+
+  # The tag, Untagged, and folder pages. Untagged comes before the tag
+  # routes, which would take "untagged" for an id.
+  scope "/next", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user, :inertia]
+
+    get "/tags/untagged", UntaggedPageController, :show
+    post "/tags/untagged/tasks/:task_id/state", UntaggedPageController, :task_state
+    post "/tags/untagged/tasks/:task_id/flag", UntaggedPageController, :task_flag
+
+    get "/tags/:id", TagPageController, :show
+    post "/tags/:id/tasks", TagPageController, :create_task
+    post "/tags/:id/tasks/:task_id/state", TagPageController, :task_state
+    post "/tags/:id/tasks/:task_id/flag", TagPageController, :task_flag
+    post "/tags/:id/state", TagPageController, :tag_state
+    post "/tags/:id/tags", TagPageController, :create_tag
+
+    get "/folders/:id", FolderPageController, :show
+    post "/folders/:id/state", FolderPageController, :folder_state
+    post "/folders/:id/folders", FolderPageController, :create_folder
+    post "/folders/:id/projects", FolderPageController, :create_project
+  end
+
   # The shell's JSON endpoints (ADR 0043, MarskalWeb.Shell): writes from the
   # sidebar, the inspector, Go to, and quick capture. One scope each.
 
