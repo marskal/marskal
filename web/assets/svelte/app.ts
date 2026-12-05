@@ -10,6 +10,7 @@ import * as FolderShow from "./pages/Folders/Show.svelte"
 import * as ProjectShow from "./pages/Projects/Show.svelte"
 import * as TagShow from "./pages/Tags/Show.svelte"
 import * as TagUntagged from "./pages/Tags/Untagged.svelte"
+import * as ReviewIndex from "./pages/Review/Index.svelte"
 import Shell from "./shell/Shell.svelte"
 
 // esbuild has no import.meta.glob, so pages are listed by hand. Inertia
@@ -22,6 +23,7 @@ const pages = {
   "Tags/Show": TagShow,
   "Tags/Untagged": TagUntagged,
   "Folders/Show": FolderShow,
+  "Review/Index": ReviewIndex,
 }
 
 // The page's CSP nonce, from the inline script the layout gives one. The

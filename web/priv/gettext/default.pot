@@ -51,6 +51,7 @@ msgid_plural "%{count} hours"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 item in the Inbox. Clear it before you review?"
@@ -166,6 +167,11 @@ msgstr ""
 msgid "A reviewed project needs a next review day."
 msgstr ""
 
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "A tag with that name is already here."
+msgstr ""
+
 #: lib/marskal_web/nav_moves.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
@@ -181,6 +187,11 @@ msgstr ""
 #: lib/marskal_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Actions"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Activate"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -210,6 +221,7 @@ msgstr ""
 msgid "Add a task"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Add a task with this tag"
@@ -227,6 +239,12 @@ msgid "Added to the inbox."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Added."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/agenda_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #: lib/marskal_web/shell/go_to_controller.ex
@@ -379,12 +397,20 @@ msgid "Contents of %{name}"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add folder."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add tag."
@@ -470,9 +496,21 @@ msgid "Could not save."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update folder."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update tag."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -539,11 +577,13 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/task_components.ex
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Deferred"
 msgstr ""
 
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Deferred until %{day}"
@@ -642,6 +682,11 @@ msgid "Dropped “%{title}”."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Dropped. This tag and the tags inside it are hidden from lists."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
@@ -660,6 +705,7 @@ msgid "Due %{when}"
 msgstr ""
 
 #: lib/marskal_web/agenda_email.ex
+#: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Due and overdue"
 msgstr ""
@@ -766,9 +812,15 @@ msgstr[1] ""
 msgid "Every project due is reviewed."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Every project is reviewed. Each comes back here when its next review is due."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Every task has a tag"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -818,6 +870,12 @@ msgid "Flag"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Flag a task or project to keep it here."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/open_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #: lib/marskal_web/shell/go_to_controller.ex
@@ -973,6 +1031,7 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/nav_components.ex
+#: lib/marskal_web/controllers/inbox_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
 #: lib/marskal_web/live/user_live/settings.ex
@@ -991,6 +1050,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Inside"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Inside a dropped tag, so it is hidden from lists."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1216,6 +1280,11 @@ msgid "Never"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "New captures. Move one to a project, or to no project, to put it on the open list."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "New folder"
@@ -1227,6 +1296,7 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "New project"
@@ -1242,6 +1312,7 @@ msgstr ""
 msgid "New tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "New tag inside"
@@ -1264,6 +1335,11 @@ msgstr ""
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "New task below"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Next day"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1313,6 +1389,11 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "No tasks carry this tag itself."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "No tasks yet"
 msgstr ""
 
@@ -1338,6 +1419,17 @@ msgstr ""
 msgid "Notes · %{title}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing due."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing flagged"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing in this folder yet."
@@ -1355,6 +1447,37 @@ msgstr ""
 msgid "Nothing matches."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing planned or due %{day}"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing planned or due today"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing planned or due tomorrow"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing planned or due yesterday"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing planned."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing to do"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing to review"
@@ -1397,6 +1520,11 @@ msgid "On hold makes its tasks unavailable. Dropped hides it and the tags inside
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "On hold. Tasks with this tag are unavailable."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
 #: lib/marskal_web/shell/go_to_controller.ex
@@ -1419,9 +1547,16 @@ msgstr ""
 msgid "Open tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/open_page_controller.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Open tasks"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Open tasks flagged by themselves or by their project."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/security.ex
@@ -1525,6 +1660,11 @@ msgid "Previous and next row"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Previous day"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
 msgid "Previous month"
@@ -1553,6 +1693,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Projects you make from now on take this. Each project can have its own in its inspector."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Put on hold"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/registration.ex
@@ -1622,6 +1767,7 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
 #: lib/marskal_web/live/review_live.ex
@@ -1684,6 +1830,26 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "September"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Set a task or project as planned or due that day to have it show up here."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Set a task or project as planned or due today to have it show up here."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Set a task or project as planned or due tomorrow to have it show up here."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Set a task or project as planned or due yesterday to have it show up here."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/reset_password.ex
@@ -1784,6 +1950,7 @@ msgstr ""
 msgid "Space"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Stalled: no next action"
@@ -1799,6 +1966,7 @@ msgstr ""
 msgid "Standard uses the arrow keys, Space to complete, Delete to drop, f to flag, and n for a new task. Vim-style adds j, k, x, dd, and others. Press ? on any page for the full list."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Start review"
@@ -1870,6 +2038,7 @@ msgstr ""
 msgid "Tags"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Tags inside"
@@ -1878,6 +2047,16 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Task"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Tasks you move out of the inbox show up here until they are done."
+msgstr ""
+
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That folder is not available."
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex
@@ -1898,6 +2077,11 @@ msgstr ""
 msgid "That project is not available."
 msgstr ""
 
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That tag is not available."
+msgstr ""
+
 #: lib/marskal_web/shell/repeat_controller.ex
 #, elixir-autogen, elixir-format
 msgid "That task is not available."
@@ -1906,6 +2090,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "The formatted notes show here."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "The inbox is empty"
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex
@@ -1986,6 +2175,21 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "To-do tasks with no tags of their own or from their project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Today"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Tomorrow"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Top level"
 msgstr ""
 
@@ -2022,6 +2226,7 @@ msgid "Unit"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/untagged_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
@@ -2161,12 +2366,27 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Whatever you capture waits here until you move it to a project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Which"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Work out of the inbox, still to do."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Wrap"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Yesterday"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
