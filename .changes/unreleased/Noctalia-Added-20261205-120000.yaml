@@ -1,0 +1,4 @@
+component: Noctalia
+kind: Added
+body: A bar widget shows how many tasks are on today's agenda, or in the inbox, and its panel marks a task Done.
+time: 2026-12-05T12:00:00.000000+01:00

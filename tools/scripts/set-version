@@ -28,3 +28,5 @@ set_in clients/terminal/Cargo.lock 's/(\nname = "marskal"\nversion = )"[^"]*"/$1
 set_in clients/ios/project.yml 's/^(\s*MARKETING_VERSION: ).*$/${1}'"$version"'/m'
 set_in clients/browser/static/manifest.json 's/^(  "version": )"[^"]*"/$1"'"$version"'"/m'
 set_in clients/thunderbird/static/manifest.json 's/^(  "version": )"[^"]*"/$1"'"$version"'"/m'
+set_in clients/noctalia/tasks/plugin.toml 's/^(\s*version\s*=\s*)"[^"]*"/$1"'"$version"'"/m'
+set_in clients/noctalia/catalog.toml 's/^(\s*version\s*=\s*)"[^"]*"/$1"'"$version"'"/m'

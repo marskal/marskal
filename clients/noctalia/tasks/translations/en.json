@@ -1,0 +1,22 @@
+{
+  "settings.command.label": "Command",
+  "settings.command.description": "The marskal program to run. Leave this as marskal when that program is on PATH.",
+  "settings.sync_minutes.label": "Sync every",
+  "settings.sync_minutes.description": "How often to sync, in minutes. The bar also updates when the local database changes.",
+  "settings.count.label": "Count",
+  "settings.count.description": "What number the bar shows.",
+  "settings.count.agenda": "Agenda",
+  "settings.count.inbox": "Inbox",
+  "settings.count.both": "Agenda and inbox",
+  "loading": "Loading…",
+  "empty": "Nothing planned or due today",
+  "failed": "Could not read your tasks",
+  "not_started": "Could not start marskal",
+  "today": "Today",
+  "inbox": "Inbox",
+  "due_at": "Due {when}",
+  "flagged": "Flagged",
+  "mark_done": "Mark Done",
+  "done_failed": "Could not mark the task Done",
+  "more": "{count} more"
+}

@@ -1,0 +1,4 @@
+component: Terminal
+kind: Added
+body: "`marskal agenda` lists today's agenda, earliest first, and counts what is on it, overdue, in the inbox, and flagged."
+time: 2026-12-05T12:00:00.000000+01:00

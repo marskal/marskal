@@ -50,6 +50,7 @@ This file is **short and actionable**. Rationale and history live in
 | Client versions | [0040](docs/adr/0040-client-versions.md) |
 | Project boards, sections | [0041](docs/adr/0041-project-boards.md) |
 | Daily agenda email | [0042](docs/adr/0042-agenda-email.md) |
+| Noctalia plugin | [0043](docs/adr/0043-noctalia-plugin.md) |
 | Repository layout | [0015](docs/adr/0015-repository-layout.md) |
 
 ---
@@ -235,6 +236,9 @@ The repository root is the product, not the web app (ADR 0015).
   or edits tasks links the library. Sign-in and push live in
   `clients/webext-common`, which a capture extension links as
   `file:../webext-common`; it has no runtime dependencies.
+- `clients/noctalia` (ADR 0043): the Noctalia plugin. Luau cannot link
+  the replica, so it runs the `marskal` binary and does not speak the
+  sync API itself.
 - `clients/ios` (ADR 0029): iOS 27, Swift 6, SwiftUI. It links `core/replica`
   and `core/rules` through `core/ffi`, a UniFFI wrapper crate built into an
   XCFramework. The

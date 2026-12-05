@@ -2,9 +2,11 @@
 //! shape that only changes with its `version` (ADR 0020). Without it,
 //! lines for people, which may change. Sync notes go to stderr either way.
 
+use std::path::Path;
+
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use marskal_replica::{Rejection, Status, Task, TaskState, TaskView, World};
+use marskal_replica::{AgendaView, Rejection, Status, Task, TaskState, TaskView, World};
 use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -64,6 +66,57 @@ impl Output {
         for view in views {
             println!("{}", line(view));
         }
+        self.note_unsynced(unsynced);
+    }
+
+    pub fn agenda(
+        &self,
+        entries: &[AgendaView],
+        inbox: usize,
+        flagged: usize,
+        database: &Path,
+        unsynced: Option<&str>,
+    ) {
+        let now = Timestamp::now();
+        let overdue = entries
+            .iter()
+            .filter(|entry| entry.due && entry.at <= now)
+            .count();
+
+        if self.json {
+            let items: Vec<Value> = entries
+                .iter()
+                .map(|entry| {
+                    let mut value = serde_json::to_value(entry).expect("agenda entry serializes");
+                    if let Some(map) = value.as_object_mut() {
+                        map.insert("at_unix".into(), entry.at.as_second().into());
+                    }
+                    value
+                })
+                .collect();
+            return self.emit(
+                json!({
+                    "agenda": items,
+                    "counts": {
+                        "agenda": entries.len(),
+                        "overdue": overdue,
+                        "inbox": inbox,
+                        "flagged": flagged,
+                    },
+                    "database": database,
+                }),
+                unsynced,
+            );
+        }
+
+        if entries.is_empty() {
+            println!("Nothing on the agenda.");
+        } else {
+            for entry in entries {
+                println!("{}", line(&entry.view));
+            }
+        }
+        println!("{overdue} overdue, {inbox} in the inbox, {flagged} flagged");
         self.note_unsynced(unsynced);
     }
 

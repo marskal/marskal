@@ -1,0 +1,11 @@
+[[plugin]]
+id = "marskal/tasks"
+name = "Marskal"
+version = "0.5.0"
+author = "marskal"
+license = "Apache-2.0"
+icon = "calendar"
+description = "Today's agenda on the bar, and a panel that marks a task Done."
+plugin_api = 48
+tags = ["tasks"]
+dependencies = ["marskal"]
