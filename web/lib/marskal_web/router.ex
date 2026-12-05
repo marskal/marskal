@@ -172,6 +172,23 @@ defmodule MarskalWeb.Router do
   # --- Inspector (MarskalWeb.Shell.InspectorController) ---
   scope "/next/shell/inspector", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
+
+    post "/task/:id/locations", InspectorController, :locations
+    post "/task/:id/location", InspectorController, :move
+    post "/project/:id/review/interval", InspectorController, :review_interval
+    post "/project/:id/review/next/preview", InspectorController, :review_next_preview
+    post "/project/:id/review/next", InspectorController, :review_next
+    post "/project/:id/review/done", InspectorController, :reviewed
+    post "/:type/:id/tags/search", InspectorController, :tag_search
+    post "/:type/:id/tags/pick", InspectorController, :tag_pick
+    post "/:type/:id/tags/:tag_id", InspectorController, :tag
+    delete "/:type/:id/tags/:tag_id", InspectorController, :untag
+    post "/:type/:id/dates/preview", InspectorController, :date_preview
+    post "/:type/:id/dates/calendar", InspectorController, :calendar
+    post "/:type/:id/dates/pick", InspectorController, :date_pick
+    post "/:type/:id/dates", InspectorController, :date_commit
+    post "/:type/:id", InspectorController, :update
+    delete "/:type/:id", InspectorController, :delete
   end
 
   # --- end Inspector ---
