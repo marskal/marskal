@@ -148,13 +148,18 @@
   </header>
 
   <div class="app-body has-inspector">
+    <!-- A link in the drawer closes it, also one that stays on the page. -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <aside
       bind:this={sidebar}
       id="sidebar"
       class="sidebar"
       tabindex="-1"
-      aria-label={t("Projects")}
+      aria-label={t("Projects and tags")}
       inert={isPhone && !navOpen}
+      onclick={(event) => {
+        if (event.target instanceof Element && event.target.closest("a")) navOpen = false
+      }}
     >
       <Sidebar nav={props.nav} {current} />
     </aside>
