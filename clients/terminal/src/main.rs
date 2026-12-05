@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 use jiff::Timestamp;
+use jiff::ToSpan;
 use jiff::tz::TimeZone;
 use marskal_replica::{Location, NewProject, NewTask, Store, TaskFilter, TaskPatch, TaskState};
 use marskal_rules::dates::{self, DateField};
@@ -81,6 +82,8 @@ enum Command {
     Add(AddArgs),
     /// List tasks: the open stream by default.
     Ls(LsArgs),
+    /// Today's agenda: due and planned through the end of today, earlier days included.
+    Agenda,
     /// Show one task.
     Show { task: String },
     /// Mark tasks Done.
@@ -300,6 +303,7 @@ struct Context {
     store: Store,
     server: Option<String>,
     offline: bool,
+    database: PathBuf,
 }
 
 impl Context {
@@ -329,6 +333,7 @@ impl Context {
             store: Store::open(&path)?,
             server,
             offline,
+            database: path,
         })
     }
 
@@ -390,6 +395,14 @@ impl Context {
 
 fn zone() -> TimeZone {
     TimeZone::system()
+}
+
+/// The start of tomorrow on this device's clock: the agenda's `until`,
+/// exclusive, matching the web day's bound and the iOS widget.
+fn end_of_today(zone: &TimeZone) -> Timestamp {
+    let today = Timestamp::now().to_zoned_datetime(zone.clone()).date();
+    let tomorrow = today.checked_add(1.day()).unwrap_or(today);
+    dates::from_local(tomorrow, None, DateField::Defer, zone)
 }
 
 fn when(text: &Option<String>, field: DateField) -> Result<Option<Timestamp>> {
@@ -569,6 +582,29 @@ fn run(cli: Cli, output: &Output) -> Result<()> {
 
             let world = context.store.world()?;
             output.tasks(&world.tasks(filter), unsynced.as_deref());
+            Ok(())
+        }
+
+        Command::Agenda => {
+            let mut context = Context::open(&cli)?;
+            let unsynced = context.refresh();
+            let world = context.store.world()?;
+            let agenda = world.agenda(end_of_today(&zone()));
+            let inbox = world
+                .tasks(TaskFilter::Inbox)
+                .iter()
+                .filter(|view| !view.deferred)
+                .count();
+            let flagged = world
+                .tasks(TaskFilter::Flagged { unavailable: false })
+                .len();
+            output.agenda(
+                &agenda,
+                inbox,
+                flagged,
+                &context.database,
+                unsynced.as_deref(),
+            );
             Ok(())
         }
 
