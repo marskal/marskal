@@ -5,7 +5,8 @@ defmodule MarskalWeb.Router do
   import Phoenix.LiveDashboard.Router
 
   pipeline :browser do
-    plug :accepts, ["html"]
+    # JSON for the Inertia pages' and the shell's writes (lib/live.ts).
+    plug :accepts, ["html", "json"]
     plug MarskalWeb.SecurityHeaders
     plug MarskalWeb.FetchMetadata
     plug :fetch_session
@@ -156,6 +157,9 @@ defmodule MarskalWeb.Router do
   # --- Go to, quick capture, keys (MarskalWeb.Shell.GoToController, QuickCaptureController) ---
   scope "/next/shell", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
+
+    get "/go-to", GoToController, :index
+    post "/quick-capture", QuickCaptureController, :create
   end
 
   # --- end Go to ---
