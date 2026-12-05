@@ -568,15 +568,16 @@ defmodule MarskalWeb.DateFields do
     )
   end
 
-  # What a blank field goes by instead, from the task or project above.
-  defp inherited(record, inherited, field, zone) do
+  @doc "What a blank field goes by instead, from the task or project above, or nil."
+  def inherited(record, inherited, field, zone) do
     value = inherited && Map.get(inherited, field)
 
     if value && is_nil(Map.fetch!(record, field)),
       do: "From above: #{short(value, field, zone)}"
   end
 
-  defp inherited_defer(record, inherited, zone) do
+  @doc "What a task is deferred by from above, when that is not its own defer, or nil."
+  def inherited_defer(record, inherited, zone) do
     cond do
       is_nil(inherited) or not Dates.deferred?(inherited, DateTime.utc_now()) ->
         nil
@@ -594,7 +595,8 @@ defmodule MarskalWeb.DateFields do
     end
   end
 
-  defp default_hint do
+  @doc "The time a day with no time starts at, for each field."
+  def default_hint do
     [:defer_until, :planned_at, :due_at]
     |> Enum.map_join(", ", fn field ->
       "#{Marskal.DateFormat.time(Dates.default_time(field))} (#{field_word(field)})"
