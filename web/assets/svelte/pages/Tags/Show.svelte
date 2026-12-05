@@ -1,0 +1,229 @@
+<script lang="ts">
+  // The tag page (MarskalWeb.TagLive): the tags above, the heading, the
+  // state note and actions, the tag's own tasks with the add field below
+  // them, then one group per child tag, nested the same way (ADR 0005),
+  // and the tags inside with their add field.
+  //
+  // Props come from MarskalWeb.TagPageController.show/2, and are live.
+  // `tasks` holds each task once; its `groups` say which tags it shows
+  // under, and the groups follow the tag rows in `tag.children`. A group
+  // with nothing in it, or below it, is left out.
+  //
+  // A task resolved here stays in its groups until the user leaves the
+  // page, and so does a group it would empty (MarskalWeb.TaskList).
+  import { Link, page } from "@inertiajs/svelte"
+  import { Info } from "@lucide/svelte"
+  import { untrack } from "svelte"
+  import { SvelteMap } from "svelte/reactivity"
+  import AddForm from "../../components/AddForm.svelte"
+  import PageOutline from "../../components/PageOutline.svelte"
+  import AddTask from "../../components/tasks/AddTask.svelte"
+  import { keepResolved, type Row, type RowTag, type State } from "../../components/tasks/rows"
+  import TaskList from "../../components/tasks/TaskList.svelte"
+  import { taskWrites, type TaskWrites } from "../../components/tasks/writes"
+  import { write } from "../../lib/live"
+  import { inspect, paths } from "../../lib/shell"
+  import { t } from "../../lib/text"
+  import { toast } from "../../lib/toast.svelte"
+  import type { Current, SharedProps } from "../../lib/types"
+  import type { Row as NavRow } from "../../shell/sidebar/types"
+
+  type TagState = RowTag["state"]
+  type TagRow = Row & { groups: string[] }
+  type Props = {
+    current: Current
+    tag: {
+      id: string
+      name: string
+      path: string[]
+      state: TagState
+      tree_state: TagState
+      ancestors: { id: string; name: string }[]
+      children: NavRow[]
+    } | null
+    tasks: TagRow[]
+  }
+  type Group = { id: string; name: string; rows: TagRow[]; children: Group[] }
+
+  let { current, tag, tasks }: Props = $props()
+
+  const shared = $derived(page.props as unknown as SharedProps)
+  const base = $derived(tag ? `/next/tags/${tag.id}` : "")
+  const inspected = $derived(shared.inspector?.type === "tag" && shared.inspector.id === tag?.id)
+  const place = $derived({ inbox: false, tag_ids: tag ? [tag.id] : [] })
+
+  // A tag deleted or merged away elsewhere leaves the page.
+  $effect(() => {
+    if (tag === null) window.location.assign(window.location.pathname)
+  })
+
+  // --- Kept rows ----------------------------------------------------------
+
+  // Rows resolved here, by id, with their latest state; `previous` is what
+  // was on screen last time.
+  const kept = new SvelteMap<string, TagRow>()
+  let previous: TagRow[] = []
+  const rows = $derived.by(() => {
+    const merged = keepResolved(previous, tasks, kept)
+    previous = merged
+    return merged
+  })
+
+  // Another tag, or a change of what is shown, is a new view: kept rows
+  // start over.
+  let view = untrack(() => `${tag?.id}|${shared.visibility.join(",")}`)
+  $effect(() => {
+    const now = `${tag?.id}|${shared.visibility.join(",")}`
+    if (now === view) return
+    view = now
+    kept.clear()
+    previous = []
+  })
+
+  // A resolved task's subtasks are resolved along with it, and stay too.
+  function keep(id: string, state: State) {
+    const ids = new Set([id])
+    for (const row of rows) {
+      if (ids.has(row.id) || (row.parent_id && ids.has(row.parent_id))) {
+        ids.add(row.id)
+        if (row.id === id) kept.set(id, { ...row, state })
+        else if (!kept.has(row.id)) kept.set(row.id, row)
+      }
+    }
+  }
+
+  $effect(() => {
+    const onState = (event: Event) => {
+      const { id, state } = (event as CustomEvent<{ id: string; state: State }>).detail
+      keep(id, state)
+    }
+    window.addEventListener("marskal:task-state", onState)
+    return () => window.removeEventListener("marskal:task-state", onState)
+  })
+
+  const writes: TaskWrites = $derived.by(() => {
+    const own = taskWrites(base)
+    return {
+      ...own,
+      setState(row: Row, state: State) {
+        keep(row.id, state)
+        return own.setState(row, state)
+      },
+    }
+  })
+
+  // --- Groups -------------------------------------------------------------
+
+  const groups: Group | null = $derived.by(() => {
+    if (!tag) return null
+    const inGroup = (id: string) => rows.filter((row) => (row.groups ?? [tag.id]).includes(id))
+    const root: Group = { id: tag.id, name: tag.name, rows: inGroup(tag.id), children: [] }
+    const stack: { depth: number; group: Group }[] = [{ depth: -1, group: root }]
+    for (const child of tag.children) {
+      const group: Group = { id: child.id, name: child.label, rows: inGroup(child.id), children: [] }
+      while (stack.length > 1 && stack.at(-1)!.depth >= child.depth) stack.pop()
+      stack.at(-1)!.group.children.push(group)
+      stack.push({ depth: child.depth, group })
+    }
+    const prune = (group: Group): Group => ({
+      ...group,
+      children: group.children.map(prune).filter((child) => child.rows.length > 0 || child.children.length > 0),
+    })
+    return prune(root)
+  })
+
+  // --- Tag writes ---------------------------------------------------------
+
+  async function setState(state: TagState) {
+    const result = await write(`${base}/state`, { state })
+    if (!result.ok) toast("error", result.errors.message ?? t("Could not update tag."))
+  }
+
+  const addTag = (name: string) => write(`${base}/tags`, { name })
+
+  function stateNote(): string | null {
+    if (!tag) return null
+    if (tag.state === "on_hold") return t("On hold. Tasks with this tag are unavailable.")
+    if (tag.state === "dropped") return t("Dropped. This tag and the tags inside it are hidden from lists.")
+    if (tag.tree_state === "dropped") return t("Inside a dropped tag, so it is hidden from lists.")
+    return null
+  }
+</script>
+
+{#snippet outlineNode(group: Group, rootId: string)}
+  <section class="tag-group" id="tag-group-{group.id}">
+    {#if group.id !== rootId}
+      <h2><Link href={paths.tag(group.id)}>{group.name}</Link></h2>
+    {/if}
+    {#if group.rows.length > 0 || group.id === rootId}
+      <TaskList id="tag-tasks-{group.id}" tasks={group.rows} mode="flat" {writes} {place} markInbox>
+        {#snippet empty()}<p class="empty">{t("No tasks carry this tag itself.")}</p>{/snippet}
+      </TaskList>
+    {/if}
+    {#if group.id === rootId && tag}
+      <!-- Below the tag's own tasks, where a new one goes. -->
+      <AddTask
+        id="new-tag-task"
+        label={t("Add a task with this tag")}
+        {writes}
+        {place}
+        rowBase={{ groups: [tag.id], tags: [{ id: tag.id, path: tag.path, state: tag.state, inherited: false }] } as Partial<Row>}
+      />
+    {/if}
+    {#each group.children as child (child.id)}
+      {@render outlineNode(child, rootId)}
+    {/each}
+  </section>
+{/snippet}
+
+{#if tag}
+  {#if tag.ancestors.length > 0}
+    <p class="lede tag-ancestors">
+      {#each tag.ancestors as ancestor, index (ancestor.id)}
+        {#if index > 0}<span aria-hidden="true">›</span>{/if}
+        <Link href={paths.tag(ancestor.id)}>{ancestor.name}</Link>
+      {/each}
+    </p>
+  {/if}
+
+  <div class="page-heading">
+    <div class="page-heading__main">
+      <h1>{tag.name}</h1>
+    </div>
+    {#if !inspected}
+      <button type="button" class="page-heading__details" onclick={() => inspect("tag", tag.id)}>
+        <Info class="icon" />
+        {t("Details")}
+      </button>
+    {/if}
+  </div>
+
+  {#if stateNote()}<p class="lede">{stateNote()}</p>{/if}
+  <p class="actions">
+    {#if tag.state !== "on_hold"}
+      <button type="button" onclick={() => setState("on_hold")}>{t("Put on hold")}</button>
+    {/if}
+    {#if tag.state !== "dropped"}
+      <button type="button" onclick={() => setState("dropped")}>{t("Drop")}</button>
+    {/if}
+    {#if tag.state !== "active"}
+      <button type="button" onclick={() => setState("active")}>{t("Activate")}</button>
+    {/if}
+  </p>
+
+  {#key tag.id}
+    {#if groups}{@render outlineNode(groups, tag.id)}{/if}
+
+    <h2>{t("Tags inside")}</h2>
+    <PageOutline
+      id="tag-outline"
+      listId="tag-children"
+      rows={tag.children}
+      rootId={tag.id}
+      label={t("Tags inside")}
+      {current}
+    />
+
+    <AddForm id="new-child-tag" name="name" label={t("New tag inside")} failed={t("Could not add tag.")} onadd={addTag} />
+  {/key}
+{/if}

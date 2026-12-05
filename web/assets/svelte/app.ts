@@ -6,7 +6,10 @@ import { phoenixLive } from "./lib/phoenix_live"
 import * as Agenda from "./pages/Agenda.svelte"
 import * as Inbox from "./pages/Inbox.svelte"
 import * as Open from "./pages/Open.svelte"
+import * as FolderShow from "./pages/Folders/Show.svelte"
 import * as ProjectShow from "./pages/Projects/Show.svelte"
+import * as TagShow from "./pages/Tags/Show.svelte"
+import * as TagUntagged from "./pages/Tags/Untagged.svelte"
 import Shell from "./shell/Shell.svelte"
 
 // esbuild has no import.meta.glob, so pages are listed by hand. Inertia
@@ -16,6 +19,9 @@ const pages = {
   Open,
   Inbox,
   Agenda,
+  "Tags/Show": TagShow,
+  "Tags/Untagged": TagUntagged,
+  "Folders/Show": FolderShow,
 }
 
 // The page's CSP nonce, from the inline script the layout gives one. The
