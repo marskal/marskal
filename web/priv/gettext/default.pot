@@ -166,6 +166,11 @@ msgstr ""
 msgid "A reviewed project needs a next review day."
 msgstr ""
 
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "A tag with that name is already here."
+msgstr ""
+
 #: lib/marskal_web/nav_moves.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
@@ -181,6 +186,11 @@ msgstr ""
 #: lib/marskal_web/components/core_components.ex
 #, elixir-autogen, elixir-format
 msgid "Actions"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Activate"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -210,6 +220,7 @@ msgstr ""
 msgid "Add a task"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Add a task with this tag"
@@ -379,12 +390,20 @@ msgid "Contents of %{name}"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add folder."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add tag."
@@ -470,9 +489,21 @@ msgid "Could not save."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update folder."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update tag."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -642,6 +673,11 @@ msgid "Dropped “%{title}”."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Dropped. This tag and the tags inside it are hidden from lists."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
@@ -769,6 +805,11 @@ msgstr ""
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Every project is reviewed. Each comes back here when its next review is due."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Every task has a tag"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -991,6 +1032,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Inside"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Inside a dropped tag, so it is hidden from lists."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1227,6 +1273,7 @@ msgstr ""
 msgid "New password"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "New project"
@@ -1242,6 +1289,7 @@ msgstr ""
 msgid "New tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "New tag inside"
@@ -1313,6 +1361,11 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "No tasks carry this tag itself."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "No tasks yet"
 msgstr ""
 
@@ -1338,6 +1391,7 @@ msgstr ""
 msgid "Notes · %{title}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing in this folder yet."
@@ -1394,6 +1448,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "On hold makes its tasks unavailable. Dropped hides it and the tags inside."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "On hold. Tasks with this tag are unavailable."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1553,6 +1612,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Projects you make from now on take this. Each project can have its own in its inspector."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Put on hold"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/registration.ex
@@ -1870,6 +1934,7 @@ msgstr ""
 msgid "Tags"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Tags inside"
@@ -1878,6 +1943,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Task"
+msgstr ""
+
+#: lib/marskal_web/controllers/folder_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That folder is not available."
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex
@@ -1896,6 +1966,11 @@ msgstr ""
 #: lib/marskal_web/shell/repeat_controller.ex
 #, elixir-autogen, elixir-format
 msgid "That project is not available."
+msgstr ""
+
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That tag is not available."
 msgstr ""
 
 #: lib/marskal_web/shell/repeat_controller.ex
@@ -1986,6 +2061,11 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "To-do tasks with no tags of their own or from their project."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Top level"
 msgstr ""
 
@@ -2022,6 +2102,7 @@ msgid "Unit"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/untagged_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format

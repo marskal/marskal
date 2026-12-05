@@ -25,9 +25,10 @@ defmodule MarskalWeb.TaskWrites do
   Adds a task: `title`, the client's `task_id` and `command_id`, and where
   in the outline (`parent_id`, then `after_id` or `before_id`). `attrs` is
   where the page files it, such as `%{"project_id" => id}`, and wins over
-  the client's.
+  the client's. `insert` saves it: `Marskal.Tasks.create_task/3` by
+  default, or what the page adds around it, such as its tag.
   """
-  def create(conn, params, attrs, fresh) do
+  def create(conn, params, attrs, fresh, insert \\ &Tasks.create_task/3) do
     user = conn.assigns.current_scope.user
 
     task_attrs =
@@ -40,7 +41,7 @@ defmodule MarskalWeb.TaskWrites do
     command_id = params["command_id"] || Ecto.UUID.generate(version: 7)
 
     conn
-    |> Shell.with_origin(fn -> Tasks.create_task(user, task_attrs, command_id) end)
+    |> Shell.with_origin(fn -> insert.(user, task_attrs, command_id) end)
     |> case do
       {:ok, _task} -> json(conn, fresh.())
       {:error, %Ecto.Changeset{} = changeset} -> refuse(conn, Inertia.Errors.to_errors(changeset))
@@ -104,4 +105,15 @@ defmodule MarskalWeb.TaskWrites do
 
   defp blank_nil(""), do: nil
   defp blank_nil(value), do: value
+
+  @doc """
+  A task list page's props after a write: its rows, which `rows` builds
+  from the user and what the page shows, and the sidebar, whose counts the
+  write may change.
+  """
+  def fresh(conn, rows) do
+    user = conn.assigns.current_scope.user
+    show = Shell.visibility(conn)
+    %{tasks: rows.(user, show), nav: MarskalWeb.Shell.NavProps.build(user, show)}
+  end
 end
