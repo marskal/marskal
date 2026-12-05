@@ -69,9 +69,21 @@
     pageSize?: number | null
     /** Shown when there are no tasks. */
     empty?: Snippet
+    /** Bindable: how many rows are on screen, rows kept after resolving included. */
+    count?: number
   }
 
-  let { id, tasks, mode, writes, place, markInbox = false, pageSize = null, empty }: Props = $props()
+  let {
+    id,
+    tasks,
+    mode,
+    writes,
+    place,
+    markInbox = false,
+    pageSize = null,
+    empty,
+    count = $bindable(0),
+  }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
   const keymap: Keymap = $derived(shared.user.keymap)
@@ -146,7 +158,8 @@
     }
   }
 
-  // A change of what is shown is a new view: kept rows start over.
+  // A change of what is shown is a new view: kept rows start over, and so
+  // does the window.
   let shownKinds = untrack(() => shared.visibility.join(","))
   $effect(() => {
     const kinds = shared.visibility.join(",")
@@ -157,6 +170,12 @@
     kept.clear()
     previous = []
     restoreFrom = null
+    pages = 1
+  })
+
+  // What the page reads of the rows on screen, kept ones too.
+  $effect(() => {
+    count = rows.length
   })
 
   function keep(row: Row, state: State) {
