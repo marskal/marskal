@@ -1,18 +1,19 @@
 <script lang="ts">
-  import { page } from "@inertiajs/svelte"
+  import { page, router } from "@inertiajs/svelte"
   import { CircleAlert, Info, X } from "@lucide/svelte"
   import { t } from "../lib/text"
   import { dismiss, toast, toasts } from "../lib/toast.svelte"
 
-  // The server's flash, once per page it arrives with.
-  let seen: unknown = null
-  $effect(() => {
-    const flash = page.flash as Record<string, unknown> | undefined
-    if (!flash || flash === seen) return
-    seen = flash
-    if (typeof flash.info === "string") toast("info", flash.info)
-    if (typeof flash.error === "string") toast("error", flash.error)
-  })
+  // The server's flash, as each response brings it. The first page's may
+  // fire before this listens, so it is read once here too; toast() drops
+  // the repeat.
+  function show(flash: Record<string, unknown> | undefined) {
+    if (typeof flash?.info === "string") toast("info", flash.info)
+    if (typeof flash?.error === "string") toast("error", flash.error)
+  }
+
+  show(page.flash as Record<string, unknown> | undefined)
+  $effect(() => router.on("flash", (event) => show(event.detail.flash as Record<string, unknown> | undefined)))
 
   function autoHide(node: HTMLElement, kind: "info" | "error") {
     if (kind !== "info") return
