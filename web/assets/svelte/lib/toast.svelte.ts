@@ -7,7 +7,9 @@ export type Toast = { id: number; kind: "info" | "error"; message: string }
 let next = 0
 export const toasts: Toast[] = $state([])
 
+/** Shows a notice, unless the same one is showing already. */
 export function toast(kind: Toast["kind"], message: string) {
+  if (toasts.some((t) => t.kind === kind && t.message === message)) return
   toasts.push({ id: ++next, kind, message })
 }
 
