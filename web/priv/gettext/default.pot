@@ -405,6 +405,7 @@ msgid "Could not add task."
 msgstr ""
 
 #: lib/marskal_web/outline.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add the task."
 msgstr ""
@@ -443,6 +444,7 @@ msgid "Could not mark it reviewed."
 msgstr ""
 
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that task there."
 msgstr ""
@@ -474,6 +476,7 @@ msgstr ""
 
 #: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/task_keys.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update task."
 msgstr ""
