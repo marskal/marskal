@@ -7,14 +7,14 @@ defmodule MarskalWeb.ClientTextTest do
     %{singular: singular, plural: plural} = ClientText.messages()
 
     assert "Add a task" in singular
-    assert "Due %{date}" in singular
+    assert "Due %{when}" in singular
     assert {"1 task", "%{count} tasks"} in plural
   end
 
   test "the catalogue keeps placeholders for the client to fill" do
     catalogue = ClientText.catalogue()
 
-    assert catalogue.messages["Due %{date}"] == "Due %{date}"
+    assert catalogue.messages["Due %{when}"] == "Due %{when}"
     # The count in a form comes back as the placeholder, which fills the same.
     assert catalogue.plurals["1 task"] == ["%{count} task", "%{count} tasks"]
     assert Enum.at(catalogue.pluralIndex, 1) == 0
@@ -25,7 +25,7 @@ defmodule MarskalWeb.ClientTextTest do
   test "extraction puts the pages' messages in default.pot" do
     pot = File.read!(Application.app_dir(:marskal, "priv/gettext/default.pot"))
 
-    assert pot =~ ~s(msgid "Due %{date}")
+    assert pot =~ ~s(msgid "Due %{when}")
     assert pot =~ ~s(msgid_plural "%{count} tasks")
   end
 end
