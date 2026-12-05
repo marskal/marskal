@@ -1,4 +1,4 @@
-// Spike: builds the Inertia + Svelte bundle (svelte/app.ts) into
+// Builds the Inertia + Svelte bundle (svelte/app.ts) into
 // priv/static/assets/js/inertia.{js,css}. The esbuild Hex binary cannot load
 // plugins, and Svelte components need one, so this runs esbuild from npm.
 //
