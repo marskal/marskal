@@ -287,6 +287,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel new task"
@@ -1225,6 +1226,7 @@ msgstr ""
 msgid "New tag inside"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
