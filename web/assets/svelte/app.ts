@@ -1,8 +1,10 @@
-// Spike: the Inertia app. Each server-rendered page names a component here.
+// The Inertia app (ADR 0042). Each server-rendered page names a component
+// here, and renders inside the persistent shell.
 import { createInertiaApp } from "@inertiajs/svelte"
 import { Socket } from "phoenix"
 import { phoenixLive } from "./lib/phoenix_live"
 import * as ProjectShow from "./pages/Projects/Show.svelte"
+import Shell from "./shell/Shell.svelte"
 
 // esbuild has no import.meta.glob, so pages are listed by hand. Inertia
 // wants the module (its `default`), not the component.
@@ -15,13 +17,15 @@ const pages = {
 const nonce = document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
 
-// Live props listen here (MarskalWeb.SpikeSocket). Phoenix hands the socket
-// the session only with the CSRF token.
-const socket = new Socket("/spike/socket", { params: { _csrf_token: csrfToken } })
+// Live props listen here (MarskalWeb.ChangesSocket). Phoenix hands the
+// socket the session only with the CSRF token.
+const socket = new Socket("/next/socket", { params: { _csrf_token: csrfToken } })
 socket.connect()
 
 createInertiaApp({
   resolve: (name) => pages[name as keyof typeof pages],
+  // Every page renders in the shell, which stays mounted across visits.
+  layout: () => Shell,
   nonce,
   // Phoenix reads the CSRF token from this header (the adapter's README).
   http: { xsrfHeaderName: "x-csrf-token" },

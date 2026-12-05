@@ -15,8 +15,8 @@ defmodule MarskalWeb.Endpoint do
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
-  # Spike: change notices for the Inertia pages.
-  socket "/spike/socket", MarskalWeb.SpikeSocket,
+  # Live props for the Inertia pages (ADR 0042).
+  socket "/next/socket", MarskalWeb.ChangesSocket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: false
 
