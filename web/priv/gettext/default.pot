@@ -162,6 +162,7 @@ msgstr ""
 msgid "A tag with that name is already there."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Action"
@@ -193,14 +194,21 @@ msgstr ""
 msgid "Add a task with this tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/inbox_live.ex
 #, elixir-autogen, elixir-format
 msgid "Add to inbox"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Added to the inbox."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Agenda"
 msgstr ""
@@ -221,6 +229,7 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Back from the sidebar"
@@ -272,6 +281,7 @@ msgstr ""
 msgid "Choose zip"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #: lib/marskal_web/live/repeat_panel.ex
 #, elixir-autogen, elixir-format
@@ -289,11 +299,13 @@ msgstr ""
 msgid "Collapse"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Collapse and expand"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Complete or reopen"
@@ -330,8 +342,10 @@ msgstr ""
 msgid "Contents of %{name}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/tag_live.ex
+#: lib/marskal_web/shell/quick_capture_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add task."
 msgstr ""
@@ -422,6 +436,7 @@ msgstr ""
 msgid "Deferred until %{when}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Delete"
@@ -451,6 +466,7 @@ msgstr ""
 msgid "Drag the .ofocus-backup here from Finder. It looks like a file, but it is a folder, so a file picker cannot choose it. To use the picker, compress it in Finder first and choose the zip."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Drop"
@@ -511,6 +527,7 @@ msgstr ""
 msgid "Due for review. Look over its tasks, then mark it reviewed."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Edit in the inspector"
@@ -538,11 +555,13 @@ msgstr ""
 msgid "Email me my agenda each day"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "End"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Enter"
@@ -553,6 +572,7 @@ msgstr ""
 msgid "Enter the password you chose for %{email}."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Esc"
@@ -611,11 +631,13 @@ msgstr[1] ""
 msgid "Expand"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "First and last row"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Flag"
@@ -624,6 +646,7 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Flagged"
 msgstr ""
@@ -650,27 +673,32 @@ msgstr ""
 msgid "Forgot your password?"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #, elixir-autogen, elixir-format
 msgid "Go to"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #: lib/marskal_web/live/go_to.ex
 #, elixir-autogen, elixir-format
 msgid "Go to a view, project, folder, or tag"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Go to the list"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Go to the sidebar, from a top row"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #, elixir-autogen, elixir-format
 msgid "Go to…"
@@ -706,6 +734,7 @@ msgstr ""
 msgid "History…"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Home"
@@ -722,6 +751,7 @@ msgid "If %{email} has an account, we've sent it a link to choose a new password
 msgstr ""
 
 #: lib/marskal_web/live/go_to.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr ""
@@ -733,10 +763,12 @@ msgstr ""
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
 #: lib/marskal_web/live/user_live/settings.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Inbox"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Indent and outdent"
@@ -762,6 +794,7 @@ msgstr ""
 msgid "Its tasks still to do are deferred. Show deferred to see them."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Keyboard shortcuts"
@@ -772,11 +805,13 @@ msgstr ""
 msgid "Keymap"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Keys"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Keys act on the focused task, folder, project, or tag, not while you type. Off a Mac, Cmd is Ctrl."
@@ -854,6 +889,7 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Move among siblings"
@@ -916,11 +952,13 @@ msgstr ""
 msgid "New task"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "New task above"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "New task below"
@@ -981,6 +1019,7 @@ msgstr ""
 msgid "Nothing left to do"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
 #, elixir-autogen, elixir-format
@@ -1000,6 +1039,7 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
@@ -1051,6 +1091,7 @@ msgstr ""
 msgid "Pick an interval."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/go_to.ex
 #, elixir-autogen, elixir-format
 msgid "Places"
@@ -1093,6 +1134,7 @@ msgstr ""
 msgid "Preferences saved."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Previous and next row"
@@ -1164,6 +1206,7 @@ msgstr ""
 #: lib/marskal_web/live/review_live.ex
 #: lib/marskal_web/live/review_panel.ex
 #: lib/marskal_web/live/user_live/settings.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Review"
 msgstr ""
@@ -1224,10 +1267,12 @@ msgstr ""
 #: lib/marskal_web/components/settings_components.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/user_live/settings.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Shift"
@@ -1262,6 +1307,7 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Show this help"
@@ -1293,6 +1339,7 @@ msgstr ""
 msgid "Something went wrong!"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Space"
@@ -1343,6 +1390,7 @@ msgstr ""
 msgid "Sunday"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Tab"
@@ -1452,6 +1500,7 @@ msgid "Unit"
 msgstr ""
 
 #: lib/marskal_web/live/go_to.ex
+#: lib/marskal_web/shell/go_to_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Untagged"
 msgstr ""
@@ -1511,6 +1560,7 @@ msgstr ""
 msgid "Views"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/keys_help.ex
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
