@@ -4,12 +4,14 @@ import { createInertiaApp } from "@inertiajs/svelte"
 import { Socket } from "phoenix"
 import { phoenixLive } from "./lib/phoenix_live"
 import * as ProjectShow from "./pages/Projects/Show.svelte"
+import * as ReviewIndex from "./pages/Review/Index.svelte"
 import Shell from "./shell/Shell.svelte"
 
 // esbuild has no import.meta.glob, so pages are listed by hand. Inertia
 // wants the module (its `default`), not the component.
 const pages = {
   "Projects/Show": ProjectShow,
+  "Review/Index": ReviewIndex,
 }
 
 // The page's CSP nonce, from the inline script the layout gives one. The

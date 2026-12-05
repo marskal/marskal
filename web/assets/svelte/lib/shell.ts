@@ -34,7 +34,7 @@ export function closeInspector() {
  * The pages that have moved to Inertia live under /next until the switch;
  * the rest are LiveView. A link goes to whichever the page is now.
  */
-const moved = new Set<string>(["project"])
+const moved = new Set<string>(["project", "review"])
 
 export const paths = {
   inbox: () => (moved.has("inbox") ? "/next/inbox" : "/inbox"),
