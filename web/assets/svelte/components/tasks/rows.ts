@@ -119,9 +119,9 @@ export function windowed(shown: Shown[], limit: number | null): { rows: Shown[];
  * row they followed in `shown`, so a slip can be undone in place. The same
  * rule as `MarskalWeb.TaskList.merge/4`, kept on the client.
  */
-export function keepResolved(shown: Row[], fresh: Row[], resolved: Map<string, Row>): Row[] {
+export function keepResolved<T extends Row>(shown: T[], fresh: T[], resolved: Map<string, T>): T[] {
   const freshIds = new Set(fresh.map((row) => row.id))
-  const after = new Map<string, Row[]>()
+  const after = new Map<string, T[]>()
   let anchor = ""
 
   for (const row of shown) {

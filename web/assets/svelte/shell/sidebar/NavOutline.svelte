@@ -36,7 +36,16 @@
     label,
     current,
     inspector,
-  }: { id: string; rows: Row[]; label: string; current: Current; inspector: Inspector } = $props()
+    rootId = null,
+  }: {
+    id: string
+    rows: Row[]
+    label: string
+    current: Current
+    inspector: Inspector
+    /** The folder or tag the top rows are in, on its page; nil in the sidebar. */
+    rootId?: string | null
+  } = $props()
 
   const shown = $derived(visible(rows))
   const indexOf = $derived(new Map(rows.map((row, index) => [row.id, index])))
@@ -143,9 +152,9 @@
         const instruction = target && extractInstruction(target.data)
         if (from === undefined || to === undefined || !instruction) return
         const dragged = rows[from]!
-        const next = placeFor(rows, to, instruction, dragged.id)
+        const next = placeFor(rows, to, instruction, dragged.id, rootId)
         if (!next) return
-        const now = placeOf(rows, from)
+        const now = placeOf(rows, from, rootId)
         if (next.parent_id === now.parent_id && next.after?.id === now.after?.id) return
         place(id, dragged, next)
       },
