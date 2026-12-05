@@ -4,9 +4,10 @@
   //
   // - Rows come from the page's `tasks` prop (MarskalWeb.TaskProps), in
   //   list order; depth and collapse are worked out here.
-  // - A row resolved on this page stays until the user leaves it, so a slip
-  //   can be undone in place (MarskalWeb.TaskList); a change of what is
-  //   shown (done, dropped, deferred) starts over.
+  // - A row resolved on this page, or elsewhere while it shows, stays until
+  //   the user leaves it, so a slip can be undone in place
+  //   (MarskalWeb.TaskList); a change of what is shown (done, dropped,
+  //   deferred) starts over.
   // - The list keys (ADR 0031, lib/keymap.ts) work on the focused row: move,
   //   collapse, indent and reorder in an outline, check, drop, flag, add a
   //   task inline (an outline) or in the add field, and open the inspector.
@@ -85,15 +86,65 @@
 
   // --- Rows ------------------------------------------------------------------
 
-  // Rows resolved here, by id, with their latest state; `previous` is what
-  // was on screen last time.
+  // Rows resolved while the list shows, by id, with their latest state;
+  // `previous` is what was on screen last time.
   const kept = new SvelteMap<string, Row>()
   let previous: Row[] = []
+  // Rows that left in the last update, not resolved here, and what was on
+  // screen before it, to put back the ones resolved elsewhere where they
+  // were.
+  let vanished: { ids: string[]; shown: Row[] } | null = null
+  let restoreFrom: Row[] | null = null
+  // Ids already asked about, so a row that left for good is asked once.
+  const asked = new Set<string>()
   const rows = $derived.by(() => {
-    const merged = keepResolved(previous, tasks, kept)
+    const shown = restoreFrom ?? previous
+    restoreFrom = null
+    const freshIds = new Set(tasks.map((row) => row.id))
+    const gone = shown
+      .filter((row) => !freshIds.has(row.id) && !kept.has(row.id) && !asked.has(row.id))
+      .map((row) => row.id)
+    if (gone.length) vanished = { ids: gone, shown }
+    const merged = keepResolved(shown, tasks, kept)
     previous = merged
     return merged
   })
+
+  // A row that left in an update was resolved elsewhere, or moved, or
+  // deleted; only the server can tell (MarskalWeb.TaskListController). The
+  // resolved ones come back, after the row each followed.
+  let generation = 0
+  $effect(() => {
+    void rows
+    const question = vanished
+    vanished = null
+    if (!question) return
+    for (const id of question.ids) asked.add(id)
+    const at = generation
+    lingering(question.ids).then((back) => {
+      if (at !== generation || back.length === 0) return
+      for (const row of back) if (!kept.has(row.id)) kept.set(row.id, row)
+      restoreFrom = question.shown
+    })
+  })
+
+  async function lingering(ids: string[]): Promise<Row[]> {
+    try {
+      const response = await fetch("/next/tasks/lingering", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json",
+          "x-csrf-token": document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? "",
+        },
+        body: JSON.stringify({ ids, mode }),
+      })
+      if (!response.ok) return []
+      return ((await response.json()) as { rows: Row[] }).rows
+    } catch {
+      return []
+    }
+  }
 
   // A change of what is shown is a new view: kept rows start over.
   let shownKinds = untrack(() => shared.visibility.join(","))
@@ -101,8 +152,11 @@
     const kinds = shared.visibility.join(",")
     if (kinds === shownKinds) return
     shownKinds = kinds
+    generation++
+    asked.clear()
     kept.clear()
     previous = []
+    restoreFrom = null
   })
 
   function keep(row: Row, state: State) {
