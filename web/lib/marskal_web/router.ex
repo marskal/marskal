@@ -268,6 +268,15 @@ defmodule MarskalWeb.Router do
 
   # --- end Repeat ---
 
+  # --- Review page (MarskalWeb.ReviewPageController) ---
+  scope "/next", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user, :inertia]
+
+    get "/review", ReviewPageController, :index
+  end
+
+  # --- end Review page ---
+
   # Pages that need a recent login. They are a live session of their own,
   # so reaching one is always a request the plug sees, and the login page
   # can send the user back.
