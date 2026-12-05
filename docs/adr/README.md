@@ -50,6 +50,7 @@ This directory holds **ADRs** — durable decisions and their context.
 | [0040](0040-client-versions.md) | Client versions (minimum per client, `426`) | Accepted |
 | [0041](0041-project-boards.md) | Project boards and sections | Proposed |
 | [0042](0042-agenda-email.md) | Daily agenda email | Proposed |
+| [0043](0043-noctalia-plugin.md) | Noctalia plugin | Accepted |
 
 ## When to add an ADR
 

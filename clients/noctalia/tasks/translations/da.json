@@ -1,0 +1,22 @@
+{
+  "settings.command.label": "Kommando",
+  "settings.command.description": "Programmet marskal, der skal køres. Lad den stå som marskal, når programmet er på PATH.",
+  "settings.sync_minutes.label": "Synkronisér hvert",
+  "settings.sync_minutes.description": "Hvor ofte der synkroniseres, i minutter. Linjen opdateres også, når den lokale database ændres.",
+  "settings.count.label": "Tal",
+  "settings.count.description": "Hvilket tal linjen viser.",
+  "settings.count.agenda": "Dagsorden",
+  "settings.count.inbox": "Indbakke",
+  "settings.count.both": "Dagsorden og indbakke",
+  "loading": "Henter…",
+  "empty": "Intet planlagt eller med frist i dag",
+  "failed": "Kunne ikke læse dine opgaver",
+  "not_started": "Kunne ikke starte marskal",
+  "today": "I dag",
+  "inbox": "Indbakke",
+  "due_at": "Frist {when}",
+  "flagged": "Flaggget",
+  "mark_done": "Markér færdig",
+  "done_failed": "Kunne ikke markere opgaven færdig",
+  "more": "{count} mere"
+}
