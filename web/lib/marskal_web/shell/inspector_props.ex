@@ -161,6 +161,70 @@ defmodule MarskalWeb.Shell.InspectorProps do
     }
   end
 
+  @doc """
+  The inspector for a new task not saved yet (ADR 0031), as
+  `MarskalWeb.InspectorPanel`'s draft: the task form, filled in with
+  where it will be saved. `place` is what the list files it under:
+  `"project_id"`, `"inbox"`, `"parent_id"`, and `"tag_ids"`. A parent
+  wins over the location given, as a subtask lives where its parent does.
+  Only the user's own records count; another id is left out. The client
+  names the task, so `id` is nil here.
+  """
+  def draft(user, place) when is_map(place) do
+    zone = Marskal.Accounts.timezone(user)
+    tree = Tags.tree(user)
+    {task, parent, project} = draft_place(user, place)
+    tag_ids = for id <- List.wrap(place["tag_ids"]), is_binary(id), do: id
+
+    %{
+      type: :task,
+      id: nil,
+      title: "",
+      url: nil,
+      url_safe: false,
+      notes: "",
+      notes_html: nil,
+      state: :to_do,
+      resolved_above: false,
+      flagged: false,
+      flagged_by_project: project != nil and project.flagged,
+      series_open: false,
+      location: %{value: location_value(task), text: location_text(task, project)},
+      parent: parent && %{id: parent.id, title: parent.title},
+      tags: %{
+        direct: for(tag <- Tree.all(tree), tag.id in tag_ids, do: tag_props(tag)),
+        inherited:
+          if(project,
+            do: Enum.map(Tags.project_tags(user, project, tree), &tag_props/1),
+            else: []
+          )
+      },
+      dates: dates(task, zone, nil),
+      meta: %{created: nil, updated: nil, resolved: nil},
+      repeat: nil
+    }
+  end
+
+  # The unsaved task, with the user's own parent and project, if any.
+  defp draft_place(user, place) do
+    parent = owned(place["parent_id"], &Tasks.get_task(user, &1))
+
+    {inbox, project_id} =
+      case parent do
+        %Task{} -> {parent.inbox, parent.project_id}
+        nil -> {place["inbox"] == true, place["project_id"]}
+      end
+
+    project = owned(project_id, &Projects.get_project(user, &1))
+    {%Task{inbox: inbox and is_nil(project), project_id: project && project.id}, parent, project}
+  end
+
+  defp owned(id, get) when is_binary(id) do
+    if match?({:ok, _}, Ecto.UUID.cast(id)), do: get.(id)
+  end
+
+  defp owned(_id, _get), do: nil
+
   defp notes_html(notes) when is_binary(notes) and notes != "", do: Marskal.Notes.html(notes)
   defp notes_html(_notes), do: nil
 

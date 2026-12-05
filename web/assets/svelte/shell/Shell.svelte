@@ -7,6 +7,7 @@
   import { Link, page } from "@inertiajs/svelte"
   import { ArrowLeft, CalendarDays, Flag, Inbox, List, Menu, User as UserIcon, X } from "@lucide/svelte"
   import type { Snippet } from "svelte"
+  import { drafting } from "../lib/draft.svelte"
   import { closeInspector, inspect, isMoved, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { SharedProps, SelectionType } from "../lib/types"
@@ -25,7 +26,15 @@
   const props = $derived(page.props as unknown as SharedProps)
   const user = $derived(props.user)
   const current = $derived(props.current ?? { nav: null })
-  const inspectorOpen = $derived(props.inspector !== null && props.inspector !== undefined)
+  // A new task being typed shows in the inspector too (lib/draft.svelte.ts).
+  const draft = $derived(drafting.draft)
+  const inspectorOpen = $derived((props.inspector !== null && props.inspector !== undefined) || draft !== null)
+
+  // Closing the inspector while it shows a new task drops the task.
+  function close() {
+    if (draft) draft.cancel()
+    else closeInspector()
+  }
 
   const phone = window.matchMedia("(max-width: 720px)")
   const narrow = window.matchMedia("(max-width: 64rem)")
@@ -80,11 +89,21 @@
       navOpen = false
       return
     }
+    // A list's add field and new row handle their own Escape.
+    if (event.target instanceof Element && event.target.closest(".add-form, .task-new")) return
     if (!inspectorOpen) return
     event.preventDefault()
+    // The new task is only a title so far. Escape drops it, the same as
+    // Escape in that title.
+    if (draft) return draft.cancel()
     // Closing from inside the inspector hands focus back to its row.
     if (panel?.contains(document.activeElement)) {
-      document.querySelector<HTMLElement>("[data-inspect-id].is-selected [data-row], [data-inspect-id].is-selected")?.focus()
+      // The row's title is its focus stop; the row comes first in
+      // document order, so it is looked for on its own.
+      ;(
+        document.querySelector<HTMLElement>(".task-row.is-selected button.select") ??
+        document.querySelector<HTMLElement>("[data-inspect-id].is-selected")
+      )?.focus()
     }
     closeInspector()
   }
@@ -172,15 +191,17 @@
       </main>
     </div>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="app-inspector__backdrop" onclick={closeInspector}></div>
+    <div class="app-inspector__backdrop" onclick={close}></div>
     <aside bind:this={panel} class="app-inspector" tabindex="-1" aria-label={t("Inspector")} inert={isNarrow && !inspectorOpen}>
       <div class="app-inspector__chrome">
-        <button type="button" class="app-inspector__close" onclick={closeInspector} aria-label={t("Close inspector")}>
+        <button type="button" class="app-inspector__close" onclick={close}
+          aria-label={draft ? t("Cancel new task") : t("Close inspector")}
+        >
           <ArrowLeft class="icon app-inspector__back" />
           <X class="icon app-inspector__x" />
         </button>
         <h2 class="app-inspector__title">
-          {props.inspector ? inspectorTitles[props.inspector.type] : t("Details")}
+          {draft ? t("New task") : props.inspector ? inspectorTitles[props.inspector.type] : t("Details")}
         </h2>
       </div>
       <Inspector inspector={props.inspector} />
