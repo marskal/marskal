@@ -15,6 +15,11 @@ defmodule MarskalWeb.Endpoint do
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
+  # Spike: change notices for the Inertia pages.
+  socket "/spike/socket", MarskalWeb.SpikeSocket,
+    websocket: [connect_info: [session: @session_options]],
+    longpoll: false
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # When code reloading is disabled (e.g., in production),

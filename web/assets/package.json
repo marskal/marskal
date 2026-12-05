@@ -9,14 +9,20 @@
     "format": "biome check --write js ../priv/static/assets/css/app.css"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
+    "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@inertiajs/svelte": "^3.11.0",
     "sortablejs": "^1.15.7",
+    "svelte": "^5.60.1",
     "topbar": "^3.0.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/phoenix": "^1.6.7",
     "@types/sortablejs": "^1.15.9",
+    "esbuild": "^0.28.2",
+    "esbuild-svelte": "^0.9.5",
     "typescript": "^7.0.2"
   }
 }

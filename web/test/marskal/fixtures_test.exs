@@ -59,6 +59,9 @@ defmodule Marskal.FixturesTest do
   end
 
   test "date_input.json" do
+    # The vectors name options as strings; their atoms exist once the module is loaded.
+    Code.ensure_loaded!(Marskal.DateInput)
+
     for v <- read("date_input.json")["parse"] do
       result =
         Marskal.DateInput.parse(v["text"], NaiveDateTime.from_iso8601!(v["now"]),

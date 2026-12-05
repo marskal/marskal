@@ -67,6 +67,7 @@ msgid_plural "%{count} months"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task"
@@ -170,6 +171,12 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Add"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Add a task"
@@ -268,6 +275,11 @@ msgstr ""
 msgid "Close inspector"
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Collapse"
+msgstr ""
+
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
 msgid "Collapse and expand"
@@ -309,6 +321,7 @@ msgstr ""
 msgid "Contents of %{name}"
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/tag_live.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add task."
@@ -325,6 +338,11 @@ msgstr ""
 msgid "Could not mark it reviewed."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not move that task there."
+msgstr ""
+
 #: lib/marskal_web/nav_moves.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that there."
@@ -335,6 +353,12 @@ msgstr ""
 msgid "Could not save the review."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not update project."
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/task_keys.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update task."
@@ -393,6 +417,7 @@ msgid "Devices"
 msgstr ""
 
 #: lib/marskal_web/components/layouts.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
 #: lib/marskal_web/live/project_live.ex
@@ -410,12 +435,18 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Drop project"
+msgstr ""
+
 #: lib/marskal_web/live/import_live.ex
 #, elixir-autogen, elixir-format
 msgid "Drop your OmniFocus backup here"
 msgstr ""
 
 #: lib/marskal_web/components/layouts.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/inspector_panel.ex
 #: lib/marskal_web/live/project_live.ex
@@ -429,6 +460,7 @@ msgid "Dropped “%{title}”."
 msgstr ""
 
 #: lib/marskal_web/components/task_components.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
 msgid "Due"
@@ -530,6 +562,11 @@ msgstr ""
 msgid "Every project is reviewed. Each comes back here when its next review is due."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Every task here is resolved. Is the project done too?"
+msgstr ""
+
 #: lib/marskal_web/review_intervals.ex
 #, elixir-autogen, elixir-format
 msgid "Every week"
@@ -543,6 +580,11 @@ msgid "Every year"
 msgid_plural "Every %{count} years"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Expand"
+msgstr ""
 
 #: lib/marskal_web/components/keys_help.ex
 #, elixir-autogen, elixir-format
@@ -733,6 +775,11 @@ msgstr ""
 msgid "Logged out successfully."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Mark project done"
+msgstr ""
+
 #: lib/marskal_web/live/project_live.ex
 #: lib/marskal_web/live/review_panel.ex
 #, elixir-autogen, elixir-format
@@ -861,6 +908,11 @@ msgstr ""
 msgid "No project"
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "No tasks yet"
+msgstr ""
+
 #: lib/marskal_web/live/review_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Not reviewed yet."
@@ -874,6 +926,11 @@ msgstr ""
 #: lib/marskal_web/live/folder_live.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing in this folder yet."
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing left to do"
 msgstr ""
 
 #: lib/marskal_web/live/go_to.ex
@@ -892,6 +949,7 @@ msgstr ""
 msgid "Older entries are not shown."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
@@ -901,6 +959,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Open tasks"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Open the LiveView page"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/security.ex
@@ -947,6 +1010,7 @@ msgstr ""
 
 #: lib/marskal_web/agenda_email.ex
 #: lib/marskal_web/components/task_components.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
 msgid "Planned"
@@ -1005,6 +1069,11 @@ msgstr ""
 #: lib/marskal_web/components/layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Reload"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Reopen"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
@@ -1226,6 +1295,11 @@ msgstr ""
 msgid "That item is not available."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That project is not available."
+msgstr ""
+
 #: lib/marskal_web/controllers/user_session_controller.ex
 #: lib/marskal_web/live/user_live/confirmation.ex
 #: lib/marskal_web/live/user_live/reset_password.ex
@@ -1251,6 +1325,16 @@ msgstr ""
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Theme"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "This project is done"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "This project is dropped"
 msgstr ""
 
 #: lib/marskal_web/live/project_live.ex
@@ -1362,6 +1446,11 @@ msgstr ""
 #: lib/marskal_web/controllers/user_session_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Welcome back!"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "What is the next thing to do? Add it above."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
