@@ -146,6 +146,13 @@ defmodule MarskalWeb.Router do
     post "/projects/:id/reviewed", ProjectPageController, :reviewed
   end
 
+  # What the Inertia pages' task lists ask about their rows.
+  scope "/next", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    post "/tasks/lingering", TaskListController, :lingering
+  end
+
   # The shell's JSON endpoints (ADR 0043, MarskalWeb.Shell): writes from the
   # sidebar, the inspector, Go to, and quick capture. One scope each.
 
