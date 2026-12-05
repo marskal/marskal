@@ -5,7 +5,8 @@ defmodule MarskalWeb.Router do
   import Phoenix.LiveDashboard.Router
 
   pipeline :browser do
-    plug :accepts, ["html"]
+    # JSON for the Inertia pages' and the shell's writes (lib/live.ts).
+    plug :accepts, ["html", "json"]
     plug MarskalWeb.SecurityHeaders
     plug MarskalWeb.FetchMetadata
     plug :fetch_session
@@ -15,7 +16,7 @@ defmodule MarskalWeb.Router do
     plug :fetch_current_scope_for_user
   end
 
-  # Spike (Inertia + Svelte): its own root layout and bundle.
+  # Inertia + Svelte (ADR 0043): its own root layout and bundle.
   pipeline :inertia do
     plug Inertia.Plug
     plug MarskalWeb.InertiaShared
@@ -132,7 +133,8 @@ defmodule MarskalWeb.Router do
     post "/users/update-password", UserSessionController, :update_password
   end
 
-  scope "/spike", MarskalWeb do
+  # The Inertia pages, beside the LiveView ones until each has moved.
+  scope "/next", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
 
     get "/projects/:id", ProjectPageController, :show
@@ -141,6 +143,69 @@ defmodule MarskalWeb.Router do
     post "/projects/:id/tasks/:task_id/place", ProjectPageController, :place_task
     post "/projects/:id/state", ProjectPageController, :project_state
   end
+
+  # The shell's JSON endpoints (ADR 0043, MarskalWeb.Shell): writes from the
+  # sidebar, the inspector, Go to, and quick capture. One scope each.
+
+  # --- Sidebar (MarskalWeb.Shell.NavController) ---
+  scope "/next/shell/nav", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+
+    post "/move", NavController, :move
+    post "/place", NavController, :place
+    post "/folders", NavController, :create_folder
+    post "/tags", NavController, :create_tag
+  end
+
+  # --- end Sidebar ---
+
+  # --- Go to, quick capture, keys (MarskalWeb.Shell.GoToController, QuickCaptureController) ---
+  scope "/next/shell", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+
+    get "/go-to", GoToController, :index
+    post "/quick-capture", QuickCaptureController, :create
+  end
+
+  # --- end Go to ---
+
+  # --- Inspector (MarskalWeb.Shell.InspectorController) ---
+  scope "/next/shell/inspector", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+
+    post "/task/:id/locations", InspectorController, :locations
+    post "/task/:id/location", InspectorController, :move
+    post "/project/:id/review/interval", InspectorController, :review_interval
+    post "/project/:id/review/next/preview", InspectorController, :review_next_preview
+    post "/project/:id/review/next", InspectorController, :review_next
+    post "/project/:id/review/done", InspectorController, :reviewed
+    post "/:type/:id/tags/search", InspectorController, :tag_search
+    post "/:type/:id/tags/pick", InspectorController, :tag_pick
+    post "/:type/:id/tags/:tag_id", InspectorController, :tag
+    delete "/:type/:id/tags/:tag_id", InspectorController, :untag
+    post "/:type/:id/dates/preview", InspectorController, :date_preview
+    post "/:type/:id/dates/calendar", InspectorController, :calendar
+    post "/:type/:id/dates/pick", InspectorController, :date_pick
+    post "/:type/:id/dates", InspectorController, :date_commit
+    post "/:type/:id", InspectorController, :update
+    delete "/:type/:id", InspectorController, :delete
+  end
+
+  # --- end Inspector ---
+
+  # --- Repeat (MarskalWeb.Shell.RepeatController) ---
+  scope "/next/shell/repeat", MarskalWeb.Shell do
+    pipe_through [:browser, :require_authenticated_user]
+
+    post "/:kind/:id/draft", RepeatController, :draft
+    get "/:kind/:id/history", RepeatController, :history
+    post "/:kind/:id", RepeatController, :save
+    post "/:kind/:id/pause", RepeatController, :pause
+    post "/:kind/:id/resume", RepeatController, :resume
+    delete "/:kind/:id", RepeatController, :stop
+  end
+
+  # --- end Repeat ---
 
   # Pages that need a recent login. They are a live session of their own,
   # so reaching one is always a request the plug sees, and the login page
