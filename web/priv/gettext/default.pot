@@ -56,6 +56,7 @@ msgid_plural "%{count} hours"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 item in the Inbox. Clear it before you review?"
@@ -535,11 +536,13 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/task_components.ex
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Deferred"
 msgstr ""
 
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Deferred until %{day}"
@@ -762,6 +765,7 @@ msgstr[1] ""
 msgid "Every project due is reviewed."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Every project is reviewed. Each comes back here when its next review is due."
@@ -1328,6 +1332,7 @@ msgstr ""
 msgid "Nothing matches."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Nothing to review"
@@ -1604,6 +1609,7 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/nav_components.ex
+#: lib/marskal_web/controllers/review_page_controller.ex
 #: lib/marskal_web/live/go_to.ex
 #: lib/marskal_web/live/project_live.ex
 #: lib/marskal_web/live/review_live.ex
@@ -1760,6 +1766,7 @@ msgstr ""
 msgid "Space"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Stalled: no next action"
@@ -1775,6 +1782,7 @@ msgstr ""
 msgid "Standard uses the arrow keys, Space to complete, Delete to drop, f to flag, and n for a new task. Vim-style adds j, k, x, dd, and others. Press ? on any page for the full list."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/review_live.ex
 #, elixir-autogen, elixir-format
 msgid "Start review"
