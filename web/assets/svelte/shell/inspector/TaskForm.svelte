@@ -3,6 +3,7 @@
   // title, URL, notes, location, tags, state, flag, and dates, then its
   // repeat and when it was made. Text saves as it is typed; a select, a
   // checkbox, or a pick saves at once.
+  import type { Draft } from "../../lib/draft.svelte"
   import { t } from "../../lib/text"
   import { answered, save } from "./api.svelte"
   import DateFields from "./DateFields.svelte"
@@ -15,7 +16,12 @@
   import type { State, TaskInspector } from "./types"
   import UrlLink from "./UrlLink.svelte"
 
-  let { task }: { task: TaskInspector } = $props()
+  // With `draft`, this is a new task's form (ADR 0031): its title is the
+  // one being typed in the list, and the task is not saved yet. The
+  // inspector keeps its other fields from use until it is
+  // (shell/Inspector.svelte), and then this same form, with the same ids,
+  // goes on as the saved task's.
+  let { task, draft = null }: { task: TaskInspector; draft?: Draft | null } = $props()
 
   // The inspector makes a new form for each record, so the id stays.
   // svelte-ignore state_referenced_locally
@@ -26,16 +32,17 @@
     return saved ? (saved[field] ?? "") : null
   }
 
+  // The record can go while a field is still left, as the inspector closes.
   const title = new SavedText(
-    () => task.title,
+    () => task?.title ?? "",
     saveText("title"),
   )
   const url = new SavedText(
-    () => task.url ?? "",
+    () => task?.url ?? "",
     saveText("url"),
   )
   const notes = new SavedText(
-    () => task.notes,
+    () => task?.notes ?? "",
     saveText("notes"),
   )
 
@@ -46,6 +53,8 @@
 
   async function setState(event: Event & { currentTarget: HTMLSelectElement }) {
     state = event.currentTarget.value as State
+    // A list that shows the task keeps its row while the user is there.
+    window.dispatchEvent(new CustomEvent("marskal:task-state", { detail: { id: task.id, state } }))
     await save(path, { state })
     state = null
   }
@@ -54,6 +63,29 @@
     flagged = event.currentTarget.checked
     await save(path, { flagged })
     flagged = null
+  }
+
+  // The draft's title, shared with the list's copy. Leaving it for a field
+  // of the form saves the task, which that field then edits; leaving it
+  // empty, anywhere but the list's copy, ends the draft. Leaving the window
+  // is not leaving it.
+  function onDraftInput(event: Event & { currentTarget: HTMLInputElement }) {
+    if (draft) draft.title = event.currentTarget.value
+  }
+
+  function onDraftBlur() {
+    const current = draft
+    setTimeout(() => {
+      if (!current || current.saving || draft !== current) return
+      const active = document.activeElement
+      const field = document.getElementById("inspector-task-title")
+      if (active === field) return
+      if (active instanceof HTMLElement && active.id === current.fieldId) return
+      if ((active === null || active === document.body) && !document.hasFocus()) return
+      if (current.title.trim() !== "") return current.commit()
+      if (active instanceof Element && active.closest(".app-inspector")) field?.focus()
+      else current.cancel(false)
+    }, 0)
   }
 
   function remove() {
@@ -70,6 +102,7 @@
   class="form"
   onsubmit={(event) => {
     event.preventDefault()
+    if (draft) return draft.submit()
     title.flush()
     url.flush()
   }}
@@ -80,12 +113,13 @@
       id="inspector-task-title"
       class="input"
       type="text"
-      value={title.value}
-      required
+      value={draft ? draft.title : title.value}
+      required={!draft}
       autocomplete="off"
-      oninput={title.oninput}
-      onfocus={title.onfocus}
-      onblur={title.onblur}
+      data-draft={draft ? "" : undefined}
+      oninput={draft ? onDraftInput : title.oninput}
+      onfocus={draft ? undefined : title.onfocus}
+      onblur={draft ? onDraftBlur : title.onblur}
     />
   </div>
   <div class="field">
@@ -131,9 +165,13 @@
     {/if}
   </div>
   <DateFields kind="task" recordId={task.id} dates={task.dates} />
-  <div class="actions">
-    <button type="button" id="inspector-task-delete" class="danger" onclick={remove}>{t("Delete")}</button>
-  </div>
+  {#if !draft}
+    <div class="actions">
+      <button type="button" id="inspector-task-delete" class="danger" onclick={remove}>{t("Delete")}</button>
+    </div>
+  {/if}
 </form>
-<RepeatPanel repeat={task.repeat} kind="task" id={task.id} />
-<Meta meta={task.meta} />
+{#if !draft}
+  <RepeatPanel repeat={task.repeat} kind="task" id={task.id} />
+  <Meta meta={task.meta} />
+{/if}

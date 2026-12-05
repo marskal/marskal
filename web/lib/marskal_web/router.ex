@@ -140,8 +140,17 @@ defmodule MarskalWeb.Router do
     get "/projects/:id", ProjectPageController, :show
     post "/projects/:id/tasks", ProjectPageController, :create_task
     post "/projects/:id/tasks/:task_id/state", ProjectPageController, :task_state
+    post "/projects/:id/tasks/:task_id/flag", ProjectPageController, :task_flag
     post "/projects/:id/tasks/:task_id/place", ProjectPageController, :place_task
     post "/projects/:id/state", ProjectPageController, :project_state
+    post "/projects/:id/reviewed", ProjectPageController, :reviewed
+  end
+
+  # What the Inertia pages' task lists ask about their rows.
+  scope "/next", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    post "/tasks/lingering", TaskListController, :lingering
   end
 
   # The shell's JSON endpoints (ADR 0043, MarskalWeb.Shell): writes from the
@@ -173,6 +182,7 @@ defmodule MarskalWeb.Router do
   scope "/next/shell/inspector", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
+    post "/draft", InspectorController, :draft
     post "/task/:id/locations", InspectorController, :locations
     post "/task/:id/location", InspectorController, :move
     post "/project/:id/review/interval", InspectorController, :review_interval
