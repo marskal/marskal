@@ -8,19 +8,115 @@
   // Each record gets a form of its own: what is typed, searched, or open in
   // one does not carry over to the next.
   import { page } from "@inertiajs/svelte"
+  import { tick } from "svelte"
+  import type { Attachment } from "svelte/attachments"
+  import { drafting, endDraft } from "../lib/draft.svelte"
   import type { Inspector } from "../lib/types"
   import { t } from "../lib/text"
-  import { status } from "./inspector/api.svelte"
+  import { ask, status } from "./inspector/api.svelte"
   import FolderForm from "./inspector/FolderForm.svelte"
   import ProjectForm from "./inspector/ProjectForm.svelte"
   import TagForm from "./inspector/TagForm.svelte"
   import TaskForm from "./inspector/TaskForm.svelte"
-  import type { AnyInspector } from "./inspector/types"
+  import type { AnyInspector, TaskInspector } from "./inspector/types"
 
   let { inspector }: { inspector: Inspector } = $props()
 
-  const record = $derived(inspector as AnyInspector | null)
+  const selection = $derived(inspector as AnyInspector | null)
+
+  // --- New task (ADR 0031, lib/draft.svelte.ts) ---------------------------
+  //
+  // While a list's add field or new row has a draft, the inspector shows
+  // the task form filled in with where the task will be saved (the server
+  // says, from the draft's place). Only its title can be typed into; the
+  // first use of another field saves the task. The task's id is the
+  // client's, so when the inspector's props show it, the draft ends and
+  // the same form goes on as the saved task's.
+  const draft = $derived(drafting.draft)
+  const draftProps = new Map<string, TaskInspector>()
+  let draftLoaded = $state(0)
+
+  $effect(() => {
+    const place = draft?.place
+    if (!place) return
+    const key = JSON.stringify(place)
+    if (draftProps.has(key)) return
+    ask<{ draft: TaskInspector }>("draft", place, "draft").then((answer) => {
+      if (!answer) return
+      draftProps.set(key, answer.draft)
+      draftLoaded++
+    })
+  })
+
+  const draftTask = $derived.by((): TaskInspector | null => {
+    void draftLoaded
+    const props = draft && draftProps.get(JSON.stringify(draft.place))
+    return draft && props ? { ...props, id: draft.id, title: draft.title } : null
+  })
+
+  const saved = $derived(draft !== null && selection?.type === "task" && selection.id === draft.id)
+  const drafting_ = $derived(draft !== null && !saved)
+  const record = $derived(drafting_ ? draftTask : selection)
   const key = $derived(record ? `${record.type}:${record.id}` : "")
+
+  // A click on a field of the draft, made again on the saved task.
+  let pendingClick: string | null = null
+
+  $effect(() => {
+    if (!saved || !draft) return
+    endDraft(draft)
+    const click = pendingClick
+    pendingClick = null
+    if (click) tick().then(() => document.getElementById(click)?.click())
+  })
+
+  // The draft's fields other than its title wait for the task: a press on
+  // one moves focus there, which saves the task as leaving the title does,
+  // and a click on a checkbox or button is made again once it is saved.
+  // Without a title, focus stays on the title.
+  const guard: Attachment<HTMLElement> = (section) => {
+    const title = () => section.querySelector<HTMLInputElement>("#inspector-task-title")
+    const active = () => drafting.draft !== null && section.querySelector("[data-draft]") !== null
+    const untitled = () => (title()?.value.trim() ?? "") === ""
+    const control = (target: EventTarget | null): HTMLElement | null => {
+      if (!(target instanceof Element)) return null
+      const label = target.closest("label")
+      const el = label?.control ?? target.closest("input, select, textarea, button, [tabindex]")
+      return el instanceof HTMLElement && el !== title() && section.contains(el) ? el : null
+    }
+
+    const onpointerdown = (event: PointerEvent) => {
+      const el = active() && control(event.target)
+      if (!el) return
+      event.preventDefault()
+      if (untitled()) return title()?.focus({ preventScroll: true })
+      const clicks = el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && el.type === "checkbox")
+      pendingClick = clicks && el.id ? el.id : null
+      el.focus({ preventScroll: true })
+    }
+    const onclick = (event: MouseEvent) => {
+      if (!active() || !control(event.target)) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    const onfocusin = (event: FocusEvent) => {
+      if (active() && control(event.target) && untitled()) title()?.focus({ preventScroll: true })
+    }
+    const onkeydown = (event: KeyboardEvent) => {
+      if (active() && control(event.target) && event.key !== "Tab" && event.key !== "Escape") event.preventDefault()
+    }
+
+    section.addEventListener("pointerdown", onpointerdown, true)
+    section.addEventListener("click", onclick, true)
+    section.addEventListener("focusin", onfocusin)
+    section.addEventListener("keydown", onkeydown, true)
+    return () => {
+      section.removeEventListener("pointerdown", onpointerdown, true)
+      section.removeEventListener("click", onclick, true)
+      section.removeEventListener("focusin", onfocusin)
+      section.removeEventListener("keydown", onkeydown, true)
+    }
+  }
 
   // A selection whose record is gone, or not the user's, has no props.
   const selected = $derived.by(() => {
@@ -37,12 +133,18 @@
 
 {#if record}
   {#key key}
-    <section class="inspector-form" data-inspect-type={record.type} data-inspect-id={record.id}>
+    <section
+      class="inspector-form"
+      id={drafting_ ? "inspector-new-task" : undefined}
+      data-inspect-type={drafting_ ? undefined : record.type}
+      data-inspect-id={drafting_ ? undefined : record.id}
+      {@attach guard}
+    >
       {#if status.error}
         <p class="errors" role="alert">{status.error}</p>
       {/if}
       {#if record.type === "task"}
-        <TaskForm task={record} />
+        <TaskForm task={record} draft={drafting_ ? draft : null} />
       {:else if record.type === "project"}
         <ProjectForm project={record} />
       {:else if record.type === "folder"}
@@ -52,6 +154,8 @@
       {/if}
     </section>
   {/key}
+{:else if drafting_}
+  <!-- The new task's form, once the server says where it goes. -->
 {:else if selected}
   <p class="app-inspector__empty">{t("That item is not available.")}</p>
 {:else}

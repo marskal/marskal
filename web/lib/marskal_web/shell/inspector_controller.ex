@@ -138,6 +138,17 @@ defmodule MarskalWeb.Shell.InspectorController do
     end)
   end
 
+  ## New task (ADR 0031)
+
+  @doc """
+  The inspector for a new task not saved yet, from where the list files it:
+  `project_id`, `inbox`, `parent_id`, and `tag_ids`. A read; the list saves
+  the task, and the inspector then shows the saved one.
+  """
+  def draft(conn, params) do
+    json(conn, %{draft: InspectorProps.draft(conn.assigns.current_scope.user, params)})
+  end
+
   ## Location (ADR 0017)
 
   def locations(conn, %{"id" => id} = params) do

@@ -436,4 +436,53 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
       assert last =~ "Last reviewed"
     end
   end
+
+  describe "new task" do
+    test "a draft shows where it goes: project, parent, and the tags it gets", %{
+      conn: conn,
+      user: user,
+      project: project,
+      task: task
+    } do
+      {:ok, work} = Tags.create_tag(user, %{"name" => "Work"}, command())
+      {:ok, home} = Tags.create_tag(user, %{"name" => "Home"}, command())
+      {:ok, _} = Tags.tag_project(user, project.id, work.id, command())
+
+      assert %{"draft" => draft} =
+               conn
+               |> post("/next/shell/inspector/draft", %{parent_id: task.id, tag_ids: [home.id]})
+               |> json_response(200)
+
+      assert draft["id"] == nil
+      assert draft["location"] == %{"value" => project.id, "text" => "Launch"}
+      assert draft["parent"] == %{"id" => task.id, "title" => "Plan"}
+      assert draft["tags"]["direct"] == [%{"id" => home.id, "path" => ["Home"]}]
+      assert draft["tags"]["inherited"] == [%{"id" => work.id, "path" => ["Work"]}]
+      assert draft["dates"]["due"]["text"] == ""
+    end
+
+    test "a draft for the inbox, and another user's records left out", %{conn: conn} do
+      other = user_fixture()
+      {:ok, theirs} = Projects.create_project(other, %{"title" => "Theirs"}, command())
+      {:ok, secret} = Tasks.create_task(other, %{"title" => "Secret"}, command())
+
+      assert %{"draft" => draft} =
+               conn
+               |> post("/next/shell/inspector/draft", %{inbox: true})
+               |> json_response(200)
+
+      assert draft["location"]["value"] == "inbox"
+
+      assert %{"draft" => draft} =
+               conn
+               |> post("/next/shell/inspector/draft", %{
+                 project_id: theirs.id,
+                 parent_id: secret.id
+               })
+               |> json_response(200)
+
+      assert draft["location"]["value"] == "none"
+      assert draft["parent"] == nil
+    end
+  end
 end

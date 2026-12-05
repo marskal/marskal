@@ -35,11 +35,6 @@ msgid "%{percent} done"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "(%{open} open / %{done} done / %{dropped} dropped)"
-msgstr ""
-
-#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/repeat_panel.ex
 #: lib/marskal_web/review_intervals.ex
 #, elixir-autogen, elixir-format
@@ -86,6 +81,7 @@ msgid_plural "%{count} tasks"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{done} done"
@@ -93,6 +89,7 @@ msgid_plural "%{count} tasks: %{done} done"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{dropped} dropped"
@@ -100,6 +97,7 @@ msgid_plural "%{count} tasks: %{dropped} dropped"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{dropped} dropped and %{done} done"
@@ -107,6 +105,7 @@ msgid_plural "%{count} tasks: %{dropped} dropped and %{done} done"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{open} open"
@@ -114,6 +113,7 @@ msgid_plural "%{count} tasks: %{open} open"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{open} open and %{done} done"
@@ -121,6 +121,7 @@ msgid_plural "%{count} tasks: %{open} open and %{done} done"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{open} open and %{dropped} dropped"
@@ -128,6 +129,7 @@ msgid_plural "%{count} tasks: %{open} open and %{dropped} dropped"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 task: %{open} open, %{dropped} dropped, and %{done} done"
@@ -264,6 +266,7 @@ msgstr ""
 msgid "Back from the sidebar"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Back to Review"
@@ -287,6 +290,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel new task"
@@ -328,11 +332,6 @@ msgstr ""
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Close inspector"
-msgstr ""
-
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Collapse"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -397,14 +396,15 @@ msgid "Could not add tag: %{reason}."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
-#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/tag_live.ex
 #: lib/marskal_web/shell/quick_capture_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add task."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/outline.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add the task."
 msgstr ""
@@ -435,6 +435,7 @@ msgid "Could not load the history."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/project_live.ex
 #: lib/marskal_web/live/review_panel.ex
 #: lib/marskal_web/shell/inspector_controller.ex
@@ -442,7 +443,8 @@ msgstr ""
 msgid "Could not mark it reviewed."
 msgstr ""
 
-#: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that task there."
 msgstr ""
@@ -467,13 +469,15 @@ msgstr ""
 msgid "Could not save."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update project."
 msgstr ""
 
-#: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/task_keys.ex
+#: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not update task."
 msgstr ""
@@ -545,6 +549,7 @@ msgstr ""
 msgid "Deferred until %{day}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
 msgid "Deferred until %{when}"
@@ -630,6 +635,7 @@ msgstr ""
 msgid "Dropped"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/task_keys.ex
 #, elixir-autogen, elixir-format
 msgid "Dropped “%{title}”."
@@ -642,16 +648,12 @@ msgstr ""
 msgid "Due"
 msgstr ""
 
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Due %{date}"
-msgstr ""
-
 #: lib/marskal_web/agenda_email.ex
 #, elixir-autogen, elixir-format
 msgid "Due %{time}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
 msgid "Due %{when}"
@@ -662,6 +664,7 @@ msgstr ""
 msgid "Due and overdue"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Due for review. Look over its tasks, then mark it reviewed."
@@ -757,6 +760,7 @@ msgid_plural "Every %{count} months"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Every project due is reviewed."
@@ -785,11 +789,6 @@ msgid "Every year"
 msgid_plural "Every %{count} years"
 msgstr[0] ""
 msgstr[1] ""
-
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Expand"
-msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
@@ -828,6 +827,11 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Flagged by its project"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Flagged by its project."
 msgstr ""
 
@@ -862,6 +866,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "From the project"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "From the task or project above"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -913,6 +922,11 @@ msgstr ""
 #: lib/marskal_web/agenda_email.ex
 #, elixir-autogen, elixir-format
 msgid "Hi %{name},\n\nThis is your agenda for today.\n\n%{sections}\nSee it in Marskal: %{agenda_url}\n\nYou get this email because you turned on the daily agenda. To stop it, or to change when it comes, go to your settings: %{settings_url}\n"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Hide subtasks"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1000,6 +1014,12 @@ msgstr ""
 msgid "Its series was deleted, so it no longer repeats."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Its tasks are resolved along with it."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Its tasks still to do are deferred. Show deferred to see them."
@@ -1095,6 +1115,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "March"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Mark as done"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1222,6 +1247,7 @@ msgstr ""
 msgid "New tag inside"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
@@ -1252,6 +1278,7 @@ msgstr ""
 msgid "Next review"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "Next review %{day}."
@@ -1397,11 +1424,6 @@ msgstr ""
 msgid "Open tasks"
 msgstr ""
 
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Open the LiveView page"
-msgstr ""
-
 #: lib/marskal_web/live/user_live/security.ex
 #, elixir-autogen, elixir-format
 msgid "Other browsers signed in as you are signed out."
@@ -1465,11 +1487,6 @@ msgstr ""
 msgid "Planned"
 msgstr ""
 
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Planned %{date}"
-msgstr ""
-
 #: lib/marskal_web/agenda_email.ex
 #, elixir-autogen, elixir-format
 msgid "Planned %{day}"
@@ -1480,6 +1497,7 @@ msgstr ""
 msgid "Planned %{time}"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
 msgid "Planned %{when}"
@@ -1712,6 +1730,7 @@ msgstr ""
 msgid "Show dropped tasks, projects, folders, and tags"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/task_components.ex
 #, elixir-autogen, elixir-format
 msgid "Show more"
@@ -1720,6 +1739,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Show previous copy"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Show subtasks"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1932,6 +1956,7 @@ msgstr ""
 msgid "This project is dropped"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/project_live.ex
 #, elixir-autogen, elixir-format
 msgid "This project is not reviewed."
@@ -1978,6 +2003,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "URL"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Unavailable"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -2235,6 +2265,11 @@ msgid "done %{when}"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "dropped"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/live/repeat_panel.ex
 #, elixir-autogen, elixir-format
 msgid "dropped %{when}"
@@ -2244,6 +2279,11 @@ msgstr ""
 #: lib/marskal_web/components/nav_components.ex
 #, elixir-autogen, elixir-format
 msgid "due:"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "from the project"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -2328,6 +2368,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "on"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "on hold"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
