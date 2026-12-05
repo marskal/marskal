@@ -149,6 +149,11 @@ defmodule MarskalWeb.Router do
   # --- Sidebar (MarskalWeb.Shell.NavController) ---
   scope "/next/shell/nav", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
+
+    post "/move", NavController, :move
+    post "/place", NavController, :place
+    post "/folders", NavController, :create_folder
+    post "/tags", NavController, :create_tag
   end
 
   # --- end Sidebar ---
