@@ -170,6 +170,13 @@ defmodule MarskalWeb.Router do
   # --- Repeat (MarskalWeb.Shell.RepeatController) ---
   scope "/next/shell/repeat", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
+
+    post "/:kind/:id/draft", RepeatController, :draft
+    get "/:kind/:id/history", RepeatController, :history
+    post "/:kind/:id", RepeatController, :save
+    post "/:kind/:id/pause", RepeatController, :pause
+    post "/:kind/:id/resume", RepeatController, :resume
+    delete "/:kind/:id", RepeatController, :stop
   end
 
   # --- end Repeat ---
