@@ -19,8 +19,34 @@ defmodule Marskal.Changes do
   alias Marskal.Tags.TaskTag
   alias Marskal.Tasks.Task
 
-  def subscribe(user) do
-    Phoenix.PubSub.subscribe(Marskal.PubSub, topic(user.id))
+  @origin {__MODULE__, :origin}
+
+  @doc """
+  Subscribes the caller to the user's changes, as `{:marskal_change, type,
+  id}`. With `origin: true` each message also names the client connection
+  that caused it (`with_origin/2`), or nil: `{:marskal_change, type, id,
+  origin}`.
+  """
+  def subscribe(user, opts \\ []) do
+    metadata = if opts[:origin], do: :origin
+    Phoenix.PubSub.subscribe(Marskal.PubSub, topic(user.id), metadata: metadata)
+  end
+
+  @doc """
+  Runs `fun`, marking the changes it broadcasts as caused by `origin`, a
+  client connection's id, so that connection can skip their echo. A nil
+  origin marks nothing.
+  """
+  def with_origin(nil, fun), do: fun.()
+
+  def with_origin(origin, fun) when is_binary(origin) do
+    previous = Process.put(@origin, origin)
+
+    try do
+      fun.()
+    after
+      if previous, do: Process.put(@origin, previous), else: Process.delete(@origin)
+    end
   end
 
   def apply(user, command_id, entity_type, fun) when is_function(fun, 0) do
@@ -60,7 +86,24 @@ defmodule Marskal.Changes do
   end
 
   def broadcast(user, entity_type, id) do
-    Phoenix.PubSub.broadcast(Marskal.PubSub, topic(user.id), {:marskal_change, entity_type, id})
+    message = {:marskal_change, entity_type, id, Process.get(@origin)}
+    Phoenix.PubSub.broadcast(Marskal.PubSub, topic(user.id), message, __MODULE__)
+  end
+
+  @doc false
+  # The Phoenix.PubSub dispatcher for `broadcast/3`: the origin goes only to
+  # the subscribers that asked for it.
+  def dispatch(entries, _from, {:marskal_change, type, id, origin}) do
+    for {pid, metadata} <- entries do
+      message =
+        if metadata == :origin,
+          do: {:marskal_change, type, id, origin},
+          else: {:marskal_change, type, id}
+
+      send(pid, message)
+    end
+
+    :ok
   end
 
   @doc """

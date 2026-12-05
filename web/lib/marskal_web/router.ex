@@ -15,6 +15,12 @@ defmodule MarskalWeb.Router do
     plug :fetch_current_scope_for_user
   end
 
+  # Spike (Inertia + Svelte): its own root layout and bundle.
+  pipeline :inertia do
+    plug Inertia.Plug
+    plug :put_root_layout, html: {MarskalWeb.Layouts, :inertia_root}
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
     plug MarskalWeb.SecurityHeaders
@@ -123,6 +129,16 @@ defmodule MarskalWeb.Router do
     end
 
     post "/users/update-password", UserSessionController, :update_password
+  end
+
+  scope "/spike", MarskalWeb do
+    pipe_through [:browser, :require_authenticated_user, :inertia]
+
+    get "/projects/:id", ProjectPageController, :show
+    post "/projects/:id/tasks", ProjectPageController, :create_task
+    post "/projects/:id/tasks/:task_id/state", ProjectPageController, :task_state
+    post "/projects/:id/tasks/:task_id/place", ProjectPageController, :place_task
+    post "/projects/:id/state", ProjectPageController, :project_state
   end
 
   # Pages that need a recent login. They are a live session of their own,

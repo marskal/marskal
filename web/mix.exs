@@ -64,6 +64,8 @@ defmodule Marskal.MixProject do
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},
+      # Live props (inertia_live/2), until the adapter takes them upstream.
+      {:inertia, github: "mikl/inertia-phoenix", ref: "bafc8f71ccbee6975641a8d0725fc1250e59c873"},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:swoosh, "~> 1.16"},
@@ -101,9 +103,10 @@ defmodule Marskal.MixProject do
         "cmd --cd assets npm run --silent lint"
       ],
       "assets.format": ["cmd --cd assets npm run --silent format"],
-      "assets.build": ["compile", "esbuild marskal"],
+      "assets.build": ["compile", "esbuild marskal", "cmd --cd assets node build-svelte.mjs"],
       "assets.deploy": [
         "esbuild marskal --minify",
+        "cmd --cd assets node build-svelte.mjs --deploy",
         "phx.digest"
       ],
       precommit: [

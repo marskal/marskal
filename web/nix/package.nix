@@ -8,8 +8,10 @@
 
   npm packages come from assets/package-lock.json through importNpmLock,
   which fetches each tarball by the integrity hash in the lock, so there is
-  no hash to update here. Only runtime dependencies are installed:
-  devDependencies like TypeScript are for checking, not for the bundle.
+  no hash to update here. Only `dependencies` are installed: what the
+  bundles import, and esbuild with esbuild-svelte, which build the Svelte
+  one (assets/build-svelte.mjs); npm's esbuild brings its own static
+  binary. devDependencies like TypeScript are for checking.
 
   Three deps download at compile time, which the sandbox forbids:
 
@@ -37,7 +39,7 @@ let
   pname = "marskal";
   version = "0.5.0";
 
-  depsHash = "sha256-bmNq3OCtlmM2bosyExTkTRzo9XntlHY9L0IV/0F2fuI=";
+  depsHash = "sha256-PWnlZs6piBdKB2r1STTXBKC+zaWwrF6w4a0U3tUxIdQ=";
 
   src = lib.fileset.toSource {
     root = ../.;
@@ -126,6 +128,8 @@ beamPackages.mixRelease {
     src
     mixFodDeps
     ;
+
+  nativeBuildInputs = [ nodejs_26 ];
 
   env = {
     MIX_ESBUILD_PATH = lib.getExe esbuild;
