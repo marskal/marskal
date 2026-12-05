@@ -27,7 +27,8 @@
   import AddSection from "./sidebar/AddSection.svelte"
   import { isCollapsed, toggle } from "./sidebar/collapsed.svelte"
   import NavOutline from "./sidebar/NavOutline.svelte"
-  import type { Move, Row, SidebarNav } from "./sidebar/types"
+  import { binding, moves, type Action } from "./sidebar/keys"
+  import type { Row, SidebarNav } from "./sidebar/types"
   import { move } from "./sidebar/writes"
 
   let { nav: rawNav, current }: { nav: Nav; current: Current } = $props()
@@ -36,65 +37,6 @@
   const user = $derived(page.props.user as User)
   const inspector = $derived((page.props.inspector ?? null) as Inspector)
   const badge = $derived(user.name ? t("%{name} (%{email})", { name: user.name, email: user.email }) : user.email)
-
-  // The task list's keys (ADR 0031), as far as they fit here. Enter is the
-  // link's own.
-  type Action =
-    | "move-prev"
-    | "move-next"
-    | "move-first"
-    | "move-last"
-    | "collapse"
-    | "expand"
-    | "indent"
-    | "outdent"
-    | "sibling-up"
-    | "sibling-down"
-
-  const shared: Record<string, Action> = {
-    ArrowUp: "move-prev",
-    ArrowDown: "move-next",
-    Home: "move-first",
-    End: "move-last",
-    ArrowLeft: "collapse",
-    ArrowRight: "expand",
-  }
-
-  const vim: Record<string, Action> = {
-    k: "move-prev",
-    j: "move-next",
-    G: "move-last",
-    h: "collapse",
-    l: "expand",
-    ">": "indent",
-    "<": "outdent",
-    L: "indent",
-    H: "outdent",
-    K: "sibling-up",
-    J: "sibling-down",
-  }
-
-  const moves: Partial<Record<Action, Move>> = {
-    indent: "indent",
-    outdent: "outdent",
-    "sibling-up": "up",
-    "sibling-down": "down",
-  }
-
-  function binding(event: KeyboardEvent): Action | "g" | null {
-    const cmd = event.metaKey || event.ctrlKey
-    if (event.key === "Tab" && !cmd && !event.altKey) return event.shiftKey ? "outdent" : "indent"
-    if (cmd && !event.altKey && event.key === "]") return "indent"
-    if (cmd && !event.altKey && event.key === "[") return "outdent"
-    if (event.altKey && !cmd && event.key === "ArrowUp") return "sibling-up"
-    if (event.altKey && !cmd && event.key === "ArrowDown") return "sibling-down"
-    if (cmd || event.altKey) return null
-    const action = shared[event.key]
-    if (action) return action
-    if (user.keymap !== "vim") return null
-    if (event.key === "g") return "g"
-    return vim[event.key] ?? null
-  }
 
   let scope: HTMLElement | undefined = $state()
   let prefix: "g" | null = null
@@ -159,7 +101,7 @@
     const stop = event.target.closest<HTMLElement>("[data-nav-stop]")
     if (!stop || !scope?.contains(stop)) return
 
-    let name = binding(event)
+    let name = binding(event, user.keymap)
     const held = prefix
     if (held) {
       clearPrefix()
