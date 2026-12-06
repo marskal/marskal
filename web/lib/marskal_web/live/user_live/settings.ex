@@ -90,8 +90,8 @@ defmodule MarskalWeb.UserLive.Settings do
             />
             <.input
               field={@preferences_form[:agenda_email_at]}
-              type="time"
-              step="900"
+              type="select"
+              options={quarter_hours()}
               value={clock_value(@preferences_form[:agenda_email_at].value)}
               label={gettext("Send it at")}
               disabled={!@preferences.agenda_email}
@@ -240,7 +240,15 @@ defmodule MarskalWeb.UserLive.Settings do
     end
   end
 
-  # Hours and minutes: with seconds in the value, the browser shows them too.
+  # The agenda email goes out on a quarter hour (ADR 0042): each one,
+  # labelled on the locale's clock, valued "HH:MM".
+  defp quarter_hours do
+    for hour <- 0..23, minute <- [0, 15, 30, 45] do
+      time = Time.new!(hour, minute, 0)
+      {Marskal.DateFormat.time(time), clock_value(time)}
+    end
+  end
+
   defp clock_value(%Time{} = time), do: time |> Time.to_iso8601() |> binary_part(0, 5)
   defp clock_value(value), do: value
 
