@@ -314,6 +314,9 @@ The repository root is the product, not the web app (ADR 0015).
 - **Text (ADR 0028):** new or changed text the user reads goes through Gettext:
   `gettext`, `ngettext` for counts, `dgettext("errors", …)` for validation.
   Whole sentences with `%{name}` placeholders, never assembled from pieces.
+  Before writing any, read [docs/interface-text.md](docs/interface-text.md):
+  complete, friendly sentences for non-technical people, not the clipped
+  style of this file and the ADRs.
   User data, logs, and API codes are not translated; `Marskal` contexts do not
   call Gettext. Move an old literal over when you change the code around it.
   `mix precommit` extracts `priv/gettext/*.pot`; commit them. In Svelte, use
