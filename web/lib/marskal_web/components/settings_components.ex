@@ -109,6 +109,29 @@ defmodule MarskalWeb.SettingsComponents do
           font: inherit;
         }
 
+        .fieldset :is(input, select):disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        /* A checkbox sits before its label on one line, in body text. */
+        .fieldset .label:has(> input[type="checkbox"]) {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: inherit;
+          font-weight: inherit;
+          color: var(--text);
+          cursor: pointer;
+        }
+
+        .fieldset input[type="checkbox"] {
+          width: auto;
+          margin: 0;
+          padding: 0;
+          accent-color: var(--accent);
+        }
+
         .fieldset p {
           display: flex;
           align-items: center;
@@ -120,6 +143,10 @@ defmodule MarskalWeb.SettingsComponents do
 
         .fieldset:has(+ .hint) {
           margin-bottom: -0.55rem;
+        }
+
+        .hint + .hint {
+          margin-top: -0.55rem;
         }
 
         .hint {

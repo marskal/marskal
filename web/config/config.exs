@@ -68,7 +68,7 @@ config :marskal, Oban,
        {"@hourly", Marskal.Imports.ExpireJob},
        {"@daily", Marskal.Accounts.ExpireUnconfirmedJob},
        {"@daily", Marskal.Accounts.ExpireTokensJob},
-       {"*/5 * * * *", MarskalWeb.AgendaEmail.ScheduleJob}
+       {"*/15 * * * *", MarskalWeb.AgendaEmail.ScheduleJob}
      ]}
   ]
 

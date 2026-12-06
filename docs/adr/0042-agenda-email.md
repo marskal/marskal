@@ -17,7 +17,7 @@ email through Swoosh. Not everyone wants email, and an email that says
 
 - The email is **opt-in**. Two preferences on `user_preferences`
   (ADR 0023): `agenda_email` (boolean, default off) and `agenda_email_at`
-  (a time of day in whole minutes, default 07:00, on the user's clock in
+  (a time of day on a quarter hour, default 07:00, on the user's clock in
   their `timezone`). Both sync and are client-writable like the other
   preferences; the replica need not store them until a client shows them.
 - It lists today's **Agenda**: tasks due today or earlier, and tasks
@@ -27,7 +27,7 @@ email through Swoosh. Not everyone wants email, and an email that says
   in the view.
 - **A day with nothing on it sends nothing.**
 - Only confirmed accounts get it.
-- **Delivery:** an Oban cron job runs every five minutes and queues one
+- **Delivery:** an Oban cron job runs each quarter hour and queues one
   job per user whose clock has passed their send time. That job is unique
   per user and local date, so each day sends at most once, and a later
   send time, a time zone change, or a server that was down catches up
