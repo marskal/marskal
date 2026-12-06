@@ -11,10 +11,12 @@ changie new
 ```
 
 It asks for the component, the kind, and one sentence for the people who use
-that component. A change to two components gets two fragments; a change in a
-library (`core/replica`, `core/rules`, `clients/webext-common`) gets one for each program it
-changes. The web app has an extra kind, **Upgrading**, for what someone
-running it must do.
+that component. If the change is to something that has not been released
+yet, edit its fragment in `.changes/unreleased/` instead of adding another.
+A change to two components gets two fragments; a change in a library
+(`core/replica`, `core/rules`, `clients/webext-common`) gets one for each
+program it changes. The web app has an extra kind, **Upgrading**, for what
+someone running it must do.
 
 A refactor, a test, an ADR, or a CI change needs no fragment. Label that pull
 request `no changelog`, or the Changelog check fails.
