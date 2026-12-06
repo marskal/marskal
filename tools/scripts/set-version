@@ -28,3 +28,6 @@ set_in clients/terminal/Cargo.lock 's/(\nname = "marskal"\nversion = )"[^"]*"/$1
 set_in clients/ios/project.yml 's/^(\s*MARKETING_VERSION: ).*$/${1}'"$version"'/m'
 set_in clients/browser/static/manifest.json 's/^(  "version": )"[^"]*"/$1"'"$version"'"/m'
 set_in clients/thunderbird/static/manifest.json 's/^(  "version": )"[^"]*"/$1"'"$version"'"/m'
+set_in clients/desktop/src-tauri/Cargo.toml 's/^(version = )"[^"]*"/$1"'"$version"'"/m'
+set_in clients/desktop/src-tauri/Cargo.lock 's/(\nname = "marskal-desktop"\nversion = )"[^"]*"/$1"'"$version"'"/'
+set_in clients/desktop/src-tauri/tauri.conf.json 's/^(  "version": )"[^"]*"/$1"'"$version"'"/m'

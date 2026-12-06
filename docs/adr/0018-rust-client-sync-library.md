@@ -22,6 +22,9 @@ Cargo workspace are recorded under "Rust crates and builds".
 Amended by [ADR 0039](0039-replica-and-rules.md): the library is two crates,
 `core/replica` and `core/rules`, and the fixtures are in `core/fixtures`.
 
+The desktop toolkit is [ADR 0036](0036-desktop-capture.md): Tauri, in
+`clients/desktop`, capture-only until that program shows or edits tasks.
+
 ## Context
 
 ADR 0014 specifies offline sync and assumed one native client, an iOS app,
@@ -70,8 +73,9 @@ Shells own HTTP, the keychain or keystore, notifications, and the UI.
   extension. The database file lives in the App Group. A widget check-off
   writes the outbox. The push waits until the app is open.
 - A **Rust** shell, including a terminal UI, calls the crate in-process.
-- A **non-Rust** desktop shell, if one is chosen, calls a **C ABI** over the
-  same crate. This ADR does not choose the desktop toolkit.
+- The **desktop** shell is that Rust case. Its toolkit is
+  [ADR 0036](0036-desktop-capture.md). A non-Rust shell, if one were chosen
+  instead, would call a **C ABI** over the same crate.
 
 Shells are sibling directories under `clients/`, created when that shell
 starts: `clients/ios`, `clients/android`, `clients/desktop`, and `clients/tui`
@@ -131,8 +135,7 @@ no single `cargo test`. CI runs each crate in its own devenv.
   other shell would call Swift from outside. That fits a phone-first product,
   not peer clients.
 - **A shared UI toolkit** (GPUI, Qt, Flutter, Compose). Rejected. iOS still
-  wants SwiftUI, a widget, and App Intents. The desktop toolkit stays an open
-  choice.
+  wants SwiftUI, a widget, and App Intents. The desktop toolkit is ADR 0036.
 - **C++.** Rejected. It links everywhere, and it is the wrong language for the
   merge rules.
 

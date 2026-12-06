@@ -44,6 +44,7 @@ This directory holds **ADRs** — durable decisions and their context.
 | [0033](0033-go-to.md) | Go to, and search later | Accepted |
 | [0034](0034-builtin-collation.md) | Built-in collation (`PG_UNICODE_FAST`) | Accepted |
 | [0035](0035-browser-extension.md) | Browser extension | Accepted |
+| [0036](0036-desktop-capture.md) | Desktop capture widget | Accepted |
 | [0037](0037-github.md) | Development on GitHub | Accepted |
 | [0038](0038-changelog-and-releases.md) | Changelog and releases | Accepted |
 | [0039](0039-replica-and-rules.md) | Replica and rules (client library split) | Accepted |

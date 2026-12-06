@@ -38,6 +38,7 @@ jobs:
           - core/ffi
           - clients/shell-common
           - clients/terminal
+          - clients/desktop/src-tauri
     steps:
       - uses: actions/checkout@v7
 
