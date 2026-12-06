@@ -91,7 +91,8 @@ defmodule MarskalWeb.UserLive.Settings do
             <.input
               field={@preferences_form[:agenda_email_at]}
               type="time"
-              step="300"
+              step="900"
+              value={clock_value(@preferences_form[:agenda_email_at].value)}
               label={gettext("Send it at")}
               disabled={!@preferences.agenda_email}
             />
@@ -238,6 +239,10 @@ defmodule MarskalWeb.UserLive.Settings do
       {"#{region}: #{Marskal.DateFormat.date_time(now, locale: locale)}", locale}
     end
   end
+
+  # Hours and minutes: with seconds in the value, the browser shows them too.
+  defp clock_value(%Time{} = time), do: time |> Time.to_iso8601() |> binary_part(0, 5)
+  defp clock_value(value), do: value
 
   defp preferences_form(preferences),
     do: preferences |> Accounts.change_preferences() |> to_form(as: :preferences)

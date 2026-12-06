@@ -110,9 +110,9 @@ defmodule MarskalWeb.AgendaEmailTest do
     end
   end
 
-  test "the send time keeps whole minutes", %{user: user} do
+  test "the send time is on a quarter hour", %{user: user} do
     {:ok, preferences} =
-      Accounts.update_preferences(user, %{agenda_email_at: "06:45:30"}, command_id())
+      Accounts.update_preferences(user, %{agenda_email_at: "06:52:30"}, command_id())
 
     assert preferences.agenda_email_at == ~T[06:45:00]
   end
