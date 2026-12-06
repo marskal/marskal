@@ -1316,6 +1316,11 @@ msgstr ""
 msgid "That project is not available."
 msgstr ""
 
+#: lib/marskal_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The email lists what is due, overdue, and planned for the day. On a day with nothing on it, no email is sent. The time is rounded down to the quarter hour."
+msgstr ""
+
 #: lib/marskal_web/controllers/user_session_controller.ex
 #: lib/marskal_web/live/user_live/confirmation.ex
 #: lib/marskal_web/live/user_live/reset_password.ex
@@ -1462,11 +1467,6 @@ msgstr ""
 #: lib/marskal_web/controllers/user_session_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Welcome back!"
-msgstr ""
-
-#: lib/marskal_web/live/user_live/settings.ex
-#, elixir-autogen, elixir-format
-msgid "What is due, overdue, and planned that day. A day with nothing on it sends nothing."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
