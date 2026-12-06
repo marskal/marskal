@@ -93,8 +93,11 @@ Alternatives considered:
   uploads stay manual until CI does them. The Release workflow attaches
   the extensions' packages and source archives to a release whose notes
   have a section for them, built from the tag, ready to upload.
-- CI fails a PR that touches a component's directory without a fragment,
-  unless the PR has the `no changelog` label (ADR 0037).
+- CI fails a PR that touches a component's directory without adding a
+  fragment or editing an unreleased one, unless the PR has the
+  `no changelog` label (ADR 0037). Editing an unreleased fragment is how a
+  change to a feature that has not shipped yet keeps the changelog to one
+  entry for it.
 
 ## Consequences
 
