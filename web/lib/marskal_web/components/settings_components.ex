@@ -145,6 +145,10 @@ defmodule MarskalWeb.SettingsComponents do
           margin-bottom: -0.55rem;
         }
 
+        .hint + .hint {
+          margin-top: -0.55rem;
+        }
+
         .hint {
           margin: 0;
           font-size: 0.8rem;

@@ -139,7 +139,7 @@ defmodule MarskalWeb.UserLive.SettingsTest do
       {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")
 
       assert has_element?(lv, "#preferences_agenda_email_at[disabled]")
-      assert has_element?(lv, ~s(#preferences_agenda_email_at option[value="07:00"][selected]))
+      assert has_element?(lv, ~s(#preferences_agenda_email_at[value="07:00"][step="900"]))
 
       lv |> form("#preferences_form", preferences: %{agenda_email: "true"}) |> render_change()
       refute has_element?(lv, "#preferences_agenda_email_at[disabled]")

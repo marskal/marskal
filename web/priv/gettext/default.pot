@@ -1358,6 +1358,11 @@ msgstr ""
 msgid "This project is not reviewed."
 msgstr ""
 
+#: lib/marskal_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Time rounded to 15 minute intervals."
+msgstr ""
+
 #: lib/marskal_web/live/inspector_panel.ex
 #, elixir-autogen, elixir-format
 msgid "Title"

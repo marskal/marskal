@@ -90,12 +90,37 @@ defmodule MarskalWeb.UserLive.Settings do
             />
             <.input
               field={@preferences_form[:agenda_email_at]}
-              type="select"
-              options={quarter_hours()}
+              type="time"
+              step="900"
               value={clock_value(@preferences_form[:agenda_email_at].value)}
               label={gettext("Send it at")}
               disabled={!@preferences.agenda_email}
+              phx-hook=".QuarterHour"
             />
+            <script :type={Phoenix.LiveView.ColocatedHook} name=".QuarterHour" extension="ts">
+              import {ViewHook} from "phoenix_live_view"
+
+              // The agenda email goes out on a quarter hour (ADR 0042), and
+              // a browser may take any minute. On leaving the field, a time
+              // between moves back to its quarter, as the server saves it, and
+              // the change is sent; the page does not redraw a focused field.
+              export default class extends ViewHook<HTMLInputElement> {
+                mounted() {
+                  this.el.addEventListener("blur", () => {
+                    const match = /^(\d{2}):(\d{2})/.exec(this.el.value)
+                    if (!match) return
+                    const minute = String(Math.floor(Number(match[2]) / 15) * 15).padStart(2, "0")
+                    const rounded = `${match[1]}:${minute}`
+                    if (rounded === this.el.value) return
+                    this.el.value = rounded
+                    this.el.dispatchEvent(new Event("input", {bubbles: true}))
+                  })
+                }
+              }
+            </script>
+            <p class="hint">
+              {gettext("Time rounded to 15 minute intervals.")}
+            </p>
             <p class="hint">
               {gettext(
                 "What is due, overdue, and planned that day. A day with nothing on it sends nothing."
@@ -240,15 +265,7 @@ defmodule MarskalWeb.UserLive.Settings do
     end
   end
 
-  # The agenda email goes out on a quarter hour (ADR 0042): each one,
-  # labelled on the locale's clock, valued "HH:MM".
-  defp quarter_hours do
-    for hour <- 0..23, minute <- [0, 15, 30, 45] do
-      time = Time.new!(hour, minute, 0)
-      {Marskal.DateFormat.time(time), clock_value(time)}
-    end
-  end
-
+  # Hours and minutes: with seconds in the value, the browser shows them too.
   defp clock_value(%Time{} = time), do: time |> Time.to_iso8601() |> binary_part(0, 5)
   defp clock_value(value), do: value
 
