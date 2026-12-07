@@ -67,11 +67,15 @@ defmodule Marskal.Accounts.UserPreferences do
     |> validate_inclusion(:locale, Enum.map(Marskal.Cldr.known_locale_names(), &to_string/1))
     |> check_constraint(:week_start, name: :user_preferences_week_start)
     |> check_constraint(:home_view, name: :user_preferences_home_view)
-    |> update_change(:agenda_email_at, &%{&1 | second: 0, microsecond: {0, 0}})
+    |> update_change(:agenda_email_at, &quarter_hour/1)
     |> check_constraint(:keymap, name: :user_preferences_keymap)
     |> check_constraint(:agenda_email_at, name: :user_preferences_agenda_email_at)
     |> check_constraint(:default_review_interval,
       name: :user_preferences_default_review_interval
     )
   end
+
+  # The send time is on a quarter hour (ADR 0042); a time between moves back.
+  defp quarter_hour(%Time{} = time),
+    do: %{time | minute: div(time.minute, 15) * 15, second: 0, microsecond: {0, 0}}
 end

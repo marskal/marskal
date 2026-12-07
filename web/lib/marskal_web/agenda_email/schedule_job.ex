@@ -1,6 +1,6 @@
 defmodule MarskalWeb.AgendaEmail.ScheduleJob do
   @moduledoc """
-  Runs every few minutes from Oban's cron and queues a `DeliverJob` for
+  Runs each quarter hour from Oban's cron and queues a `DeliverJob` for
   each user whose send time has passed today (ADR 0042). A job is unique
   per user and day, so each day sends once however often this runs.
   """
