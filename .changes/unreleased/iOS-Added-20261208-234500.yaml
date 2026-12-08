@@ -1,0 +1,4 @@
+component: iOS
+kind: Added
+body: A task's detail shows its tags, with those from its project marked. Add Tags puts more on it, and a swipe takes one off.
+time: 2026-12-08T23:45:00.000000+01:00

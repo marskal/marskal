@@ -94,6 +94,8 @@ pub struct ReviewView {
 pub struct TagRef {
     pub id: Uuid,
     pub path: Vec<String>,
+    /// From the task's project, not on the task itself.
+    pub inherited: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -651,18 +653,24 @@ impl World {
 
     // Own tags, then the project's not already there, in tag order.
     fn effective_tags(&self, task: &Task) -> Vec<TagRef> {
-        let own = self.task_tags.iter().filter(|l| l.owner_id == task.id);
+        let own = self
+            .task_tags
+            .iter()
+            .filter(|l| l.owner_id == task.id)
+            .map(|l| (l, false));
         let inherited = self
             .project_tags
             .iter()
-            .filter(|l| Some(l.owner_id) == task.project_id);
+            .filter(|l| Some(l.owner_id) == task.project_id)
+            .map(|l| (l, true));
 
         let mut seen = HashSet::new();
         own.chain(inherited)
-            .filter(|link| self.tag(link.tag_id).is_some() && seen.insert(link.tag_id))
-            .map(|link| TagRef {
+            .filter(|(link, _)| self.tag(link.tag_id).is_some() && seen.insert(link.tag_id))
+            .map(|(link, inherited)| TagRef {
                 id: link.tag_id,
                 path: self.tag_path(link.tag_id),
+                inherited,
             })
             .collect()
     }

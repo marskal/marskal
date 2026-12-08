@@ -13,7 +13,7 @@ extension View {
     }
 }
 
-/// One task: its title, notes, URL, flag, and dates to edit, where it is,
+/// One task: its title, notes, URL, flag, dates, and tags to edit, where it is,
 /// and Done, Drop, Reopen, and Delete. A text field saves when it loses focus,
 /// so typing is one change rather than one per key.
 struct TaskDetailView: View {
@@ -27,6 +27,7 @@ struct TaskDetailView: View {
     @State private var moving: TaskItem?
     @State private var addingSubtask: TaskItem?
     @State private var editingDate: DateField?
+    @State private var choosingTags = false
     @State private var confirmingDelete = false
     @FocusState private var focus: Field?
 
@@ -65,6 +66,11 @@ struct TaskDetailView: View {
                 DateSheet(field: field, stored: DateValue(task.dates, field)) {
                     model.edit(task, [DateValue.change(field, to: $0)])
                 }
+            }
+        }
+        .sheet(isPresented: $choosingTags) {
+            if let task {
+                TagPicker(chosen: ownTags(task))
             }
         }
     }
@@ -119,6 +125,8 @@ struct TaskDetailView: View {
 
             TaskDatesSection(task: task) { editingDate = $0 }
 
+            tagsSection(task)
+
             Section {
                 Button { moving = task } label: {
                     LabeledContent("Place") {
@@ -163,6 +171,55 @@ struct TaskDetailView: View {
         } message: {
             Text("Its subtasks are deleted with it. To finish a task, mark it Done or Drop it.")
         }
+    }
+
+    /// The task's own tags, which a swipe takes off, then its project's,
+    /// which only the project can lose (ADR 0005).
+    private func tagsSection(_ task: TaskItem) -> some View {
+        let own = task.tags.filter { !$0.inherited }
+        let inherited = task.tags.filter(\.inherited)
+        return Section {
+            ForEach(own, id: \.id) { tag in
+                tagLabel(tag.path)
+            }
+            .onDelete { offsets in
+                model.retag(task, adding: [], removing: offsets.map { own[$0].id })
+            }
+            ForEach(inherited, id: \.id) { tag in
+                LabeledContent {
+                    Text("From Project")
+                } label: {
+                    tagLabel(tag.path)
+                }
+            }
+            Button("Add Tags", systemImage: "plus") { choosingTags = true }
+        } header: {
+            Text("Tags")
+        }
+    }
+
+    // A tag's names are the user's own text, not translated.
+    private func tagLabel(_ path: [String]) -> some View {
+        Label(path.joined(separator: " › "), systemImage: TagsView.tagSymbol)
+    }
+
+    /// The task's own tags, for the picker; choosing or unchoosing one
+    /// tags or untags the task at once.
+    private func ownTags(_ task: TaskItem) -> Binding<[TagItem]> {
+        Binding(
+            get: {
+                let current = model.task(taskId) ?? task
+                return current.tags.filter { !$0.inherited }.compactMap { model.tagOutline.tag($0.id) }
+            },
+            set: { chosen in
+                let current = model.task(taskId) ?? task
+                let had = Set(current.tags.filter { !$0.inherited }.map(\.id))
+                let now = chosen.map(\.id)
+                model.retag(
+                    current,
+                    adding: now.filter { !had.contains($0) },
+                    removing: had.filter { !now.contains($0) })
+            })
     }
 
     /// The first lines of the notes: a captured email can run long. The

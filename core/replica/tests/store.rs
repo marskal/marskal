@@ -539,6 +539,51 @@ fn untag_and_tag_again_use_the_same_link_row() {
     assert_eq!(world.view(world.task(task).unwrap()).tags[0].path, ["Shop"]);
 }
 
+// A tag both on the task and its project is the task's own, so it can be
+// taken off the task.
+#[test]
+fn a_task_view_marks_the_tags_from_its_project() {
+    let (mut store, _clock) = store();
+    let project = store
+        .add_project(marskal_replica::NewProject {
+            title: "Garden".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let task = store
+        .add_task(NewTask {
+            title: "Dig".into(),
+            location: Some(Location::Project(project)),
+            ..NewTask::default()
+        })
+        .unwrap();
+    let (outside, errand, both) = (
+        store.add_tag("Outside", None).unwrap(),
+        store.add_tag("Errand", None).unwrap(),
+        store.add_tag("Weekend", None).unwrap(),
+    );
+    store.tag_task(task, errand).unwrap();
+    store.tag_task(task, both).unwrap();
+    store.tag_project(project, outside).unwrap();
+    store.tag_project(project, both).unwrap();
+
+    let world = store.world().unwrap();
+    let tags: Vec<_> = world
+        .view(world.task(task).unwrap())
+        .tags
+        .into_iter()
+        .map(|t| (t.path[0].clone(), t.inherited))
+        .collect();
+    assert_eq!(
+        tags,
+        [
+            ("Errand".into(), false),
+            ("Weekend".into(), false),
+            ("Outside".into(), true),
+        ]
+    );
+}
+
 // ADR 0014's acceptance scenario, from the phone's side: offline it checks
 // one item off and adds another; the laptop renames a third.
 #[test]

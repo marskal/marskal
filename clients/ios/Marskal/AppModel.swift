@@ -357,6 +357,19 @@ final class AppModel {
         }
     }
 
+    /// Puts tags on a task and takes others off, as one change here; each
+    /// tag is a command of its own.
+    func retag(_ task: TaskItem, adding: [UUID], removing: [UUID]) {
+        change { store in
+            for tag in adding {
+                try store.tagTask(taskId: task.id, tagId: tag)
+            }
+            for tag in removing {
+                try store.untagTask(taskId: task.id, tagId: tag)
+            }
+        }
+    }
+
     /// Marks a task Done, Dropped, or To-Do again.
     func setState(_ task: TaskItem, _ state: TaskState) {
         change { try $0.setTaskState(id: task.id, state: state) }

@@ -122,7 +122,14 @@
 
     },
     "Add Tags" : {
-
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføj tags"
+          }
+        }
+      }
     },
     "Add Task" : {
 
@@ -348,6 +355,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Markeret"
+          }
+        }
+      }
+    },
+    "From Project" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fra projekt"
           }
         }
       }
