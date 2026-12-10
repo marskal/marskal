@@ -39,7 +39,7 @@ let
   pname = "marskal";
   version = "0.5.0";
 
-  depsHash = "sha256-4TshjEi3VbX4L8K8QvzDuWA3blFfHFllu1fS5lxinus=";
+  depsHash = "sha256-HMA4bE3iNbnNEe33hdYjVhX7nSdcy0iFDhblT3D98BU=";
 
   src = lib.fileset.toSource {
     root = ../.;
@@ -66,7 +66,7 @@ let
   mdexNativeNifs = {
     x86_64-linux = {
       triple = "x86_64-unknown-linux-gnu";
-      hash = "sha256:60292ab57790a0976b084411ca5a60137471906a974ec8d96e71ede9a979d937";
+      hash = "sha256:290774865943d9e8ee9ee184f53fe2ab5776db3ae9b694fdfcdc1f91845e0ecb";
     };
   };
 
