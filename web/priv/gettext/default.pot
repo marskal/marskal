@@ -2079,6 +2079,11 @@ msgstr ""
 msgid "That task is not available."
 msgstr ""
 
+#: lib/marskal_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The email lists what is due, overdue, and planned for the day. On a day with nothing on it, no email is sent. The time is rounded down to the quarter hour."
+msgstr ""
+
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "The formatted notes show here."
@@ -2339,11 +2344,6 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "What does done look like? Markdown is fine."
-msgstr ""
-
-#: lib/marskal_web/live/user_live/settings.ex
-#, elixir-autogen, elixir-format
-msgid "The email lists what is due, overdue, and planned for the day. On a day with nothing on it, no email is sent. The time is rounded down to the quarter hour."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
