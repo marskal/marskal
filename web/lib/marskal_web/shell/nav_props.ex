@@ -40,6 +40,12 @@ defmodule MarskalWeb.Shell.NavProps do
     }
   end
 
+  @doc """
+  Outline rows (`MarskalWeb.NavOutline.project_rows/2`, `tag_rows/4`) as
+  props, for an outline on a page too: a folder's contents, a tag's tags.
+  """
+  def rows(rows), do: Enum.map(rows, &row/1)
+
   defp row(row) do
     %{
       type: Atom.to_string(row.type),
