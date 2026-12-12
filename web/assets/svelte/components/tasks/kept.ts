@@ -29,6 +29,6 @@ export function belowResolved<T extends Row>(row: T, state: State): T {
  * (moved, reopened, deleted) are left out.
  */
 export async function lingering(ids: string[], mode: Mode): Promise<Row[]> {
-  const result = await request("/next/tasks/lingering", { ids, mode })
+  const result = await request("/tasks/lingering", { ids, mode })
   return result.ok ? (result.data as { rows: Row[] }).rows : []
 }

@@ -142,7 +142,7 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
       dialog = post_draft(conn, task, %{})
 
       conn =
-        post(conn, ~p"/next/shell/repeat/task/#{task.id}", %{
+        post(conn, ~p"/shell/repeat/task/#{task.id}", %{
           draft: dialog["draft"],
           params: %{weekdays: %{"0" => "2"}}
         })
@@ -167,7 +167,7 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
       assert %{"running" => true, "draft" => %{"repeat" => "daily"}} = dialog
 
       conn =
-        post(conn, ~p"/next/shell/repeat/project/#{project.id}", %{
+        post(conn, ~p"/shell/repeat/project/#{project.id}", %{
           draft: dialog["draft"],
           params: %{interval: "2"}
         })
@@ -181,7 +181,7 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
       dialog = post_draft(conn, task, %{})
 
       conn =
-        post(conn, ~p"/next/shell/repeat/task/#{task.id}", %{
+        post(conn, ~p"/shell/repeat/task/#{task.id}", %{
           draft: dialog["draft"],
           params: %{interval: "0"}
         })
@@ -203,7 +203,7 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
     {:ok, _} = Tasks.complete_task(user, task.id, command())
     [next] = Enum.reject(Tasks.list_open(user), &(&1.id == task.id))
 
-    conn = get(conn, ~p"/next/shell/repeat/task/#{next.id}/history")
+    conn = get(conn, ~p"/shell/repeat/task/#{next.id}/history")
 
     assert %{
              "repeat_history" => %{
@@ -220,15 +220,15 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
     assert done_id == task.id
     assert Enum.any?(entries, &(&1["type"] == "missed"))
 
-    conn = post(recycle(conn), ~p"/next/shell/repeat/task/#{next.id}/pause")
+    conn = post(recycle(conn), ~p"/shell/repeat/task/#{next.id}/pause")
     assert %{"inspector" => _} = json_response(conn, 200)
     assert Recurrence.get_series(user, series.id).stopped_at
 
-    conn = post(recycle(conn), ~p"/next/shell/repeat/task/#{next.id}/resume")
+    conn = post(recycle(conn), ~p"/shell/repeat/task/#{next.id}/resume")
     assert %{"inspector" => _} = json_response(conn, 200)
     assert Recurrence.get_series(user, series.id).stopped_at == nil
 
-    conn = delete(recycle(conn), ~p"/next/shell/repeat/task/#{next.id}")
+    conn = delete(recycle(conn), ~p"/shell/repeat/task/#{next.id}")
     assert %{"inspector" => _} = json_response(conn, 200)
     assert Recurrence.get_series(user, series.id) == nil
     assert Tasks.get_task(user, next.id).series_id == series.id
@@ -245,32 +245,32 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
     {:ok, series} = Recurrence.repeat_project(other, project.id, rule, command())
 
     assert %{"errors" => %{"repeat" => "That task is not available."}} =
-             conn |> post(~p"/next/shell/repeat/task/#{task.id}/draft", %{}) |> json_response(404)
+             conn |> post(~p"/shell/repeat/task/#{task.id}/draft", %{}) |> json_response(404)
 
     draft = %{repeat: "daily", interval: 1, anchor: "due", weekdays: [5], rows: []}
 
     assert conn
-           |> post(~p"/next/shell/repeat/task/#{task.id}", %{draft: draft})
+           |> post(~p"/shell/repeat/task/#{task.id}", %{draft: draft})
            |> json_response(404)
 
     assert Tasks.get_task(other, task.id).series_id == nil
 
     for path <- [
-          ~p"/next/shell/repeat/project/#{project.id}/pause",
-          ~p"/next/shell/repeat/project/#{project.id}"
+          ~p"/shell/repeat/project/#{project.id}/pause",
+          ~p"/shell/repeat/project/#{project.id}"
         ] do
       assert conn |> post(path, %{draft: draft}) |> json_response(404)
     end
 
-    assert conn |> delete(~p"/next/shell/repeat/project/#{project.id}") |> json_response(404)
-    assert conn |> get(~p"/next/shell/repeat/project/#{project.id}/history") |> json_response(404)
+    assert conn |> delete(~p"/shell/repeat/project/#{project.id}") |> json_response(404)
+    assert conn |> get(~p"/shell/repeat/project/#{project.id}/history") |> json_response(404)
 
     assert %Series{stopped_at: nil, interval: 1} = Recurrence.get_series(other, series.id)
   end
 
   test "a kind that is not a task or project is not found", %{conn: conn} do
     assert conn
-           |> post(~p"/next/shell/repeat/folder/#{Ecto.UUID.generate(version: 7)}/draft", %{})
+           |> post(~p"/shell/repeat/folder/#{Ecto.UUID.generate(version: 7)}/draft", %{})
            |> json_response(404)
   end
 
@@ -307,7 +307,7 @@ defmodule MarskalWeb.Shell.RepeatControllerTest do
     kind = if match?(%Projects.Project{}, record), do: "project", else: "task"
 
     conn
-    |> post(~p"/next/shell/repeat/#{kind}/#{record.id}/draft", body)
+    |> post(~p"/shell/repeat/#{kind}/#{record.id}/draft", body)
     |> json_response(200)
     |> Map.fetch!("repeat_dialog")
   end

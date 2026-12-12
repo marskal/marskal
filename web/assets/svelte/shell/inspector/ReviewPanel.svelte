@@ -19,7 +19,7 @@
   let { projectId, review }: { projectId: string; review: Review } = $props()
 
   const id = "inspector-project-review"
-  const base = $derived(`/next/shell/inspector/project/${projectId}/review`)
+  const base = $derived(`/shell/inspector/project/${projectId}/review`)
   const units = ["day", "week", "month", "year"]
 
   // What the picker last sent, and the words of what that saved.

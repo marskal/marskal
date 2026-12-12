@@ -21,7 +21,7 @@
     User as UserIcon,
   } from "@lucide/svelte"
   import type { Snippet } from "svelte"
-  import { isMoved, paths } from "../lib/shell"
+  import { isLiveView, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { Current, Inspector, Nav, User } from "../lib/types"
   import LogOut from "./LogOut.svelte"
@@ -141,7 +141,7 @@
 
 {#snippet view(key: string, href: string, here: boolean, label: Snippet, inTabBar = false)}
   {@const className = [inTabBar && "in-tab-bar", here && "is-current"].filter(Boolean).join(" ") || undefined}
-  {#if isMoved(key)}
+  {#if !isLiveView(key)}
     <Link {href} class={className} aria-current={here ? "page" : undefined} data-nav-stop>{@render label()}</Link>
   {:else}
     <a {href} class={className} aria-current={here ? "page" : undefined} data-nav-stop>{@render label()}</a>

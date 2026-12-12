@@ -39,7 +39,7 @@ defmodule MarskalWeb.FolderPageControllerTest do
         command()
       )
 
-    conn = get(conn, ~p"/next/folders/#{folder.id}")
+    conn = get(conn, ~p"/folders/#{folder.id}")
 
     assert inertia_component(conn) == "Folders/Show"
     props = inertia_props(conn)
@@ -52,7 +52,7 @@ defmodule MarskalWeb.FolderPageControllerTest do
              %{type: "project", label: "Hiring", depth: 0}
            ] = props.rows
 
-    assert inertia_props(get(recycle(conn), ~p"/next/folders/#{sub.id}")).folder.parent_path ==
+    assert inertia_props(get(recycle(conn), ~p"/folders/#{sub.id}")).folder.parent_path ==
              ["Work"]
   end
 
@@ -67,34 +67,34 @@ defmodule MarskalWeb.FolderPageControllerTest do
 
     {:ok, _} = Projects.complete_project(user, project.id, command())
 
-    assert inertia_props(get(conn, ~p"/next/folders/#{folder.id}")).rows == []
+    assert inertia_props(get(conn, ~p"/folders/#{folder.id}")).rows == []
 
     conn =
       conn
       |> put_req_cookie("marskal_visibility", "done")
-      |> get(~p"/next/folders/#{folder.id}")
+      |> get(~p"/folders/#{folder.id}")
 
     assert [%{label: "Old", tone: "done"}] = inertia_props(conn).rows
   end
 
   test "drop, activate, and add a folder and a project, each answering with fresh props",
        %{conn: conn, user: user, folder: folder} do
-    conn = post(conn, ~p"/next/folders/#{folder.id}/state", %{state: "dropped"})
+    conn = post(conn, ~p"/folders/#{folder.id}/state", %{state: "dropped"})
     assert %{"folder" => %{"state" => "dropped"}, "nav" => _} = json_response(conn, 200)
 
-    conn = post(recycle(conn), ~p"/next/folders/#{folder.id}/state", %{state: "active"})
+    conn = post(recycle(conn), ~p"/folders/#{folder.id}/state", %{state: "active"})
     assert %{"folder" => %{"state" => "active"}} = json_response(conn, 200)
     assert ProjectFolders.get_folder(user, folder.id).state == :active
 
-    conn = post(recycle(conn), ~p"/next/folders/#{folder.id}/folders", %{name: "Clients"})
+    conn = post(recycle(conn), ~p"/folders/#{folder.id}/folders", %{name: "Clients"})
     assert %{"rows" => [%{"label" => "Clients"}]} = json_response(conn, 200)
 
-    conn = post(recycle(conn), ~p"/next/folders/#{folder.id}/projects", %{title: "Hiring"})
+    conn = post(recycle(conn), ~p"/folders/#{folder.id}/projects", %{title: "Hiring"})
 
     assert %{"rows" => [%{"label" => "Clients"}, %{"label" => "Hiring", "type" => "project"}]} =
              json_response(conn, 200)
 
-    conn = post(recycle(conn), ~p"/next/folders/#{folder.id}/projects", %{title: ""})
+    conn = post(recycle(conn), ~p"/folders/#{folder.id}/projects", %{title: ""})
     assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
   end
 
@@ -102,12 +102,12 @@ defmodule MarskalWeb.FolderPageControllerTest do
     other = user_fixture()
     {:ok, theirs} = ProjectFolders.create_folder(other, %{"name" => "Theirs"}, command())
 
-    assert get(conn, ~p"/next/folders/#{theirs.id}") |> redirected_to() =~ "/"
+    assert get(conn, ~p"/folders/#{theirs.id}") |> redirected_to() =~ "/"
 
     for {path, body} <- [
-          {~p"/next/folders/#{theirs.id}/state", %{state: "dropped"}},
-          {~p"/next/folders/#{theirs.id}/folders", %{name: "Sneak"}},
-          {~p"/next/folders/#{theirs.id}/projects", %{title: "Sneak"}}
+          {~p"/folders/#{theirs.id}/state", %{state: "dropped"}},
+          {~p"/folders/#{theirs.id}/folders", %{name: "Sneak"}},
+          {~p"/folders/#{theirs.id}/projects", %{title: "Sneak"}}
         ] do
       assert %{"errors" => _} = conn |> post(path, body) |> json_response(422)
     end

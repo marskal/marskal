@@ -103,6 +103,8 @@ defmodule MarskalWeb.Router do
     post "/imports/:id/apply", ImportBatchController, :apply
     get "/tasks/:id", TaskController, :show
     get "/", PageController, :home
+    get "/next", PageController, :next
+    get "/next/*path", PageController, :next
 
     live_session :require_authenticated_user,
       session: {MarskalWeb.Visibility, :session, []},
@@ -111,18 +113,9 @@ defmodule MarskalWeb.Router do
         {MarskalWeb.Inspector, :default},
         {MarskalWeb.StaticChanged, :default}
       ] do
-      live "/open", OpenTasksLive, :index
       live "/imports", ImportLive, :index
       live "/imports/new", ImportLive, :new
       live "/imports/:id", ImportLive, :show
-      live "/inbox", InboxLive, :index
-      live "/agenda", AgendaLive, :index
-      live "/flagged", OpenTasksLive, :flagged
-      live "/review", ReviewLive, :index
-      live "/projects/:id", ProjectLive, :show
-      live "/folders/:id", FolderLive, :show
-      live "/tags/untagged", UntaggedLive, :index
-      live "/tags/:id", TagLive, :show
       live "/device", DeviceLive, :verify
       live "/device/done", DeviceLive, :done
       live "/oauth/error", DeviceLive, :error
@@ -133,8 +126,8 @@ defmodule MarskalWeb.Router do
     post "/users/update-password", UserSessionController, :update_password
   end
 
-  # The Inertia pages, beside the LiveView ones until each has moved.
-  scope "/next", MarskalWeb do
+  # The pages people work in: Inertia and Svelte (ADR 0043).
+  scope "/", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
 
     get "/projects/:id", ProjectPageController, :show
@@ -147,17 +140,15 @@ defmodule MarskalWeb.Router do
   end
 
   # What the Inertia pages' task lists ask about their rows.
-  scope "/next", MarskalWeb do
+  scope "/", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/tasks/lingering", TaskListController, :lingering
   end
 
-  # The Open, Flagged, Inbox, and Agenda pages, and /next to the home view.
-  scope "/next", MarskalWeb do
+  # The Open, Flagged, Inbox, and Agenda pages.
+  scope "/", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
-
-    get "/", OpenPageController, :home
 
     get "/open", OpenPageController, :open
     post "/open/tasks/:task_id/state", OpenPageController, :task_state, assigns: %{list: :open}
@@ -184,7 +175,7 @@ defmodule MarskalWeb.Router do
 
   # The tag, Untagged, and folder pages. Untagged comes before the tag
   # routes, which would take "untagged" for an id.
-  scope "/next", MarskalWeb do
+  scope "/", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
 
     get "/tags/untagged", UntaggedPageController, :show
@@ -208,7 +199,7 @@ defmodule MarskalWeb.Router do
   # sidebar, the inspector, Go to, and quick capture. One scope each.
 
   # --- Sidebar (MarskalWeb.Shell.NavController) ---
-  scope "/next/shell/nav", MarskalWeb.Shell do
+  scope "/shell/nav", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/move", NavController, :move
@@ -220,7 +211,7 @@ defmodule MarskalWeb.Router do
   # --- end Sidebar ---
 
   # --- Quick capture (MarskalWeb.Shell.QuickCaptureController); Go to's search is MarskalWeb.SearchChannel ---
-  scope "/next/shell", MarskalWeb.Shell do
+  scope "/shell", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/quick-capture", QuickCaptureController, :create
@@ -229,7 +220,7 @@ defmodule MarskalWeb.Router do
   # --- end Quick capture ---
 
   # --- Inspector (MarskalWeb.Shell.InspectorController) ---
-  scope "/next/shell/inspector", MarskalWeb.Shell do
+  scope "/shell/inspector", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/draft", InspectorController, :draft
@@ -253,7 +244,7 @@ defmodule MarskalWeb.Router do
   # --- end Inspector ---
 
   # --- Repeat (MarskalWeb.Shell.RepeatController) ---
-  scope "/next/shell/repeat", MarskalWeb.Shell do
+  scope "/shell/repeat", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/:kind/:id/draft", RepeatController, :draft
@@ -267,7 +258,7 @@ defmodule MarskalWeb.Router do
   # --- end Repeat ---
 
   # --- Review page (MarskalWeb.ReviewPageController) ---
-  scope "/next", MarskalWeb do
+  scope "/", MarskalWeb do
     pipe_through [:browser, :require_authenticated_user, :inertia]
 
     get "/review", ReviewPageController, :index

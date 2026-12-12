@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Review page (ADR 0026), as MarskalWeb.ReviewLive: the projects due
+  // The Review page (ADR 0026): the projects due
   // for review, by next review day, then in sidebar order. Each row says
   // its folder, its deferral, and whether it is stalled. Start review
   // opens the first, and each row opens its own: the project with the
@@ -9,7 +9,7 @@
   // MarskalWeb.ReviewPageController and are live.
   import { CircleAlert, CircleCheckBig, Folder, Hourglass } from "@lucide/svelte"
   import { Link } from "@inertiajs/svelte"
-  import { isMoved, paths } from "../../lib/shell"
+  import { paths } from "../../lib/shell"
   import { nt, t } from "../../lib/text"
 
   type Row = {
@@ -22,7 +22,7 @@
 
   let { rows, inbox_count }: { rows: Row[]; inbox_count: number } = $props()
 
-  // The project, marked as opened from Review (ProjectLive's ?review=1),
+  // The project, marked as opened from Review (`?review=1`),
   // with the inspector on it: its review panel holds Mark reviewed.
   function reviewPath(id: string): string {
     const query = new URLSearchParams({ review: "1", project: id })
@@ -30,25 +30,20 @@
   }
 </script>
 
-{#snippet link(page: string, href: string, className: string | undefined, label: string, id?: string)}
-  {#if isMoved(page)}
-    <Link {href} class={className} {id}>{label}</Link>
-  {:else}
-    <a {href} class={className} {id}>{label}</a>
-  {/if}
+{#snippet link(href: string, className: string | undefined, label: string, id?: string)}
+  <Link {href} class={className} {id}>{label}</Link>
 {/snippet}
 
 <div class="review-head">
   <h1>{t("Review")}</h1>
   {#if rows.length > 0}
-    {@render link("project", reviewPath(rows[0].id), "btn btn-primary", t("Start review"), "review-start")}
+    {@render link(reviewPath(rows[0].id), "btn btn-primary", t("Start review"), "review-start")}
   {/if}
 </div>
 
 {#if inbox_count > 0}
   <p id="review-inbox" class="lede">
     {@render link(
-      "inbox",
       paths.inbox(),
       undefined,
       nt(
@@ -73,7 +68,7 @@
     {#each rows as row (row.id)}
       <li id={`review-${row.id}`} class="row">
         <div class="main">
-          {@render link("project", reviewPath(row.id), "title", row.title)}
+          {@render link(reviewPath(row.id), "title", row.title)}
           <div class="facts">
             {#if row.folder}
               <span class="fact"><Folder class="icon" /> {row.folder}</span>
@@ -86,7 +81,7 @@
             {/if}
           </div>
         </div>
-        {@render link("project", reviewPath(row.id), "btn btn-primary btn-soft", t("Review"), `review-${row.id}-open`)}
+        {@render link(reviewPath(row.id), "btn btn-primary btn-soft", t("Review"), `review-${row.id}-open`)}
       </li>
     {/each}
   </ul>

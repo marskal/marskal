@@ -19,7 +19,7 @@ defmodule MarskalWeb.InboxPageControllerTest do
 
     {:ok, _filed} = Tasks.create_task(user, %{"title" => "Filed", "inbox" => false}, command())
 
-    conn = get(conn, ~p"/next/inbox")
+    conn = get(conn, ~p"/inbox")
 
     assert inertia_component(conn) == "Inbox"
     props = inertia_props(conn)
@@ -35,7 +35,7 @@ defmodule MarskalWeb.InboxPageControllerTest do
     {:ok, _first} = Tasks.create_task(user, %{"title" => "First"}, command())
     id = command()
 
-    conn = post(conn, ~p"/next/inbox/tasks", %{task_id: id, title: "Last", command_id: command()})
+    conn = post(conn, ~p"/inbox/tasks", %{task_id: id, title: "Last", command_id: command()})
 
     assert %{"tasks" => [%{"title" => "First"}, %{"id" => ^id, "inbox" => true}], "nav" => nav} =
              json_response(conn, 200)
@@ -44,7 +44,7 @@ defmodule MarskalWeb.InboxPageControllerTest do
   end
 
   test "a blank title comes back as an error", %{conn: conn} do
-    conn = post(conn, ~p"/next/inbox/tasks", %{title: "", command_id: command()})
+    conn = post(conn, ~p"/inbox/tasks", %{title: "", command_id: command()})
     assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
   end
 
@@ -54,11 +54,11 @@ defmodule MarskalWeb.InboxPageControllerTest do
     plan_id = plan.id
 
     conn =
-      post(conn, ~p"/next/inbox/tasks/#{ship.id}/place", %{parent_id: plan.id, after_id: nil})
+      post(conn, ~p"/inbox/tasks/#{ship.id}/place", %{parent_id: plan.id, after_id: nil})
 
     assert %{"tasks" => [_, %{"parent_id" => ^plan_id}]} = json_response(conn, 200)
 
-    conn = post(recycle(conn), ~p"/next/inbox/tasks/#{plan.id}/state", %{state: "done"})
+    conn = post(recycle(conn), ~p"/inbox/tasks/#{plan.id}/state", %{state: "done"})
     assert %{"tasks" => [], "nav" => %{"inbox_count" => 0}} = json_response(conn, 200)
   end
 
@@ -66,17 +66,17 @@ defmodule MarskalWeb.InboxPageControllerTest do
     other = user_fixture()
     {:ok, theirs} = Tasks.create_task(other, %{"title" => "Theirs"}, command())
 
-    assert inertia_props(get(conn, ~p"/next/inbox")).tasks == []
+    assert inertia_props(get(conn, ~p"/inbox")).tasks == []
 
-    conn = post(conn, ~p"/next/inbox/tasks/#{theirs.id}/state", %{state: "done"})
+    conn = post(conn, ~p"/inbox/tasks/#{theirs.id}/state", %{state: "done"})
     assert %{"errors" => _} = json_response(conn, 422)
 
-    conn = post(recycle(conn), ~p"/next/inbox/tasks/#{theirs.id}/place", %{parent_id: nil})
+    conn = post(recycle(conn), ~p"/inbox/tasks/#{theirs.id}/place", %{parent_id: nil})
     assert %{"errors" => %{"place" => _}} = json_response(conn, 422)
 
     # Nor can a task be added under theirs.
     conn =
-      post(recycle(conn), ~p"/next/inbox/tasks", %{
+      post(recycle(conn), ~p"/inbox/tasks", %{
         task_id: command(),
         title: "Mine",
         parent_id: theirs.id,

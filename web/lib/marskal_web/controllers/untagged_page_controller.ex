@@ -1,9 +1,8 @@
 defmodule MarskalWeb.UntaggedPageController do
   @moduledoc """
-  The Untagged view (`assets/svelte/pages/Tags/Untagged.svelte`), as
-  `MarskalWeb.UntaggedLive` shows it: to-do tasks with no tags of their
-  own or from their project (`Marskal.Tags.untagged_tasks/2`), newest
-  first, inbox tasks marked.
+  The Untagged view (`assets/svelte/pages/Tags/Untagged.svelte`):
+  to-do tasks with no tags of their own or from their project
+  (`Marskal.Tags.untagged_tasks/2`), newest first, inbox tasks marked.
 
   `tasks` is live. A task can be checked off, dropped, reopened, and
   flagged here (`MarskalWeb.TaskWrites`); there is no add field.

@@ -11,7 +11,7 @@
 import { request, write, type WriteResult } from "../../lib/live"
 import { t } from "../../lib/text"
 
-const base = "/next/shell/inspector"
+const base = "/shell/inspector"
 
 /** The form's error line: the latest refused save's message. */
 export const status = $state({ error: "" })

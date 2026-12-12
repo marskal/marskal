@@ -440,8 +440,8 @@ defmodule MarskalWeb.ImportLive do
               </ul>
             </div>
             <p class="actions">
-              <.link navigate={~p"/inbox"} class="btn btn-primary">Inbox</.link>
-              <.link navigate={~p"/open"} class="btn">Open</.link>
+              <.link href={~p"/inbox"} class="btn btn-primary">Inbox</.link>
+              <.link href={~p"/open"} class="btn">Open</.link>
             </p>
           </div>
       <% end %>

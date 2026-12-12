@@ -16,7 +16,7 @@ defmodule MarskalWeb.Endpoint do
     longpoll: [connect_info: [session: @session_options]]
 
   # Live props for the Inertia pages (ADR 0043).
-  socket "/next/socket", MarskalWeb.ChangesSocket,
+  socket "/socket", MarskalWeb.ChangesSocket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: false
 

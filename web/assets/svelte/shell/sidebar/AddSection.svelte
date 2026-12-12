@@ -6,7 +6,7 @@
   import { FolderPlus, Plus } from "@lucide/svelte"
   import { tick } from "svelte"
   import { write } from "../../lib/live"
-  import { isMoved, paths } from "../../lib/shell"
+  import { paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
 
@@ -32,7 +32,7 @@
     event.preventDefault()
     if (saving) return
     saving = true
-    const url = kind === "folder" ? "/next/shell/nav/folders" : "/next/shell/nav/tags"
+    const url = kind === "folder" ? "/shell/nav/folders" : "/shell/nav/tags"
     const result = await write(url, { name }, { reload: true })
     saving = false
     if (!result.ok) {
@@ -44,8 +44,7 @@
     open = false
     name = ""
     const to = kind === "folder" ? paths.folder(created.id) : paths.tag(created.id)
-    if (isMoved(kind)) router.visit(to)
-    else window.location.assign(to)
+    router.visit(to)
   }
 
   function onkeydown(event: KeyboardEvent) {

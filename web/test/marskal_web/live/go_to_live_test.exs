@@ -15,7 +15,7 @@ defmodule MarskalWeb.GoToLiveTest do
   test "opens on the views and narrows as the user types", %{conn: conn, user: user} do
     {:ok, project} = Projects.create_project(user, %{"title" => "Garden shed"}, command())
     {:ok, tag} = Tags.create_tag(user, %{"name" => "Garden"}, command())
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     assert has_element?(view, "header [data-go-to]")
     view |> element("#go-to") |> render_hook("open", %{})
@@ -38,7 +38,7 @@ defmodule MarskalWeb.GoToLiveTest do
   test "a done project says so", %{conn: conn, user: user} do
     {:ok, project} = Projects.create_project(user, %{"title" => "Old launch"}, command())
     {:ok, _} = Projects.update_project(user, project.id, %{"state" => "done"}, command())
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     view |> element("#go-to") |> render_hook("open", %{})
     view |> form("#go-to-form", %{query: "launch"}) |> render_change()

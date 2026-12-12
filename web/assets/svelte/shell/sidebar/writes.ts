@@ -38,14 +38,14 @@ function start(list: string, row: Row) {
 
 export async function move(list: string, row: Row, move: Move) {
   start(list, row)
-  report(await write("/next/shell/nav/move", { move, type: row.type, id: row.id }, { reload: true }))
+  report(await write("/shell/nav/move", { move, type: row.type, id: row.id }, { reload: true }))
 }
 
 export async function place(list: string, row: Row, { parent_id, after }: Place) {
   start(list, row)
   report(
     await write(
-      "/next/shell/nav/place",
+      "/shell/nav/place",
       { type: row.type, id: row.id, parent_id, after_type: after?.type ?? null, after_id: after?.id ?? null },
       { reload: true },
     ),

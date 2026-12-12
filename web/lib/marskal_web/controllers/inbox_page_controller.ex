@@ -1,11 +1,10 @@
 defmodule MarskalWeb.InboxPageController do
   @moduledoc """
-  The Inbox page (`assets/svelte/pages/Inbox.svelte`), as
-  `MarskalWeb.InboxLive` shows it: new captures as an outline (ADR 0010,
-  0017), and the add field below, which puts a task last in the inbox.
+  The Inbox page (`assets/svelte/pages/Inbox.svelte`): new captures as an
+  outline (ADR 0010, 0017), and the add field below, which puts a task last in the inbox.
 
   The `tasks` prop is live on the user's changes channel. Writes are
-  `MarskalWeb.TaskWrites` under `/next/inbox/tasks…`, answered with the
+  `MarskalWeb.TaskWrites` under `/inbox/tasks…`, answered with the
   fresh rows and the sidebar, whose inbox count they change.
   """
 

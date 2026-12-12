@@ -4,7 +4,6 @@ defmodule MarskalWeb.OpenPageControllerTest do
   import Inertia.Testing
   import Marskal.AccountsFixtures
 
-  alias Marskal.Accounts
   alias Marskal.Projects
   alias Marskal.Tasks
 
@@ -22,7 +21,7 @@ defmodule MarskalWeb.OpenPageControllerTest do
 
       {:ok, _captured} = Tasks.create_task(user, %{"title" => "Captured"}, command())
 
-      conn = get(conn, ~p"/next/open")
+      conn = get(conn, ~p"/open")
 
       assert inertia_component(conn) == "Open"
       props = inertia_props(conn)
@@ -35,9 +34,9 @@ defmodule MarskalWeb.OpenPageControllerTest do
       {:ok, task} = Tasks.create_task(user, %{"title" => "Plan", "inbox" => false}, command())
       {:ok, _} = Tasks.complete_task(user, task.id, command())
 
-      assert inertia_props(get(conn, ~p"/next/open")).tasks == []
+      assert inertia_props(get(conn, ~p"/open")).tasks == []
 
-      conn = conn |> put_req_cookie("marskal_visibility", "done") |> get(~p"/next/open")
+      conn = conn |> put_req_cookie("marskal_visibility", "done") |> get(~p"/open")
       assert [%{title: "Plan", state: :done}] = inertia_props(conn).tasks
     end
 
@@ -47,14 +46,14 @@ defmodule MarskalWeb.OpenPageControllerTest do
     } do
       {:ok, task} = Tasks.create_task(user, %{"title" => "Plan", "inbox" => false}, command())
 
-      conn = post(conn, ~p"/next/open/tasks/#{task.id}/state", %{state: "done"})
+      conn = post(conn, ~p"/open/tasks/#{task.id}/state", %{state: "done"})
 
       assert %{"tasks" => [], "nav" => %{"inbox_count" => 0}} = json_response(conn, 200)
       assert Tasks.get_task(user, task.id).state == :done
     end
 
     test "the rows are live on the user's changes channel", %{conn: conn, user: user} do
-      conn = get(conn, ~p"/next/open")
+      conn = get(conn, ~p"/open")
       channel = %{"name" => "changes:#{user.id}", "type" => "public"}
 
       assert %{"tasks" => %{"listeners" => [%{"channel" => ^channel, "events" => events}]}} =
@@ -83,7 +82,7 @@ defmodule MarskalWeb.OpenPageControllerTest do
 
       {:ok, _} = Tasks.create_task(user, %{"title" => "Plain", "inbox" => false}, command())
 
-      conn = get(conn, ~p"/next/flagged")
+      conn = get(conn, ~p"/flagged")
 
       assert inertia_component(conn) == "Open"
       props = inertia_props(conn)
@@ -98,7 +97,7 @@ defmodule MarskalWeb.OpenPageControllerTest do
     test "unflagging a task takes it off the list", %{conn: conn, user: user} do
       {:ok, task} = Tasks.create_task(user, %{"title" => "Plan", "flagged" => true}, command())
 
-      conn = post(conn, ~p"/next/flagged/tasks/#{task.id}/flag", %{flagged: false})
+      conn = post(conn, ~p"/flagged/tasks/#{task.id}/flag", %{flagged: false})
 
       assert %{"tasks" => []} = json_response(conn, 200)
       refute Tasks.get_task(user, task.id).flagged
@@ -116,28 +115,19 @@ defmodule MarskalWeb.OpenPageControllerTest do
           command()
         )
 
-      assert inertia_props(get(conn, ~p"/next/open")).tasks == []
-      assert inertia_props(get(conn, ~p"/next/flagged")).tasks == []
+      assert inertia_props(get(conn, ~p"/open")).tasks == []
+      assert inertia_props(get(conn, ~p"/flagged")).tasks == []
 
-      conn = post(conn, ~p"/next/open/tasks/#{theirs.id}/state", %{state: "done"})
+      conn = post(conn, ~p"/open/tasks/#{theirs.id}/state", %{state: "done"})
 
       assert %{"errors" => %{"message" => "That task is not available."}} =
                json_response(conn, 422)
 
-      conn = post(recycle(conn), ~p"/next/flagged/tasks/#{theirs.id}/flag", %{flagged: false})
+      conn = post(recycle(conn), ~p"/flagged/tasks/#{theirs.id}/flag", %{flagged: false})
       assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
 
       assert Tasks.get_task(other, theirs.id).state == :to_do
       assert Tasks.get_task(other, theirs.id).flagged
-    end
-  end
-
-  describe "home" do
-    test "/next goes to the open tasks, or the home view", %{conn: conn, user: user} do
-      assert redirected_to(get(conn, ~p"/next")) == ~p"/next/open"
-
-      {:ok, _} = Accounts.update_preferences(user, %{home_view: :agenda}, command())
-      assert redirected_to(get(conn, ~p"/next")) == ~p"/next/agenda"
     end
   end
 

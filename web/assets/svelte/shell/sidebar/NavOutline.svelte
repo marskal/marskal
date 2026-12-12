@@ -22,7 +22,7 @@
     Tag,
   } from "@lucide/svelte"
   import type { Attachment } from "svelte/attachments"
-  import { closeInspector, inspect, isMoved, paths } from "../../lib/shell"
+  import { closeInspector, inspect, paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import type { Current, Inspector } from "../../lib/types"
   import { isCollapsed, toggle, visible } from "./collapsed.svelte"
@@ -83,8 +83,7 @@
       return
     }
     const to = narrow.matches ? path(row) : href(row)
-    if (isMoved(row.type)) router.visit(to)
-    else window.location.assign(to)
+    router.visit(to)
   }
 
   // Rows are indented this much per level; the CSS uses the same.

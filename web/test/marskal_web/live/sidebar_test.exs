@@ -14,7 +14,7 @@ defmodule MarskalWeb.SidebarTest do
   end
 
   test "the sidebar ends with the version mix.exs gives", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     version = to_string(Application.spec(:marskal, :vsn))
     assert version == Mix.Project.config()[:version]
@@ -40,7 +40,7 @@ defmodule MarskalWeb.SidebarTest do
     {:ok, garden} =
       Tags.create_tag(user, %{"name" => "Garden", "parent_id" => home.id}, command())
 
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     assert has_element?(
              view,
@@ -58,7 +58,7 @@ defmodule MarskalWeb.SidebarTest do
 
   test "the views and every row are stops for the keys", %{conn: conn, user: user} do
     {:ok, work} = ProjectFolders.create_folder(user, %{"name" => "Work"}, command())
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     assert has_element?(view, "#sidebar .sidebar-links a[data-nav-stop]", "Inbox")
     assert has_element?(view, "#sidebar-projects-folder-#{work.id} a[data-nav-stop]")
@@ -71,7 +71,7 @@ defmodule MarskalWeb.SidebarTest do
     {:ok, home} = Tags.create_tag(user, %{"name" => "Home"}, command())
     {:ok, garden} = Tags.create_tag(user, %{"name" => "Garden"}, command())
 
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     render_hook(view, "nav-indent", %{"type" => "project", "id" => launch.id})
     assert Projects.get_project(user, launch.id).project_folder_id == work.id
@@ -109,7 +109,7 @@ defmodule MarskalWeb.SidebarTest do
     {:ok, launch} = Projects.create_project(user, %{"title" => "Launch"}, command())
     {:ok, report} = Projects.create_project(user, %{"title" => "Report"}, command())
 
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     render_hook(view, "nav-indent", %{"type" => "project", "id" => report.id})
     assert Projects.get_project(user, report.id).project_folder_id == nil

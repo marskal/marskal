@@ -83,7 +83,7 @@ defmodule MarskalWeb.Layouts do
           <Lucideicons.menu class="icon" />
         </button>
         <div class="app-header__brand">
-          <.link navigate={MarskalWeb.UserAuth.signed_in_path(@current_scope)}>
+          <.link href={MarskalWeb.UserAuth.signed_in_path(@current_scope)}>
             <img src={~p"/images/icon.svg"} alt="" class="app-header__logo" />
             <span>Marskal</span>
           </.link>

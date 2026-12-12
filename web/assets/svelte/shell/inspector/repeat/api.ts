@@ -6,7 +6,7 @@ import { request, write } from "../../../lib/live"
 import type { Dialog, History, RepeatKind } from "./types"
 
 export const repeatUrl = (kind: RepeatKind, id: string, action = "") =>
-  `/next/shell/repeat/${kind}/${encodeURIComponent(id)}${action ? `/${action}` : ""}`
+  `/shell/repeat/${kind}/${encodeURIComponent(id)}${action ? `/${action}` : ""}`
 
 export type Answer<T> = { ok: true; value: T } | { ok: false; error: string | null }
 

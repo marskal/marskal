@@ -24,7 +24,7 @@ defmodule MarskalWeb.ReviewPageControllerTest do
     _later = due!(user, "Later", Date.add(today, 2))
     {:ok, _} = Tasks.create_task(user, %{title: "Milk"}, command())
 
-    conn = get(conn, ~p"/next/review")
+    conn = get(conn, ~p"/review")
 
     assert inertia_component(conn) == "Review/Index"
     props = inertia_props(conn)
@@ -44,14 +44,14 @@ defmodule MarskalWeb.ReviewPageControllerTest do
     project = due!(user, "Garden", today)
 
     conn =
-      post(conn, ~p"/next/shell/inspector/project/#{project.id}/review/done", %{})
+      post(conn, ~p"/shell/inspector/project/#{project.id}/review/done", %{})
 
     assert json_response(conn, 200)
-    assert inertia_props(get(recycle(conn), ~p"/next/review")).rows == []
+    assert inertia_props(get(recycle(conn), ~p"/review")).rows == []
   end
 
   test "an empty list when nothing is due", %{conn: conn} do
-    props = conn |> get(~p"/next/review") |> inertia_props()
+    props = conn |> get(~p"/review") |> inertia_props()
     assert props.rows == []
     assert props.inbox_count == 0
   end
@@ -61,7 +61,7 @@ defmodule MarskalWeb.ReviewPageControllerTest do
     _theirs = due!(other, "Theirs", today)
     {:ok, _} = Tasks.create_task(other, %{title: "Their milk"}, command())
 
-    props = conn |> get(~p"/next/review") |> inertia_props()
+    props = conn |> get(~p"/review") |> inertia_props()
     assert props.rows == []
     assert props.inbox_count == 0
   end

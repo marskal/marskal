@@ -8,7 +8,7 @@
   import { ArrowLeft, CalendarDays, Flag, Inbox, List, Menu, User as UserIcon, X } from "@lucide/svelte"
   import type { Snippet } from "svelte"
   import { drafting } from "../lib/draft.svelte"
-  import { closeInspector, inspect, isMoved, paths } from "../lib/shell"
+  import { closeInspector, inspect, isLiveView, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { SharedProps, SelectionType } from "../lib/types"
   import GoTo from "./GoTo.svelte"
@@ -220,7 +220,7 @@
 
   <nav class="tab-bar" aria-label={t("Views")}>
     {#snippet tab(key: string, href: string, here: boolean, label: Snippet)}
-      {#if isMoved(key)}
+      {#if !isLiveView(key)}
         <Link {href} class={here ? "is-current" : undefined} aria-current={here ? "page" : undefined}>{@render label()}</Link>
       {:else}
         <a {href} class={here ? "is-current" : undefined} aria-current={here ? "page" : undefined}>{@render label()}</a>

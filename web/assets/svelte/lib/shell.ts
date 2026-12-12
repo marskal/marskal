@@ -30,33 +30,18 @@ export function closeInspector() {
   router.visit(withSelection(null), { only: ["inspector"], preserveState: true, preserveScroll: true })
 }
 
-/**
- * The pages that have moved to Inertia live under /next until the switch;
- * the rest are LiveView. A link goes to whichever the page is now.
- */
-const moved = new Set<string>([
-  "project",
-  "open",
-  "flagged",
-  "inbox",
-  "agenda",
-  "tag",
-  "untagged",
-  "folder",
-  "review",
-])
-
 export const paths = {
-  inbox: () => (moved.has("inbox") ? "/next/inbox" : "/inbox"),
-  open: () => (moved.has("open") ? "/next/open" : "/open"),
-  agenda: () => (moved.has("agenda") ? "/next/agenda" : "/agenda"),
-  flagged: () => (moved.has("flagged") ? "/next/flagged" : "/flagged"),
-  review: () => (moved.has("review") ? "/next/review" : "/review"),
-  untagged: () => (moved.has("untagged") ? "/next/tags/untagged" : "/tags/untagged"),
-  project: (id: string) => (moved.has("project") ? `/next/projects/${id}` : `/projects/${id}`),
-  folder: (id: string) => (moved.has("folder") ? `/next/folders/${id}` : `/folders/${id}`),
-  tag: (id: string) => (moved.has("tag") ? `/next/tags/${id}` : `/tags/${id}`),
+  inbox: () => "/inbox",
+  open: () => "/open",
+  agenda: () => "/agenda",
+  flagged: () => "/flagged",
+  review: () => "/review",
+  untagged: () => "/tags/untagged",
+  project: (id: string) => `/projects/${id}`,
+  folder: (id: string) => `/folders/${id}`,
+  tag: (id: string) => `/tags/${id}`,
 }
 
-/** Whether a page has moved, so a link to it can be an Inertia visit. */
-export const isMoved = (page: string) => moved.has(page)
+/** Pages that stay LiveView (ADR 0043): a link to one loads the page whole. */
+const liveView = new Set(["import", "settings"])
+export const isLiveView = (page: string) => liveView.has(page)

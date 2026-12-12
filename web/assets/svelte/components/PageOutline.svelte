@@ -1,7 +1,6 @@
 <script lang="ts">
   // An outline of folders and projects, or of tags, on a page: a folder's
-  // contents, or the tags inside a tag (MarskalWeb.NavOutline.scope/1 and
-  // list/1 on FolderLive and TagLive). The rows are the sidebar's
+  // contents, or the tags inside a tag. The rows are the sidebar's
   // (shell/sidebar/NavOutline.svelte), with the folder or tag as the root a
   // drop at the top goes into.
   //

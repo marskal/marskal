@@ -1,10 +1,9 @@
 defmodule MarskalWeb.TagPageController do
   @moduledoc """
-  The tag page (`assets/svelte/pages/Tags/Show.svelte`), as
-  `MarskalWeb.TagLive` shows it: the ancestors, the heading, the state
-  note and actions, the outline of tasks (the tag's own, then one group
-  per child tag, ADR 0005), the add field, and the tags inside with their
-  add field.
+  The tag page (`assets/svelte/pages/Tags/Show.svelte`): the
+  ancestors, the heading, the state note and actions, the outline of
+  tasks (the tag's own, then one group per child tag, ADR 0005), the add
+  field, and the tags inside with their add field.
 
   Props:
 
@@ -129,7 +128,7 @@ defmodule MarskalWeb.TagPageController do
   end
 
   # A page open on the tag sees it go on a live reload: deleted or merged
-  # away elsewhere (MarskalWeb.TagLive says the same).
+  # away elsewhere.
   defp missing_tag(conn) do
     if Shell.reload?(conn),
       do: Shell.leave(conn, :info, gettext("That tag was deleted.")),

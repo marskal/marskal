@@ -1,0 +1,4 @@
+component: Web
+kind: Changed
+body: The new task pages, sidebar, and inspector, which you could try under /next, are now the ones Marskal opens. Links and bookmarks to /next still work and take you to the same page.
+time: 2026-12-12T11:00:00.000000+01:00

@@ -19,7 +19,7 @@ defmodule MarskalWeb.AgendaPageControllerTest do
     {:ok, planned} = task(user, "Planned", planned_at: at(today))
     {:ok, _later} = task(user, "Later", planned_at: at(Date.add(today, 3)))
 
-    conn = get(conn, ~p"/next/agenda")
+    conn = get(conn, ~p"/agenda")
 
     assert inertia_component(conn) == "Agenda"
     props = inertia_props(conn)
@@ -40,7 +40,7 @@ defmodule MarskalWeb.AgendaPageControllerTest do
     {:ok, _overdue} = task(user, "Overdue", due_at: at(Date.add(today, -2)))
     {:ok, later} = task(user, "Later", planned_at: at(day))
 
-    conn = get(conn, ~p"/next/agenda?date=#{Date.to_iso8601(day)}")
+    conn = get(conn, ~p"/agenda?date=#{Date.to_iso8601(day)}")
     props = inertia_props(conn)
 
     assert props.day.offset == 3
@@ -50,7 +50,7 @@ defmodule MarskalWeb.AgendaPageControllerTest do
   end
 
   test "a date that does not read is today", %{conn: conn} do
-    assert inertia_props(get(conn, ~p"/next/agenda?date=nope")).day.offset == 0
+    assert inertia_props(get(conn, ~p"/agenda?date=nope")).day.offset == 0
   end
 
   test "completes a task, answered with that day's rows", %{
@@ -64,7 +64,7 @@ defmodule MarskalWeb.AgendaPageControllerTest do
     b_id = b.id
 
     conn =
-      post(conn, ~p"/next/agenda/#{Date.to_iso8601(day)}/tasks/#{a.id}/state", %{state: "done"})
+      post(conn, ~p"/agenda/#{Date.to_iso8601(day)}/tasks/#{a.id}/state", %{state: "done"})
 
     assert %{"tasks" => [%{"id" => ^b_id, "group" => "planned"}]} = json_response(conn, 200)
     assert Tasks.get_task(user, a.id).state == :done
@@ -77,10 +77,10 @@ defmodule MarskalWeb.AgendaPageControllerTest do
     other = user_fixture()
     {:ok, theirs} = task(other, "Theirs", due_at: at(today))
 
-    assert inertia_props(get(conn, ~p"/next/agenda")).tasks == []
+    assert inertia_props(get(conn, ~p"/agenda")).tasks == []
 
     conn =
-      post(conn, ~p"/next/agenda/#{Date.to_iso8601(today)}/tasks/#{theirs.id}/state", %{
+      post(conn, ~p"/agenda/#{Date.to_iso8601(today)}/tasks/#{theirs.id}/state", %{
         state: "done"
       })
 

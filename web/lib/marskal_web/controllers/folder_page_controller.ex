@@ -1,9 +1,9 @@
 defmodule MarskalWeb.FolderPageController do
   @moduledoc """
-  The folder page (`assets/svelte/pages/Folders/Show.svelte`), as
-  `MarskalWeb.FolderLive` shows it: the folders above, the heading, Drop
-  or Activate, the folder's subfolders and projects as one outline by rank
-  (ADR 0009), and the fields for a new folder and a new project in it.
+  The folder page (`assets/svelte/pages/Folders/Show.svelte`): the
+  folders above, the heading, Drop or Activate, the folder's subfolders
+  and projects as one outline by rank (ADR 0009), and the fields for a new
+  folder and a new project in it.
 
   Props:
 

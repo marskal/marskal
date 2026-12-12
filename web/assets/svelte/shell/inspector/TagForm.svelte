@@ -3,7 +3,7 @@
   // name, the tag it is inside, and Active, On hold, or Dropped (ADR 0005).
   // It cannot go inside itself or a tag inside it.
   import { Link } from "@inertiajs/svelte"
-  import { isMoved, paths } from "../../lib/shell"
+  import { paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import { answered, save } from "./api.svelte"
   import { SavedText } from "./field.svelte"
@@ -87,11 +87,7 @@
   </div>
   <div class="actions">
     <button type="button" id="inspector-tag-delete" class="danger" onclick={remove}>{t("Delete")}</button>
-    {#if isMoved("tag")}
-      <Link href={paths.tag(tag.id)} class="open">{t("Open tag")}</Link>
-    {:else}
-      <a href={paths.tag(tag.id)} class="open">{t("Open tag")}</a>
-    {/if}
+    <Link href={paths.tag(tag.id)} class="open">{t("Open tag")}</Link>
   </div>
 </form>
 <Meta meta={tag.meta} />

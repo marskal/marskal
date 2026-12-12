@@ -1,17 +1,15 @@
 defmodule MarskalWeb.OpenPageController do
   @moduledoc """
-  The Open and Flagged pages (`assets/svelte/pages/Open.svelte`), as
-  `MarskalWeb.OpenTasksLive` shows them: the open stream, with subtasks
+  The Open and Flagged pages (`assets/svelte/pages/Open.svelte`): the open
+  stream, with subtasks
   under their parents (ADR 0009, 0010), and its flagged tasks with the
   inbox's, flat, since a parent task does not flag its subtasks (ADR 0025).
 
   The `tasks` prop is live on the user's changes channel. Writes are
-  `MarskalWeb.TaskWrites` under the page's own path (`/next/open/tasks/…`
-  or `/next/flagged/tasks/…`, the route's `list` assign), answered with
+  `MarskalWeb.TaskWrites` under the page's own path (`/open/tasks/…`
+  or `/flagged/tasks/…`, the route's `list` assign), answered with
   the page's fresh props and the sidebar, whose inbox count a write may
   change.
-
-  `home/2` sends `/next` to the user's home view (ADR 0023).
   """
 
   use MarskalWeb, :controller
@@ -26,19 +24,6 @@ defmodule MarskalWeb.OpenPageController do
 
   @doc "The change events that may change a task page's rows."
   def events, do: @events
-
-  # The home view's page under /next (ADR 0023).
-  def home(conn, _params) do
-    path =
-      case Marskal.Accounts.preferences(conn.assigns.current_scope.user).home_view do
-        :inbox -> ~p"/next/inbox"
-        :agenda -> ~p"/next/agenda"
-        :flagged -> ~p"/next/flagged"
-        _ -> ~p"/next/open"
-      end
-
-    redirect(conn, to: path)
-  end
 
   def open(conn, _params), do: render_list(conn, :open, gettext("Open tasks"))
   def flagged(conn, _params), do: render_list(conn, :flagged, gettext("Flagged"))

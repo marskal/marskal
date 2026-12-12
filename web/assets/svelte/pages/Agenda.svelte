@@ -1,10 +1,10 @@
 <script lang="ts">
-  // The Agenda page (MarskalWeb.AgendaLive): what is due and what is
+  // The Agenda page: what is due and what is
   // planned on a day (ADR 0006), in two columns. Today's Due has what is
   // overdue too, and its Planned earlier plans still to do. A task both due
   // and planned shows once, under Due; a row resolved here stays in the
   // column it was in, and a row once due stays under Due while the day
-  // shows (MarskalWeb.AgendaLive). Another day is a new view, so kept
+  // shows. Another day is a new view, so kept
   // rows go.
   //
   // Props come from MarskalWeb.AgendaPageController and are live; writes go
@@ -33,7 +33,7 @@
 
   let { day, tasks }: Props = $props()
 
-  const writes = $derived(taskWrites(`/next/agenda/${day.date}`))
+  const writes = $derived(taskWrites(`/agenda/${day.date}`))
   // The ids that were due on this day while it showed.
   let wasDue = new Set<string>()
   let wasDueDay = ""
