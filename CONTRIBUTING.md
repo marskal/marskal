@@ -29,11 +29,12 @@ made by a script in the `tools/` devenv:
 ```sh
 cd tools
 devenv shell release-preview   # the next version and its notes
-devenv shell release-pr        # open the release PR
+devenv shell release-pr        # the same, then asks before opening the release PR
 ```
 
 `release-pr` works from `origin/master` in a worktree of its own, so the
-checkout you are in is left alone. It writes into each fragment the pull
+checkout you are in is left alone. It shows the preview first and goes on
+only when you answer yes. It writes into each fragment the pull
 request that added it, so each entry links its PR, runs
 `changie batch auto` and `changie merge`, sets the new version in every component
 (`tools/scripts/set-version`), commits on `release/v<version>`, and opens

@@ -19,7 +19,7 @@
       exec = ''${config.devenv.root}/scripts/release --preview'';
     };
     release-pr = {
-      description = "Open the release PR: changelog, version bumps, and all";
+      description = "Preview the release, then, once you confirm, open its PR";
       exec = ''${config.devenv.root}/scripts/release'';
     };
     update-locks = {
