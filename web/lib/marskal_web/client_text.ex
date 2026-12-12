@@ -96,16 +96,22 @@ defmodule MarskalWeb.ClientText do
     count = Enum.find(199..0//-1, 1, &(Gettext.Plural.plural(plural_state, &1) == index))
 
     MarskalWeb.Gettext
-    |> Gettext.dpngettext("default", nil, msgid, plural, count, placeholders(msgid <> plural))
+    |> Gettext.dpngettext(
+      "default",
+      nil,
+      msgid,
+      plural,
+      count,
+      Map.delete(placeholders(msgid <> plural), :count)
+    )
     |> String.replace(Integer.to_string(count), "%{count}")
   end
 
   # Bindings that fill each %{name} with itself, so it reaches the client
-  # unfilled.
+  # unfilled. A plural form leaves %{count} out, for Gettext to fill.
   defp placeholders(text) do
     ~r/%\{(\w+)\}/
     |> Regex.scan(text, capture: :all_but_first)
     |> Map.new(fn [name] -> {String.to_atom(name), "%{#{name}}"} end)
-    |> Map.delete(:count)
   end
 end
