@@ -22,7 +22,7 @@ defmodule MarskalWeb.InboxPageController do
     show = Shell.visibility(conn)
 
     conn
-    |> assign(:page_title, gettext("Inbox"))
+    |> Shell.page_title(gettext("Inbox"))
     |> assign_prop(:current, %{nav: "inbox"})
     |> assign_prop(
       :tasks,

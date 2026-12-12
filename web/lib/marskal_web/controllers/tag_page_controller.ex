@@ -39,7 +39,7 @@ defmodule MarskalWeb.TagPageController do
       channel = Shell.channel(user)
 
       conn
-      |> assign(:page_title, MarskalWeb.TagComponents.path_text(tag))
+      |> Shell.page_title(MarskalWeb.TagComponents.path_text(tag))
       |> assign_prop(:current, %{nav: "tag", id: tag.id})
       |> assign_prop(
         :tag,
@@ -123,11 +123,17 @@ defmodule MarskalWeb.TagPageController do
         if conn.method != "GET" do
           Shell.refuse(conn, %{message: gettext("That tag is not available.")})
         else
-          conn
-          |> put_flash(:error, gettext("That tag is not available."))
-          |> MarskalWeb.UserAuth.redirect_home()
+          missing_tag(conn)
         end
     end
+  end
+
+  # A page open on the tag sees it go on a live reload: deleted or merged
+  # away elsewhere (MarskalWeb.TagLive says the same).
+  defp missing_tag(conn) do
+    if Shell.reload?(conn),
+      do: Shell.leave(conn, :info, gettext("That tag was deleted.")),
+      else: Shell.leave(conn, :error, gettext("That tag is not available."))
   end
 
   # What a write answers with: the props it may have changed. The sidebar

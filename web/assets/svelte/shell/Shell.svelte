@@ -67,6 +67,13 @@
     if (navOpen) sidebar?.focus({ preventScroll: true })
   })
 
+  // The tab's title follows the page, as LiveView's live_title does; the
+  // root layout sets it only on a full load.
+  $effect(() => {
+    const title = page.props.title
+    document.title = typeof title === "string" && title ? `${title} · Marskal` : "Marskal"
+  })
+
   // A visit closes the drawer.
   $effect(() => {
     void page.url

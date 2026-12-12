@@ -110,6 +110,33 @@ defmodule MarskalWeb.TagPageControllerTest do
       assert redirected_to(conn) =~ "/"
       assert get(recycle(conn), ~p"/next/tags/not-a-uuid") |> redirected_to() =~ "/"
     end
+
+    test "a page open on a tag deleted elsewhere goes to the Inertia home view on its live reload",
+         %{conn: conn, user: user, tag: tag} do
+      {:ok, _} = Tags.delete_tag(user, tag.id, command())
+
+      conn =
+        conn
+        |> put_req_header("x-inertia", "true")
+        |> put_req_header("x-inertia-version", "1")
+        |> put_req_header("x-inertia-partial-component", "Tags/Show")
+        |> put_req_header("x-inertia-partial-data", "tag,tasks")
+        |> get(~p"/next/tags/#{tag.id}")
+
+      assert redirected_to(conn) == "/next/open"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) == "That tag was deleted."
+
+      # A visit to a missing tag stays an error.
+      conn =
+        build_conn()
+        |> log_in_user(user)
+        |> put_req_header("x-inertia", "true")
+        |> put_req_header("x-inertia-version", "1")
+        |> get(~p"/next/tags/#{tag.id}")
+
+      assert redirected_to(conn) == "/next/open"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "That tag is not available."
+    end
   end
 
   describe "task writes" do

@@ -48,7 +48,7 @@ defmodule MarskalWeb.OpenPageController do
     show = Shell.visibility(conn)
 
     conn
-    |> assign(:page_title, title)
+    |> Shell.page_title(title)
     |> assign_prop(:current, %{nav: Atom.to_string(list)})
     |> assign_prop(
       :tasks,

@@ -2099,7 +2099,7 @@ msgstr ""
 msgid "That tag is not available."
 msgstr ""
 
-#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "That tag was deleted."
 msgstr ""

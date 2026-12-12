@@ -53,12 +53,11 @@
   const inspected = $derived(shared.inspector?.type === "tag" && shared.inspector.id === tag?.id)
   const place = $derived({ inbox: false, tag_ids: tag ? [tag.id] : [] })
 
-  // A tag deleted or merged away elsewhere leaves the page for the home
-  // view, and says so (MarskalWeb.TagLive).
+  // A tag deleted or merged away elsewhere: the live reload goes to the home
+  // view, which says so (MarskalWeb.TagPageController). One the tree no
+  // longer shows leaves for it too.
   $effect(() => {
-    if (tag !== null) return
-    toast("info", t("That tag was deleted."))
-    router.visit(paths[shared.user.home](), { replace: true })
+    if (tag === null) router.visit(paths[shared.user.home](), { replace: true })
   })
 
   // --- Kept rows ----------------------------------------------------------

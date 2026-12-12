@@ -29,7 +29,7 @@ defmodule MarskalWeb.AgendaPageController do
     date = parse_date(params["date"], today)
 
     conn
-    |> assign(:page_title, gettext("Agenda"))
+    |> Shell.page_title(gettext("Agenda"))
     |> assign_prop(:current, %{nav: "agenda"})
     |> assign_prop(:day, day_props(date, today))
     |> assign_prop(

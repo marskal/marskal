@@ -24,7 +24,7 @@ defmodule MarskalWeb.ReviewPageController do
     channel = Shell.channel(user)
 
     conn
-    |> assign(:page_title, gettext("Review"))
+    |> Shell.page_title(gettext("Review"))
     |> assign_prop(:current, %{nav: "review"})
     |> assign_prop(
       :rows,
