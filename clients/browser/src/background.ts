@@ -23,6 +23,15 @@ api.runtime.onInstalled.addListener(async () => {
   api.contextMenus.create({ id: ADD_LINK, title: "Add link to Marskal inbox", contexts: ["link"] });
 });
 
+// Firefox selects a link's text when it is right-clicked, so the click has
+// both the selection and the link context and both items would show. Hide
+// the page one there. Chromium has no hook for it, but does not select the
+// link either.
+api.contextMenus.onShown?.addListener(async (info) => {
+  await api.contextMenus.update(ADD_PAGE, { visible: !info.contexts.includes("link") });
+  await api.contextMenus.refresh?.();
+});
+
 api.contextMenus.onClicked.addListener((info, tab) => {
   const fields = menuFields(info, tab);
   if (fields) void add(fields);

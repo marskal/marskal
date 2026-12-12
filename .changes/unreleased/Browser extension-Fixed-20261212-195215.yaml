@@ -1,0 +1,4 @@
+component: Browser extension
+kind: Fixed
+body: In Firefox, right-clicking a link now offers only to add the link, not the page as well.
+time: 2026-12-12T19:52:15.013149+01:00
