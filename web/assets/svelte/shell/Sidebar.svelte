@@ -15,7 +15,7 @@
     Gauge,
     Inbox,
     List,
-    LogOut,
+    LogOut as LogOutIcon,
     Settings,
     Tag,
     User as UserIcon,
@@ -24,6 +24,7 @@
   import { isMoved, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { Current, Inspector, Nav, User } from "../lib/types"
+  import LogOut from "./LogOut.svelte"
   import AddSection from "./sidebar/AddSection.svelte"
   import { isCollapsed, toggle } from "./sidebar/collapsed.svelte"
   import NavOutline from "./sidebar/NavOutline.svelte"
@@ -205,14 +206,14 @@
   </p>
   {#if user.superuser}<a href="/dev/dashboard"><Gauge class="icon" /> {t("Dashboard")}</a>{/if}
   <a href="/users/settings"><Settings class="icon" /> {t("Settings")}</a>
-  <Link href="/users/log-out" method="delete" as="button"><LogOut class="icon" /> {t("Log out")}</Link>
+  <LogOut><LogOutIcon class="icon" /> {t("Log out")}</LogOut>
 </div>
 
 <p class="sidebar-version">{t("Marskal %{version}", { version: nav.version })}</p>
 
 <style>
-  /* Log out is a DELETE, so Inertia renders it as a button; it looks like
-     the account links beside it (app.css styles `.sidebar-account a`). */
+  /* Log out (LogOut.svelte) looks like the account links beside it
+     (app.css styles `.sidebar-account a`). */
   .sidebar-account :global(button) {
     display: flex;
     align-items: center;

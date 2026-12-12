@@ -42,6 +42,8 @@ export type Current = {
 }
 
 export type SharedProps = {
+  /** A digest of the page's assets: a new one means a deploy (shell/Updated.svelte). */
+  assets: string
   user: User
   visibility: Visibility[]
   nav: Nav

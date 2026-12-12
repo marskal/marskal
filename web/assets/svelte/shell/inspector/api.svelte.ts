@@ -8,8 +8,7 @@
 // `ask` is a read the server answers because it holds the rule (tag and
 // location search, what a typed date reads as, the calendar). Only the
 // latest answer on a channel counts: an older one comes back as null.
-import { write, type WriteResult } from "../../lib/live"
-import { socketId } from "../../lib/phoenix_live"
+import { request, write, type WriteResult } from "../../lib/live"
 import { t } from "../../lib/text"
 
 const base = "/next/shell/inspector"
@@ -29,30 +28,15 @@ export async function save(
   return result
 }
 
-const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
 const latest = new Map<string, number>()
 
 export async function ask<T>(path: string, body: Record<string, unknown>, channel = path): Promise<T | null> {
   const seq = (latest.get(channel) ?? 0) + 1
   latest.set(channel, seq)
 
-  try {
-    const response = await fetch(`${base}/${path}`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json",
-        "x-csrf-token": csrfToken(),
-        "x-socket-id": socketId,
-      },
-      body: JSON.stringify(body),
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as T
-    return latest.get(channel) === seq ? data : null
-  } catch {
-    return null
-  }
+  const result = await request(`${base}/${path}`, body)
+  if (!result.ok) return null
+  return latest.get(channel) === seq ? (result.data as T) : null
 }
 
 /**

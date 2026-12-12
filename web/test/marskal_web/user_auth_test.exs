@@ -445,6 +445,32 @@ defmodule MarskalWeb.UserAuthTest do
       refute get_session(halted_conn, :user_return_to)
     end
 
+    test "answers a JSON request with 401, not the login page", %{conn: conn} do
+      conn =
+        conn
+        |> put_private(:phoenix_format, "json")
+        |> fetch_flash()
+        |> UserAuth.require_authenticated_user([])
+
+      assert conn.halted
+
+      assert json_response(conn, 401) == %{
+               "errors" => %{"message" => "You must log in to access this page."}
+             }
+    end
+
+    test "answers an Inertia visit with a full load of the same path", %{conn: conn} do
+      conn =
+        %{conn | path_info: ["next", "open"], request_path: "/next/open", query_string: "task=1"}
+        |> put_req_header("x-inertia", "true")
+        |> fetch_flash()
+        |> UserAuth.require_authenticated_user([])
+
+      assert conn.halted
+      assert conn.status == 409
+      assert get_resp_header(conn, "x-inertia-location") == ["/next/open?task=1"]
+    end
+
     test "does not redirect if user is authenticated", %{conn: conn, user: user} do
       conn =
         conn

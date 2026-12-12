@@ -18,6 +18,7 @@
   import AddForm from "../../components/AddForm.svelte"
   import PageOutline from "../../components/PageOutline.svelte"
   import AddTask from "../../components/tasks/AddTask.svelte"
+  import { belowResolved, lingering, resolvedRow } from "../../components/tasks/kept"
   import { keepResolved, type Row, type RowTag, type State } from "../../components/tasks/rows"
   import TaskList from "../../components/tasks/TaskList.svelte"
   import { taskWrites, type TaskWrites } from "../../components/tasks/writes"
@@ -86,11 +87,29 @@
     for (const row of rows) {
       if (ids.has(row.id) || (row.parent_id && ids.has(row.parent_id))) {
         ids.add(row.id)
-        if (row.id === id) kept.set(id, { ...row, state })
-        else if (!kept.has(row.id)) kept.set(row.id, row)
+        if (row.id === id) kept.set(id, resolvedRow(row, state))
+        else kept.set(row.id, belowResolved(kept.get(row.id) ?? row, state))
       }
     }
   }
+
+  // Kept rows are copies, so each update fetches them afresh, keeping the
+  // groups they show under (TaskList does the same).
+  let refreshes = 0
+  $effect(() => {
+    void tasks
+    const ids = untrack(() => [...kept.keys()])
+    if (ids.length === 0) return
+    const at = view
+    const call = ++refreshes
+    lingering(ids, "outline").then((fresh) => {
+      if (at !== view || call !== refreshes) return
+      for (const row of fresh) {
+        const old = kept.get(row.id)
+        if (old) kept.set(row.id, { ...row, groups: old.groups })
+      }
+    })
+  })
 
   $effect(() => {
     const onState = (event: Event) => {

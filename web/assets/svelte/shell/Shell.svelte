@@ -14,11 +14,13 @@
   import GoTo from "./GoTo.svelte"
   import Inspector from "./Inspector.svelte"
   import KeysHelp from "./KeysHelp.svelte"
+  import LogOut from "./LogOut.svelte"
   import QuickCapture from "./QuickCapture.svelte"
   import Sidebar from "./Sidebar.svelte"
   import SidebarResizer from "./SidebarResizer.svelte"
   import ThemeToggle from "./ThemeToggle.svelte"
   import Toasts from "./Toasts.svelte"
+  import Updated from "./Updated.svelte"
   import VisibilityToggle from "./VisibilityToggle.svelte"
 
   let { children }: { children: Snippet } = $props()
@@ -162,7 +164,7 @@
       </span>
       {#if user.superuser}<a href="/dev/dashboard">{t("Dashboard")}</a>{/if}
       <a href="/users/settings">{t("Settings")}</a>
-      <Link href="/users/log-out" method="delete" as="button">{t("Log out")}</Link>
+      <LogOut>{t("Log out")}</LogOut>
     </div>
   </header>
 
@@ -240,3 +242,4 @@
 </div>
 
 <Toasts />
+<Updated />

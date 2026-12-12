@@ -421,7 +421,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       refute Marskal.Review.due?(user, Projects.get_project(user, project.id))
 
       conn = post(recycle(conn), ~p"/next/projects/#{other.id}/reviewed", %{})
-      assert json_response(conn, 200) == %{"to" => "/review"}
+      assert json_response(conn, 200) == %{"to" => "/next/review"}
       assert get_session(conn, "phoenix_flash") == %{"info" => "Every project due is reviewed."}
     end
   end
