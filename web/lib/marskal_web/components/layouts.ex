@@ -187,7 +187,7 @@ defmodule MarskalWeb.Layouts do
       <.flash
         id="client-error"
         kind={:error}
-        title={gettext("The connection to Marskal was lost.")}
+        title={gettext("The connection to the server was lost.")}
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -195,9 +195,7 @@ defmodule MarskalWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext(
-          "Marskal is trying to reconnect. Until it does, changes you make here can't be saved."
-        )}
+        {gettext("Trying to reconnect. Until then, changes you make here can't be saved.")}
         <Lucideicons.loader_circle class="icon icon-spin" />
       </.flash>
 
