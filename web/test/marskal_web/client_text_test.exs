@@ -1,6 +1,8 @@
 defmodule MarskalWeb.ClientTextTest do
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureLog
+
   alias MarskalWeb.ClientText
 
   test "reads the Svelte pages' t() and nt() calls" do
@@ -20,6 +22,14 @@ defmodule MarskalWeb.ClientTextTest do
     assert Enum.at(catalogue.pluralIndex, 1) == 0
     assert Enum.at(catalogue.pluralIndex, 2) == 1
     assert Enum.count(catalogue.pluralIndex) == 200
+  end
+
+  test "a singular message may name a count, filled by the client too" do
+    {catalogue, log} = with_log(&ClientText.catalogue/0)
+
+    message = "Missed %{count} times, %{first} to %{last}"
+    assert catalogue.messages[message] == message
+    refute log =~ "missing Gettext bindings"
   end
 
   test "extraction puts the pages' messages in default.pot" do
