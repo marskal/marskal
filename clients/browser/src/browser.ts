@@ -30,8 +30,12 @@ export interface Browser {
   };
   contextMenus: {
     create(properties: { id: string; title: string; contexts: string[] }): void;
+    update(id: string, properties: { visible: boolean }): Promise<void>;
     removeAll(): Promise<void>;
     onClicked: { addListener(listener: (info: MenuClick, tab?: Tab) => void): void };
+    /** Firefox only, as is `refresh`. */
+    onShown?: { addListener(listener: (info: { contexts: string[] }) => void): void };
+    refresh?(): Promise<void>;
   };
   notifications: {
     create(options: {
