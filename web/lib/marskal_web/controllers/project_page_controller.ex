@@ -28,7 +28,7 @@ defmodule MarskalWeb.ProjectPageController do
       channel = Shell.channel(user)
 
       conn
-      |> assign(:page_title, project.title)
+      |> Shell.page_title(project.title)
       |> assign_prop(:current, %{nav: "project", id: project.id})
       |> assign_prop(
         :project,
@@ -148,9 +148,7 @@ defmodule MarskalWeb.ProjectPageController do
         if json?(conn) do
           Shell.refuse(conn, %{message: gettext("That project is not available.")})
         else
-          conn
-          |> put_flash(:error, gettext("That project is not available."))
-          |> MarskalWeb.UserAuth.redirect_home()
+          Shell.leave(conn, :error, gettext("That project is not available."))
         end
     end
   end

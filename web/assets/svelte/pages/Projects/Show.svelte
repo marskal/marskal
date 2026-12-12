@@ -187,7 +187,7 @@
   {#if project.notes_html}<Notes html={project.notes_html} class="lede notes" />{/if}
 
   {#key project.id}
-    <TaskList id="project-tasks" {tasks} mode="outline" {writes} {place} pageSize={100} />
+    <TaskList id="project-tasks" {tasks} mode="outline" {writes} {place} />
 
     <!-- Below the list, as a new task goes last in the project. -->
     <AddTask id="new-project-task" label={t("Add a task")} {writes} {place} rowBase={{ project_id: project.id }} />

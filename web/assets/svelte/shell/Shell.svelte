@@ -67,6 +67,13 @@
     if (navOpen) sidebar?.focus({ preventScroll: true })
   })
 
+  // The tab's title follows the page, as LiveView's live_title does; the
+  // root layout sets it only on a full load.
+  $effect(() => {
+    const title = page.props.title
+    document.title = typeof title === "string" && title ? `${title} · Marskal` : "Marskal"
+  })
+
   // A visit closes the drawer.
   $effect(() => {
     void page.url
@@ -144,10 +151,11 @@
       <Menu class="icon" />
     </button>
     <div class="app-header__brand">
-      <a href={paths.open()}>
+      <!-- The user's home view, as / goes to (ADR 0023). -->
+      <Link href={paths[user.home]()}>
         <img src="/images/icon.svg" alt="" class="app-header__logo" />
         <span>Marskal</span>
-      </a>
+      </Link>
     </div>
     <GoTo button />
     <VisibilityToggle visibility={props.visibility} />

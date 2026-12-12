@@ -13,9 +13,9 @@ export type TaskWrites = ReturnType<typeof taskWrites>
 
 const patchRows = (change: (rows: Row[]) => Row[]) => router.replaceProp("tasks", (old: Row[]) => change(old))
 
-function settle(result: WriteResult, fallback: string): WriteResult {
+function settle(result: WriteResult, fallback: string, { own = false } = {}): WriteResult {
   if (!result.ok) {
-    toast("error", Object.values(result.errors)[0] ?? fallback)
+    toast("error", (!own && Object.values(result.errors)[0]) || fallback)
     reloadLive()
   }
   return result
@@ -36,9 +36,10 @@ export function taskWrites(base: string) {
       return settle(await write(`${base}/tasks/${row.id}/flag`, { flagged: own }), t("Could not update task."))
     },
 
-    async place(row: Row, place: Place) {
+    /** A move; `failure` is what a refused one says (a drop's, by default). */
+    async place(row: Row, place: Place, failure = t("Could not move that task there.")) {
       patchRows((rows) => placeRow(rows, row.id, place))
-      return settle(await write(`${base}/tasks/${row.id}/place`, place), t("Could not move that task there."))
+      return settle(await write(`${base}/tasks/${row.id}/place`, place), failure, { own: true })
     },
 
     /**

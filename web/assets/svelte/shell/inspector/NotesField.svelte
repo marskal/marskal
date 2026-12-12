@@ -6,6 +6,7 @@
   // dialog carries the caret across. Preview and Wrap are the viewer's
   // choice, kept in the browser.
   import { Columns2, Maximize2, Minimize2, WrapText } from "@lucide/svelte"
+  import { lightDismiss } from "../../lib/dialog"
   import { t } from "../../lib/text"
   import type { SavedText } from "./field.svelte"
 
@@ -53,18 +54,6 @@
     wide.setSelectionRange(inline.selectionStart, inline.selectionEnd)
   }
 
-  // closedby="any" closes the dialog on a click outside it. Safari lacks
-  // closedby: there the press and the release must both be outside, so a
-  // text selection dragged out of the dialog does not close it.
-  const lightDismiss = !("closedBy" in HTMLDialogElement.prototype)
-  let pressedOutside = false
-
-  function outside(event: PointerEvent): boolean {
-    if (!dialog || event.target !== dialog) return false
-    const box = dialog.getBoundingClientRect()
-    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
-  }
-
   const id = $derived(`inspector-${form}-notes`)
 </script>
 
@@ -105,11 +94,7 @@
   data-wrap={String(wrap)}
   aria-labelledby="{id}-dialog-title"
   {ontoggle}
-  onpointerdown={(event) => (pressedOutside = lightDismiss && outside(event))}
-  onpointerup={(event) => {
-    if (pressedOutside && outside(event)) dialog?.close()
-    pressedOutside = false
-  }}
+  {@attach lightDismiss}
 >
   <header>
     <h2 id="{id}-dialog-title">{t("Notes · %{title}", { title })}</h2>

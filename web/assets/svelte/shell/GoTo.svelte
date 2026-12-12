@@ -2,12 +2,13 @@
   // Go to a view, folder, project, or tag by typing part of its name
   // (ADR 0033). Cmd-K or Ctrl-K, or `/`, opens it from any page, and so
   // does the button in the header (`<GoTo button />`, which asks the
-  // dialog to open). The server matches and ranks each query
-  // (MarskalWeb.Shell.GoToController); a blank query lists the views.
+  // dialog to open). Opening loads the targets on the server, which matches
+  // and ranks each query in memory (MarskalWeb.SearchChannel); a blank
+  // query lists the views.
   //
   // The dialog is a combobox: focus stays in the field, and the arrow keys
   // move the selected option, which Enter follows.
-  import { router } from "@inertiajs/svelte"
+  import { page as inertiaPage, router } from "@inertiajs/svelte"
   import {
     CalendarDays,
     Circle,
@@ -23,9 +24,12 @@
     Settings,
     Tag,
   } from "@lucide/svelte"
+  import { lightDismiss } from "../lib/dialog"
   import { goToKey } from "../lib/keymap"
+  import { search as searchFor } from "../lib/search"
   import { isMoved, paths } from "../lib/shell"
   import { t } from "../lib/text"
+  import type { SharedProps } from "../lib/types"
   import type { Target } from "./goto/types"
 
   let { button = false }: { button?: boolean } = $props()
@@ -42,7 +46,9 @@
   let results: Target[] = $state([])
   let loaded = $state(false)
   let active: string | null = $state(null)
-  let pending: AbortController | null = null
+  // The views, as the last open answered them: a new open shows them at once.
+  let views: Target[] = []
+  const goTo = searchFor<{ results: Target[] }>("go_to")
 
   const optionId = (target: Target) => `go-to-${target.type}-${target.id}`
 
@@ -82,35 +88,34 @@
     return narrow.matches ? path : `${path}?${new URLSearchParams({ [key]: id })}`
   }
 
-  async function search(text: string) {
-    pending?.abort()
-    const controller = new AbortController()
-    pending = controller
-
-    try {
-      const response = await fetch(`/next/shell/go-to?${new URLSearchParams({ query: text })}`, {
-        headers: { accept: "application/json" },
-        signal: controller.signal,
-      })
-      if (!response.ok) return
-      const data: { results: Target[] } = await response.json()
-      if (controller !== pending) return
-      results = data.results
-      loaded = true
-      // New results keep the selected option if it is still there.
-      if (!results.some((target) => optionId(target) === active)) active = results[0] ? optionId(results[0]) : null
-    } catch {
-      // Aborted by a newer query, or offline: the last results stay.
-    }
+  function show(found: Target[]) {
+    results = found
+    loaded = true
+    // New results keep the selected option if it is still there.
+    if (!results.some((target) => optionId(target) === active)) active = results[0] ? optionId(results[0]) : null
   }
 
-  function open() {
+  // Offline, or overtaken by a newer query: the last results stay.
+  async function search(text: string) {
+    const answer = await goTo.query(text)
+    if (answer) show(answer.results)
+  }
+
+  async function open() {
     if (!dialog || !input) return
     query = ""
     active = null
+    results = views
+    loaded = views.length > 0
     dialog.showModal()
     input.focus()
-    search("")
+    const visibility = (inertiaPage.props as unknown as SharedProps).visibility.join(",")
+    const answer = await goTo.open({ visibility })
+    if (!answer) return
+    views = answer.results
+    // Typed before the targets loaded: match it now.
+    if (query.trim() === "") show(answer.results)
+    else search(query)
   }
 
   // Follows a result as a link would: an Inertia visit to a page that has
@@ -213,7 +218,7 @@
   </button>
 {:else}
   <div id="go-to" class="go-to">
-    <dialog bind:this={dialog} id="go-to-dialog" aria-label={t("Go to")} closedby="any">
+    <dialog bind:this={dialog} id="go-to-dialog" aria-label={t("Go to")} closedby="any" {@attach lightDismiss}>
       <form id="go-to-form" onsubmit={(event) => event.preventDefault()}>
         <Search class="icon" />
         <input

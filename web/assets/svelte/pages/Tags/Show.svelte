@@ -11,7 +11,7 @@
   //
   // A task resolved here stays in its groups until the user leaves the
   // page, and so does a group it would empty (MarskalWeb.TaskList).
-  import { Link, page } from "@inertiajs/svelte"
+  import { Link, page, router } from "@inertiajs/svelte"
   import { Info } from "@lucide/svelte"
   import { untrack } from "svelte"
   import { SvelteMap } from "svelte/reactivity"
@@ -53,9 +53,11 @@
   const inspected = $derived(shared.inspector?.type === "tag" && shared.inspector.id === tag?.id)
   const place = $derived({ inbox: false, tag_ids: tag ? [tag.id] : [] })
 
-  // A tag deleted or merged away elsewhere leaves the page.
+  // A tag deleted or merged away elsewhere: the live reload goes to the home
+  // view, which says so (MarskalWeb.TagPageController). One the tree no
+  // longer shows leaves for it too.
   $effect(() => {
-    if (tag === null) window.location.assign(window.location.pathname)
+    if (tag === null) router.visit(paths[shared.user.home](), { replace: true })
   })
 
   // --- Kept rows ----------------------------------------------------------

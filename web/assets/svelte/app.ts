@@ -1,9 +1,8 @@
 // The Inertia app (ADR 0043). Each server-rendered page names a component
 // here, and renders inside the persistent shell.
 import { createInertiaApp } from "@inertiajs/svelte"
-import { Socket } from "phoenix"
-import { watchConnection } from "./lib/connection.svelte"
 import { phoenixLive } from "./lib/phoenix_live"
+import { socket } from "./lib/socket"
 import * as Agenda from "./pages/Agenda.svelte"
 import * as Inbox from "./pages/Inbox.svelte"
 import * as Open from "./pages/Open.svelte"
@@ -30,14 +29,6 @@ const pages = {
 // The page's CSP nonce, from the inline script the layout gives one. The
 // progress bar injects a <style> that needs it.
 const nonce = document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce
-const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
-
-// Live props listen here (MarskalWeb.ChangesSocket). Phoenix hands the
-// socket the session only with the CSRF token.
-const socket = new Socket("/next/socket", { params: { _csrf_token: csrfToken } })
-watchConnection(socket)
-socket.connect()
-
 createInertiaApp({
   resolve: (name) => pages[name as keyof typeof pages],
   // Every page renders in the shell, which stays mounted across visits.

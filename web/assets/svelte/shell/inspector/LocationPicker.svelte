@@ -1,7 +1,8 @@
 <script lang="ts">
   // Where a task lives (ADR 0017), picked as in Go to (ADR 0033): focus
-  // lists every location, typing narrows them by name or folder path (the
-  // server matches), and choosing one moves the task.
+  // lists every location, typing narrows them by name or folder path, and
+  // choosing one moves the task. Opening loads the locations on the server,
+  // which matches each query in memory (MarskalWeb.SearchChannel).
   //
   // A combobox, as Go to is: focus stays in the field, the arrow keys move
   // the selected option, and Enter picks it. Opening empties the field,
@@ -9,8 +10,9 @@
   // field, closes the list and puts it back.
   import { Check, Circle, CircleCheckBig, CircleOff, Inbox, List } from "@lucide/svelte"
   import { tick } from "svelte"
+  import { search as searchFor } from "../../lib/search"
   import { t } from "../../lib/text"
-  import { answered, ask, save } from "./api.svelte"
+  import { answered, save } from "./api.svelte"
   import type { Location, TaskInspector } from "./types"
 
   let { task }: { task: TaskInspector } = $props()
@@ -33,8 +35,13 @@
 
   const optionId = (target: Location) => `${id}-${target.type}-${target.value}`
 
+  const locations = searchFor<{ results: Location[] }>("location")
+
   async function search(query: string) {
-    const answer = await ask<{ results: Location[] }>(`task/${task.id}/locations`, { query }, "locations")
+    show(await locations.query(query))
+  }
+
+  function show(answer: { results: Location[] } | null) {
     if (!answer || !focused) return
     results = answer.results
     // A narrower list keeps the selected option if it is still there;
@@ -44,10 +51,13 @@
     select(kept ?? here ?? results[0] ?? null)
   }
 
-  function open() {
+  async function open() {
     value = ""
     active = null
-    search("")
+    const answer = await locations.open({ task_id: task.id })
+    // Typed before the locations loaded: match it now.
+    if (value === "") show(answer)
+    else search(value)
   }
 
   function close() {

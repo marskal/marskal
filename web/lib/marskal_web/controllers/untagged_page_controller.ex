@@ -22,7 +22,7 @@ defmodule MarskalWeb.UntaggedPageController do
     show = Shell.visibility(conn)
 
     conn
-    |> assign(:page_title, gettext("Untagged"))
+    |> Shell.page_title(gettext("Untagged"))
     |> assign_prop(:current, %{nav: "untagged", id: nil})
     |> assign_prop(
       :tasks,

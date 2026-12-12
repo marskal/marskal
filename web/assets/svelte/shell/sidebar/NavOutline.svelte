@@ -226,6 +226,12 @@
 </ul>
 
 <style>
+  /* A long press on a row drags it; iOS would open the link's preview
+     instead. */
+  .nav-row > a {
+    -webkit-touch-callout: none;
+  }
+
   /* Where a drop lands: a line above or below the row, indented one level
      for a child, or out by --shift levels below the last of a group. */
   .nav-row[data-drop]::after {

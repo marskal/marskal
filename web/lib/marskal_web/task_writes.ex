@@ -101,6 +101,8 @@ defmodule MarskalWeb.TaskWrites do
     end)
     |> case do
       {:ok, _task} -> json(conn, fresh.())
+      # Deleted elsewhere, or never the user's.
+      {:error, :not_found} -> refuse(conn, %{message: gettext("That task is not available.")})
       {:error, _} -> refuse(conn, %{message: failed()})
     end
   end

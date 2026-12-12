@@ -32,7 +32,7 @@ defmodule MarskalWeb.FolderPageController do
       channel = Shell.channel(user)
 
       conn
-      |> assign(:page_title, folder.name)
+      |> Shell.page_title(folder.name)
       |> assign_prop(:current, %{nav: "folder", id: folder.id})
       |> assign_prop(
         :folder,
@@ -112,9 +112,7 @@ defmodule MarskalWeb.FolderPageController do
         if conn.method != "GET" do
           Shell.refuse(conn, %{message: gettext("That folder is not available.")})
         else
-          conn
-          |> put_flash(:error, gettext("That folder is not available."))
-          |> MarskalWeb.UserAuth.redirect_home()
+          Shell.leave(conn, :error, gettext("That folder is not available."))
         end
     end
   end

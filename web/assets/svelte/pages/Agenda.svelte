@@ -3,7 +3,9 @@
   // planned on a day (ADR 0006), in two columns. Today's Due has what is
   // overdue too, and its Planned earlier plans still to do. A task both due
   // and planned shows once, under Due; a row resolved here stays in the
-  // column it was in. Another day is a new view, so kept rows go.
+  // column it was in, and a row once due stays under Due while the day
+  // shows (MarskalWeb.AgendaLive). Another day is a new view, so kept
+  // rows go.
   //
   // Props come from MarskalWeb.AgendaPageController and are live; writes go
   // under the day's path and answer with that day's rows.
@@ -32,8 +34,19 @@
   let { day, tasks }: Props = $props()
 
   const writes = $derived(taskWrites(`/next/agenda/${day.date}`))
-  const due = $derived(tasks.filter((row) => row.group === "due"))
-  const planned = $derived(tasks.filter((row) => row.group === "planned"))
+  // The ids that were due on this day while it showed.
+  let wasDue = new Set<string>()
+  let wasDueDay = ""
+  const isDue = $derived.by(() => {
+    if (day.date !== wasDueDay) {
+      wasDueDay = day.date
+      wasDue = new Set()
+    }
+    for (const row of tasks) if (row.group === "due") wasDue.add(row.id)
+    return new Set(wasDue)
+  })
+  const due = $derived(tasks.filter((row) => isDue.has(row.id)))
+  const planned = $derived(tasks.filter((row) => !isDue.has(row.id)))
   const isToday = $derived(day.offset === 0)
 
   // Rows on screen, kept ones too: the columns stay while a resolved row does.

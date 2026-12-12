@@ -219,22 +219,20 @@ defmodule MarskalWeb.Router do
 
   # --- end Sidebar ---
 
-  # --- Go to, quick capture, keys (MarskalWeb.Shell.GoToController, QuickCaptureController) ---
+  # --- Quick capture (MarskalWeb.Shell.QuickCaptureController); Go to's search is MarskalWeb.SearchChannel ---
   scope "/next/shell", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
-    get "/go-to", GoToController, :index
     post "/quick-capture", QuickCaptureController, :create
   end
 
-  # --- end Go to ---
+  # --- end Quick capture ---
 
   # --- Inspector (MarskalWeb.Shell.InspectorController) ---
   scope "/next/shell/inspector", MarskalWeb.Shell do
     pipe_through [:browser, :require_authenticated_user]
 
     post "/draft", InspectorController, :draft
-    post "/task/:id/locations", InspectorController, :locations
     post "/task/:id/location", InspectorController, :move
     post "/project/:id/review/interval", InspectorController, :review_interval
     post "/project/:id/review/next/preview", InspectorController, :review_next_preview

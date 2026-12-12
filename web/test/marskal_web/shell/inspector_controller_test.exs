@@ -252,26 +252,8 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
   end
 
   describe "location" do
-    test "lists the locations, narrows them, and moves the task", %{
-      conn: conn,
-      user: user,
-      task: task
-    } do
+    test "moves the task", %{conn: conn, user: user, task: task} do
       {:ok, other} = Projects.create_project(user, %{"title" => "Garden"}, command())
-
-      assert %{"results" => [%{"value" => "inbox"}, %{"value" => "none"} | projects]} =
-               conn
-               |> post(base(:task, task.id) <> "/locations", %{query: ""})
-               |> json_response(200)
-
-      assert Enum.count(projects) == 2
-
-      assert %{"results" => [%{"value" => value, "path" => ["Garden"]}]} =
-               conn
-               |> post(base(:task, task.id) <> "/locations", %{query: "gard"})
-               |> json_response(200)
-
-      assert value == other.id
 
       assert %{"inspector" => %{"location" => %{"text" => "Garden"}}} =
                conn
