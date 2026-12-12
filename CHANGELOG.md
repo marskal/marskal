@@ -4,6 +4,14 @@ What changed in each release of Marskal, by component. One version
 covers every component; a component without a section did not change
 (ADR 0038).
 
+## 0.6.1 - 2026-12-12
+
+### Browser extension
+
+#### Fixed
+
+- In Firefox, right-clicking a link now offers only to add the link, not the page as well. ([#267](https://github.com/marskal/marskal/pull/267))
+
 ## 0.6.0 - 2026-12-12
 
 ### Web
