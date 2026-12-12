@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page, router } from "@inertiajs/svelte"
-  import { CircleAlert, Info, X } from "@lucide/svelte"
+  import { CircleAlert, Info, LoaderCircle, X } from "@lucide/svelte"
+  import { connection } from "../lib/connection.svelte"
   import { t } from "../lib/text"
   import { dismiss, toast, toasts } from "../lib/toast.svelte"
 
@@ -31,6 +32,18 @@
 </script>
 
 <div id="flash-group" aria-live="polite">
+  {#if connection.lost}
+    <div class="toast toast--error" role="alert">
+      <CircleAlert class="icon toast__icon" />
+      <div class="toast__body">
+        <p class="toast__title">{t("The connection to Marskal was lost.")}</p>
+        <p>
+          {t("Marskal is trying to reconnect. Until it does, changes you make in other tabs or on other devices won't show up here.")}
+          <LoaderCircle class="icon icon-spin" />
+        </p>
+      </div>
+    </div>
+  {/if}
   {#each toasts as item (item.id)}
     <div
       class={["toast", `toast--${item.kind}`]}

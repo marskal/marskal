@@ -2,7 +2,7 @@
 // through lib/live.ts's `write`, which swaps the inspector prop they answer
 // with and reloads the page's live props. The draft and History are reads.
 import type { Attachment } from "svelte/attachments"
-import { write } from "../../../lib/live"
+import { request, write } from "../../../lib/live"
 import type { Dialog, History, RepeatKind } from "./types"
 
 export const repeatUrl = (kind: RepeatKind, id: string, action = "") =>
@@ -23,15 +23,10 @@ export async function draft(kind: RepeatKind, id: string, body: Record<string, u
 }
 
 export async function history(kind: RepeatKind, id: string): Promise<Answer<History>> {
-  try {
-    const response = await fetch(repeatUrl(kind, id, "history"), { headers: { accept: "application/json" } })
-    const data = await response.json()
-    return response.ok
-      ? { ok: true, value: data.repeat_history as History }
-      : { ok: false, error: errorOf(data.errors ?? {}) }
-  } catch {
-    return { ok: false, error: null }
-  }
+  const result = await request(repeatUrl(kind, id, "history"))
+  return result.ok
+    ? { ok: true, value: result.data.repeat_history as History }
+    : { ok: false, error: errorOf(result.errors) }
 }
 
 /** A write; the inspector it answers with replaces the panel's props. */

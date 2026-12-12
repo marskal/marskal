@@ -39,6 +39,7 @@
   import { toast } from "../../lib/toast.svelte"
   import type { SharedProps } from "../../lib/types"
   import { uuidv7 } from "../../lib/uuidv7"
+  import { belowResolved, lingering, resolvedRow } from "./kept"
   import NewRow from "./NewRow.svelte"
   import {
     draftRow,
@@ -133,30 +134,12 @@
     if (!question) return
     for (const id of question.ids) asked.add(id)
     const at = generation
-    lingering(question.ids).then((back) => {
+    lingering(question.ids, mode).then((back) => {
       if (at !== generation || back.length === 0) return
       for (const row of back) if (!kept.has(row.id)) kept.set(row.id, row)
       restoreFrom = question.shown
     })
   })
-
-  async function lingering(ids: string[]): Promise<Row[]> {
-    try {
-      const response = await fetch("/next/tasks/lingering", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json",
-          "x-csrf-token": document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? "",
-        },
-        body: JSON.stringify({ ids, mode }),
-      })
-      if (!response.ok) return []
-      return ((await response.json()) as { rows: Row[] }).rows
-    } catch {
-      return []
-    }
-  }
 
   // A change of what is shown is a new view: kept rows start over, and so
   // does the window.
@@ -178,10 +161,28 @@
     count = rows.length
   })
 
+  // A resolved row's subtasks are resolved along with it, and stay too.
   function keep(row: Row, state: State) {
-    for (const below of subtree(rows, row.id)) if (below.id !== row.id && !kept.has(below.id)) kept.set(below.id, below)
-    kept.set(row.id, { ...row, state })
+    for (const below of subtree(rows, row.id))
+      if (below.id !== row.id) kept.set(below.id, belowResolved(kept.get(below.id) ?? below, state))
+    kept.set(row.id, resolvedRow(row, state))
   }
+
+  // Kept rows are copies, so each update of the list fetches them afresh:
+  // an edit in the inspector, or marks a resolve takes away, show on them
+  // too (MarskalWeb.TaskList reloads them the same way).
+  let refreshes = 0
+  $effect(() => {
+    void tasks
+    const ids = untrack(() => [...kept.keys()])
+    if (ids.length === 0) return
+    const at = generation
+    const call = ++refreshes
+    lingering(ids, mode).then((fresh) => {
+      if (at !== generation || call !== refreshes) return
+      for (const row of fresh) if (kept.has(row.id)) kept.set(row.id, row)
+    })
+  })
 
   // A task resolved in the inspector stays too.
   $effect(() => {

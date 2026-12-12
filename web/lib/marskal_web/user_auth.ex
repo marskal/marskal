@@ -328,11 +328,32 @@ defmodule MarskalWeb.UserAuth do
     if conn.assigns.current_scope && conn.assigns.current_scope.user do
       conn
     else
-      conn
-      |> put_flash(:error, "You must log in to access this page.")
-      |> maybe_store_return_to()
-      |> redirect(to: ~p"/users/log-in")
-      |> halt()
+      conn |> signed_out() |> halt()
+    end
+  end
+
+  # An Inertia page's JSON request (lib/live.ts) gets a 401, and an Inertia
+  # visit a full load of the same path (the protocol's 409): either way the
+  # page then loads as a plain GET, which comes back here and goes to log in
+  # with the path kept for afterwards. A redirect would hand the login page
+  # to the client as an answer.
+  defp signed_out(conn) do
+    cond do
+      get_req_header(conn, "x-inertia") != [] ->
+        conn
+        |> put_resp_header("x-inertia-location", current_path(conn))
+        |> send_resp(:conflict, "")
+
+      conn.private[:phoenix_format] == "json" ->
+        conn
+        |> put_status(:unauthorized)
+        |> json(%{errors: %{message: "You must log in to access this page."}})
+
+      true ->
+        conn
+        |> put_flash(:error, "You must log in to access this page.")
+        |> maybe_store_return_to()
+        |> redirect(to: ~p"/users/log-in")
     end
   end
 

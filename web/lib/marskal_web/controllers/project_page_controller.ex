@@ -125,12 +125,12 @@ defmodule MarskalWeb.ProjectPageController do
     end)
   end
 
-  # The Review view is a LiveView page: it shows the flash from the
-  # session as it mounts.
+  # The JSON answer carries no flash, so it goes in the session for the
+  # Review page the client visits next.
   defp after_review(conn, nil) do
     conn
     |> put_session("phoenix_flash", %{"info" => gettext("Every project due is reviewed.")})
-    |> json(%{to: ~p"/review"})
+    |> json(%{to: ~p"/next/review"})
   end
 
   defp after_review(conn, next), do: json(conn, %{to: ~p"/next/projects/#{next.id}?review=1"})

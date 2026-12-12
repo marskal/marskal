@@ -75,7 +75,6 @@ config :marskal, Oban,
 # Inertia, for the Svelte pages (ADR 0043).
 config :inertia,
   endpoint: MarskalWeb.Endpoint,
-  static_paths: ["/assets/js/inertia.js"],
   csp_nonce_assign_key: :csp_nonce
 
 # Configure esbuild (the version is required). The Nix build supplies its

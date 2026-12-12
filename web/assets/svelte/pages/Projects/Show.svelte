@@ -69,9 +69,7 @@
       toast("error", result.errors.message ?? t("Could not mark it reviewed."))
       return
     }
-    const to = result.data.to as string
-    if (to.startsWith("/next/")) router.visit(to)
-    else window.location.assign(to)
+    router.visit(result.data.to as string)
   }
 
   // The folder's page with the inspector open on it; where the inspector

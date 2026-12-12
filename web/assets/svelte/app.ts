@@ -2,6 +2,7 @@
 // here, and renders inside the persistent shell.
 import { createInertiaApp } from "@inertiajs/svelte"
 import { Socket } from "phoenix"
+import { watchConnection } from "./lib/connection.svelte"
 import { phoenixLive } from "./lib/phoenix_live"
 import * as Agenda from "./pages/Agenda.svelte"
 import * as Inbox from "./pages/Inbox.svelte"
@@ -34,6 +35,7 @@ const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token
 // Live props listen here (MarskalWeb.ChangesSocket). Phoenix hands the
 // socket the session only with the CSRF token.
 const socket = new Socket("/next/socket", { params: { _csrf_token: csrfToken } })
+watchConnection(socket)
 socket.connect()
 
 createInertiaApp({

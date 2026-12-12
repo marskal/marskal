@@ -5,6 +5,11 @@ defmodule MarskalWeb.InertiaShared do
 
   - `text`: the client catalogue (`MarskalWeb.ClientText`). A once prop,
     keyed by locale, so the client keeps it across visits.
+  - `assets`: a digest of the stylesheets and script the page loaded, on
+    every answer, partial reloads too. A tab left open across a deploy
+    sees it change and offers a reload (`shell/Updated.svelte`), as
+    `MarskalWeb.StaticChanged` does for LiveView. Inertia's own version
+    check is off: it reloads at once, under whatever the user is typing.
 
   Signed in, also:
 
@@ -31,11 +36,25 @@ defmodule MarskalWeb.InertiaShared do
     locale = Gettext.get_locale(MarskalWeb.Gettext)
 
     conn
+    |> assign_shared_prop(:assets, inertia_always(assets()))
     |> assign_shared_prop(
       :text,
       inertia_once(fn -> MarskalWeb.ClientText.catalogue() end, as: "text:#{locale}")
     )
     |> signed_in()
+  end
+
+  @assets [
+    "/assets/css/app.css",
+    "/assets/js/app.css",
+    "/assets/js/inertia.css",
+    "/assets/js/inertia.js"
+  ]
+
+  @doc "A digest of the static paths an Inertia page loads (the root layout's)."
+  def assets do
+    paths = Enum.map_join(@assets, "\n", &MarskalWeb.Endpoint.static_path/1)
+    :crypto.hash(:sha256, paths) |> Base.url_encode64(padding: false) |> binary_part(0, 16)
   end
 
   defp signed_in(%{assigns: %{current_scope: %{user: %User{} = user}}} = conn) do
