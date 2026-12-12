@@ -183,6 +183,10 @@ pub struct Dates {
 pub struct TagPath {
     pub id: Uuid,
     pub path: Vec<String>,
+    /// From the task's project, not on the task itself: untagging the
+    /// task does not take it off.
+    #[uniffi(default = false)]
+    pub inherited: bool,
 }
 
 /// A task as a list shows it: its own fields, and what is derived from the
@@ -1076,6 +1080,7 @@ fn task(view: replica::TaskView) -> TaskItem {
             .map(|tag| TagPath {
                 id: tag.id,
                 path: tag.path,
+                inherited: tag.inherited,
             })
             .collect(),
         deferred: view.deferred,
