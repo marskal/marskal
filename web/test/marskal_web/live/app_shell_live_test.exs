@@ -1,4 +1,5 @@
 defmodule MarskalWeb.AppShellLiveTest do
+  # The slim header around the LiveView pages (MarskalWeb.Layouts.app/1).
   use MarskalWeb.ConnCase, async: true
 
   import Phoenix.LiveViewTest
@@ -18,13 +19,17 @@ defmodule MarskalWeb.AppShellLiveTest do
     assert has_element?(view, ~s(.app-header__brand a[href="/flagged"]))
   end
 
-  test "the sidebar holds the account links for the phone drawer", %{conn: conn} do
-    user = user_fixture()
-    {:ok, view, _html} = live(log_in_user(conn, user), ~p"/users/settings")
+  test "the header holds the account links, and no task shell", %{conn: conn} do
+    {:ok, view, _html} = live(log_in_user(conn, user_fixture()), ~p"/users/settings")
 
-    assert has_element?(view, ".app-header__menu[aria-controls=sidebar]")
-    assert has_element?(view, "#sidebar .sidebar-account", user.email)
-    assert has_element?(view, ~s|#sidebar .sidebar-account a[href="/users/settings"]|)
+    assert has_element?(view, ~s|.app-header__account a[href="/users/settings"]|)
+    assert has_element?(view, ~s|.app-header__account a[href="/users/log-out"]|)
+    assert has_element?(view, "#theme-toggle")
+
+    refute has_element?(view, "#sidebar")
+    refute has_element?(view, ".app-inspector")
+    refute has_element?(view, ".tab-bar")
+    refute has_element?(view, ".app-header__menu")
   end
 
   test "the header marks the user with a badge, not their email", %{conn: conn} do
@@ -47,57 +52,12 @@ defmodule MarskalWeb.AppShellLiveTest do
              ~s|.app-header .user-badge[data-accent="#{accent}"][title="Ada Lovelace (#{user.email})"]|,
              "AL"
            )
-
-    assert has_element?(view, "#sidebar .sidebar-account strong", "Ada Lovelace")
   end
 
-  test "record links say they open the inspector, for the client to skip", %{conn: conn} do
-    user = user_fixture()
-
-    {:ok, _project} =
-      Marskal.Projects.create_project(
-        user,
-        %{"title" => "Launch"},
-        Ecto.UUID.generate(version: 7)
-      )
-
-    {:ok, view, _html} = live(log_in_user(conn, user), ~p"/users/settings")
-
-    assert has_element?(view, "#sidebar a[data-opens-inspector]", "Launch")
-  end
-
-  test "quick capture adds a task to the inbox from another page", %{conn: conn} do
-    user = user_fixture()
-    {:ok, view, _html} = live(log_in_user(conn, user), ~p"/users/settings")
-    refute has_element?(view, "#sidebar-inbox-count")
-
-    view
-    |> form("#quick-capture-form", task: %{title: "Call the plumber"})
-    |> render_submit()
-
-    assert [%{title: "Call the plumber", inbox: true}] = Marskal.Tasks.list_inbox(user)
-    assert render(view) =~ "Added to the inbox."
-    assert has_element?(view, "#flash-info.toast--info[role=status]")
-    assert has_element?(view, "#quick-capture-title[value='']")
-    assert has_element?(view, "#sidebar-inbox-count", "1")
-    assert has_element?(view, "#tab-inbox-count", "1")
-  end
-
-  test "Escape closes a sidebar add field", %{conn: conn} do
-    {:ok, view, _html} = live(log_in_user(conn, user_fixture()), ~p"/users/settings")
-
-    view |> element("button[aria-label='New folder']") |> render_click()
-    assert has_element?(view, "#new-root-folder input[placeholder='New folder']")
-
-    view |> element("#new-root-folder") |> render_keydown(%{"key" => "Escape"})
-    refute has_element?(view, "#new-root-folder")
-    assert has_element?(view, "button[aria-label='New folder'][aria-expanded=false]")
-  end
-
-  test "signed-out pages have no menu or tab bar", %{conn: conn} do
+  test "signed-out pages offer log in and register", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/users/log-in")
 
-    refute has_element?(view, ".app-header__menu")
-    refute has_element?(view, ".tab-bar")
+    assert has_element?(view, ~s|.app-header__account a[href="/users/register"]|)
+    refute has_element?(view, ".user-badge")
   end
 end

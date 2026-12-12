@@ -28,13 +28,7 @@ defmodule MarskalWeb.Shell do
     do: ~w(task project project_folder tag recurrence_series user_preferences import_batch)
 
   @doc "The kinds of resolved or deferred items shown, from the cookie."
-  def visibility(conn) do
-    conn
-    |> fetch_cookies()
-    |> Visibility.session()
-    |> Map.fetch!("visibility")
-    |> Visibility.parse()
-  end
+  def visibility(conn), do: Visibility.from_conn(conn)
 
   @doc "The selection the query names: `%{type: :task, id: id}` or nil."
   def selection(query) when is_map(query) do

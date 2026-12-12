@@ -1,7 +1,6 @@
 defmodule MarskalWeb.Shell.RepeatDraft do
   @moduledoc """
-  The repeat dialog's draft (ADR 0007), as `MarskalWeb.RepeatPanel` keeps
-  it, for the Svelte panel: a kind of repeat, then the rule as a sentence
+  The repeat dialog's draft (ADR 0007), for the Svelte panel: a kind of repeat, then the rule as a sentence
   with a row per day, the next dates, and the end.
 
   The client holds the draft between requests, as JSON (`to_json/1`), and

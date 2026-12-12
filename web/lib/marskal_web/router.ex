@@ -107,10 +107,8 @@ defmodule MarskalWeb.Router do
     get "/next/*path", PageController, :next
 
     live_session :require_authenticated_user,
-      session: {MarskalWeb.Visibility, :session, []},
       on_mount: [
         {MarskalWeb.UserAuth, :require_authenticated},
-        {MarskalWeb.Inspector, :default},
         {MarskalWeb.StaticChanged, :default}
       ] do
       live "/imports", ImportLive, :index
@@ -273,10 +271,8 @@ defmodule MarskalWeb.Router do
     pipe_through [:browser, :require_authenticated_user, :require_sudo_mode]
 
     live_session :require_sudo_mode,
-      session: {MarskalWeb.Visibility, :session, []},
       on_mount: [
         {MarskalWeb.UserAuth, :require_authenticated},
-        {MarskalWeb.Inspector, :default},
         {MarskalWeb.StaticChanged, :default}
       ] do
       live "/users/settings/security", UserLive.Security, :edit

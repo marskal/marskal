@@ -1,10 +1,9 @@
 <script lang="ts">
   // A task's or project's notes: the field in the form, and the same notes
   // again in a dialog with the whole window to write in and the rendered
-  // Markdown beside them (MarskalWeb.InspectorPanel's notes_field and
-  // notes_dialog). Both edit one value, saved as it is typed; opening the
-  // dialog carries the caret across. Preview and Wrap are the viewer's
-  // choice, kept in the browser.
+  // Markdown beside them. Both edit one value, saved as it is typed;
+  // opening the dialog carries the caret across. Preview and Wrap are the
+  // viewer's choice, kept in the browser.
   import { Columns2, Maximize2, Minimize2, WrapText } from "@lucide/svelte"
   import { lightDismiss } from "../../lib/dialog"
   import { t } from "../../lib/text"
@@ -278,7 +277,7 @@
     }
   }
 
-  /* MarskalWeb.FormattedNotes. */
+  /* The rendered Markdown. */
   .notes :global {
     :is(p, ul, ol) {
       margin: 0 0 0.35rem;

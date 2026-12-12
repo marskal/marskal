@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One task row (MarskalWeb.TaskComponents.list/1's <li>): the disclosure
+  // One task row: the disclosure
   // in an outline, the check, the title (the row's focus stop, which the
   // list keys move between), its URL, its marks (flag, repeat, inbox,
   // unavailable, deferred, planned, due), its tags, and its notes.
@@ -509,7 +509,7 @@
     text-decoration: line-through;
   }
 
-  /* MarskalWeb.TagComponents.chips/1. */
+  /* The tags, as chips. */
   .tag-chips {
     display: flex;
     flex-wrap: wrap;

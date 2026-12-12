@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The side panel for the selected task, project, folder, or tag, as
-  // MarskalWeb.InspectorPanel. The selection is in the URL's query; its
-  // props (MarskalWeb.Shell.InspectorProps) are live, so an edit made
-  // elsewhere shows here too, but never under a field the user is in.
+  // The side panel for the selected task, project, folder, or tag. The
+  // selection is in the URL's query; its props
+  // (MarskalWeb.Shell.InspectorProps) are live, so an edit made elsewhere
+  // shows here too, but never under a field the user is in.
   // Writes go to MarskalWeb.Shell.InspectorController (inspector/api.svelte.ts).
   //
   // Each record gets a form of its own: what is typed, searched, or open in
@@ -177,7 +177,7 @@
     font-size: 0.9rem;
   }
 
-  /* What the forms inside share (MarskalWeb.InspectorPanel's @scope). */
+  /* What the forms inside share. */
   .inspector-form :global {
     .form {
       display: flex;

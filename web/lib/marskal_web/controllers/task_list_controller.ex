@@ -5,9 +5,9 @@ defmodule MarskalWeb.TaskListController do
 
   `lingering/2`: rows that left the list in a live update, which of them
   are there because they were resolved (done, dropped, or under a resolved
-  task or project). The list keeps those until the user leaves, as the
-  LiveView lists did (`MarskalWeb.TaskList.lingering/3`); the rest left
-  for another reason, such as a move, and go.
+  task or project). The list keeps those until the user leaves
+  (`MarskalWeb.TaskList.lingering/3`); the rest left for another reason,
+  such as a move, and go.
   """
 
   use MarskalWeb, :controller

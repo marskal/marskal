@@ -1,6 +1,6 @@
 <script lang="ts">
   // A task's or project's URL as a link that opens in a new tab (ADR 0022).
-  // MarskalWeb.UrlLink.link/1; the server says whether the URL is safe.
+  // The server says whether the URL is safe.
   import { ExternalLink } from "@lucide/svelte"
   import { t } from "../../lib/text"
 

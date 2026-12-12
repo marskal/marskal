@@ -9,7 +9,7 @@ defmodule MarskalWeb.TagPageController do
 
   - `tag`: the tag, its ancestors, its state and the state it has from
     above, and the tags inside it as outline rows
-    (`MarskalWeb.Shell.NavProps.rows/1`). Nil once it is gone.
+    (`MarskalWeb.Shell.NavProps.tag_rows/3`). Nil once it is gone.
   - `tasks`: every task the outline shows, once each, in outline order
     (`MarskalWeb.TaskProps`, flat). Each row's `groups` names the tags in
     the outline it shows under, the root's own included; a task shows
@@ -38,7 +38,7 @@ defmodule MarskalWeb.TagPageController do
       channel = Shell.channel(user)
 
       conn
-      |> Shell.page_title(MarskalWeb.TagComponents.path_text(tag))
+      |> Shell.page_title(Enum.join(Tag.path(tag), " › "))
       |> assign_prop(:current, %{nav: "tag", id: tag.id})
       |> assign_prop(
         :tag,
@@ -165,7 +165,7 @@ defmodule MarskalWeb.TagPageController do
           # Its own, or dropped from a tag above (ADR 0005).
           tree_state: Tree.state(tree, tag.id) || tag.state,
           ancestors: for(a <- ancestors(tree, tag), do: %{id: a.id, name: a.name}),
-          children: NavProps.rows(tag_rows(tree, tag, show))
+          children: tag_rows(tree, tag, show)
         }
     end
   end
@@ -178,7 +178,7 @@ defmodule MarskalWeb.TagPageController do
         do: &Tags.shown?(tree, &1.id, show),
         else: fn _tag -> true end
 
-    MarskalWeb.NavOutline.tag_rows(tree, tag.id, include?)
+    NavProps.tag_rows(tree, tag.id, include?)
   end
 
   defp ancestors(tree, tag, above \\ []) do

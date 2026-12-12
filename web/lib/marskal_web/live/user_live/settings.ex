@@ -10,14 +10,7 @@ defmodule MarskalWeb.UserLive.Settings do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      current_scope={@current_scope}
-      inspector={assigns[:inspector]}
-      nav={assigns[:nav]}
-      change_version={assigns[:change_version] || 0}
-      visibility={assigns[:visibility]}
-    >
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <MarskalWeb.SettingsComponents.page current={:preferences}>
         <section id="profile">
           <h2>{gettext("You")}</h2>

@@ -9,7 +9,7 @@ defmodule MarskalWeb.UserLive.Registration do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} inspector={assigns[:inspector]}>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1>{gettext("Register")}</h1>
       <p class="lede">
         {gettext("Already registered?")}

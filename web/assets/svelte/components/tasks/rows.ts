@@ -103,8 +103,7 @@ export function uncollapsed(shown: Shown[], collapsed: Set<string>): Shown[] {
 /**
  * The top `limit` rows, and whether more follow. The cut stops before the
  * next row, unless that row is inside the subtree of the last one shown:
- * an expanded parent keeps the subtasks that follow it (as
- * MarskalWeb.TaskComponents' window).
+ * an expanded parent keeps the subtasks that follow it.
  */
 export function windowed(shown: Shown[], limit: number | null): { rows: Shown[]; more: boolean } {
   if (limit === null || shown.length <= limit) return { rows: shown, more: false }

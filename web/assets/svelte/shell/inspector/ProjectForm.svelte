@@ -1,7 +1,6 @@
 <script lang="ts">
-  // A project in the inspector (MarskalWeb.InspectorPanel's project_form):
-  // its title, URL, notes, folder, tags, state, flag, and dates, then its
-  // repeat, its review, and when it was made.
+  // A project in the inspector: its title, URL, notes, folder, tags, state,
+  // flag, and dates, then its repeat, its review, and when it was made.
   import { Link } from "@inertiajs/svelte"
   import { paths } from "../../lib/shell"
   import { t } from "../../lib/text"

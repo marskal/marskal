@@ -1,7 +1,6 @@
 <script lang="ts">
   // A tag's path as segments with a › between them, never one joined
   // string, so a name holding / or : stays one segment (ADR 0005).
-  // MarskalWeb.TagComponents.path/1.
   let { path }: { path: string[] } = $props()
 </script>
 

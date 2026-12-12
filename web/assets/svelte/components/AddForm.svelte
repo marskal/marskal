@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A one-field add form (the LiveView `add_form` without a draft): a new
-  // folder, project, or tag on a page. Enter adds it and the field takes
+  // A one-field add form: a new folder, project, or tag on a page. Enter adds it and the field takes
   // the next one; a refused add says why and keeps the text.
   import { Plus } from "@lucide/svelte"
   import type { WriteResult } from "../lib/live"
@@ -10,7 +9,7 @@
   type Props = {
     id: string
     label: string
-    /** The field's name, as the LiveView form had it. */
+    /** The field's name. */
     name: string
     /** Said when the server gives no reason. */
     failed: string

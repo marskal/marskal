@@ -12,7 +12,7 @@ defmodule MarskalWeb.UserLive.Confirmation do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} inspector={assigns[:inspector]}>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1>{gettext("Confirm your account")}</h1>
       <p class="lede">
         {gettext("Enter the password you chose for %{email}.", email: @user.email)}

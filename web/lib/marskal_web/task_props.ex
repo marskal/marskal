@@ -1,9 +1,9 @@
 defmodule MarskalWeb.TaskProps do
   @moduledoc """
   The rows of an Inertia task list (`assets/svelte/components/tasks/`), as
-  plain maps: what `MarskalWeb.TaskComponents.list/1` shows beside each
-  title, derived here (ADR 0005, 0006, 0007, 0025), with dates formatted
-  in the user's zone and locale (ADR 0027).
+  plain maps: what a row shows beside its title, derived here (ADR 0005,
+  0006, 0007, 0025), with dates formatted in the user's zone and locale
+  (ADR 0027).
 
   `rows/3` takes the tasks a page lists and an order:
 

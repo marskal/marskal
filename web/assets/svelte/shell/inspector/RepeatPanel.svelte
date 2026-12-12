@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The inspector's repeat line for a task or project, ported from
-  // MarskalWeb.RepeatPanel (ADR 0007). The line says what the rule does and
+  // The inspector's repeat line for a task or project (ADR 0007). The line
+  // says what the rule does and
   // when it comes next. Its menu edits the rule, shows the history and the
   // previous occurrence, pauses or resumes, and stops. Stopping deletes the
   // series; its occurrences stay as they are.

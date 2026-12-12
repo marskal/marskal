@@ -3,8 +3,7 @@ defmodule MarskalWeb.Shell.RepeatProps do
   The repeat panel's props, for a task or project in the inspector
   (`MarskalWeb.Shell.InspectorProps` includes them under `repeat`), and
   the History dialog's (ADR 0007). Rendered by
-  `assets/svelte/shell/inspector/RepeatPanel.svelte`, ported from
-  `MarskalWeb.RepeatPanel`.
+  `assets/svelte/shell/inspector/RepeatPanel.svelte`.
 
   The line says what the rule does and when it comes next: the summary
   and the dates are worked out here, on the user's zone clock, so the

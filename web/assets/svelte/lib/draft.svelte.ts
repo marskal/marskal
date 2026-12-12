@@ -1,7 +1,6 @@
 // A new task being typed (ADR 0031): into a list's add field, or into the
 // row `o` and `O` open in an outline. While it has a title, the inspector
-// shows it in "New task" mode (MarskalWeb.NewTaskDraft, and the outline's
-// new row in MarskalWeb.Outline), and its title there is the same string.
+// shows it in "New task" mode, and its title there is the same string.
 //
 // The list owns the draft and saves it; the inspector only shows it and
 // calls back. The client names the task (ADR 0011), so the inspector's

@@ -1,7 +1,7 @@
 <script lang="ts">
-  // One outline of folders and projects, or of tags (MarskalWeb.NavOutline.list):
-  // flat, with a depth on each row. A folder takes folders and projects, a
-  // tag takes tags, and a project takes nothing. Rows move by drag and drop
+  // One outline of folders and projects, or of tags: flat, with a depth on
+  // each row. A folder takes folders and projects, a tag takes tags, and a
+  // project takes nothing. Rows move by drag and drop
   // here, and by the outline keys in Sidebar.svelte.
   import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine"
   import { draggable, dropTargetForElements, monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"

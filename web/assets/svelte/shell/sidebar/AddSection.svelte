@@ -1,7 +1,6 @@
 <script lang="ts">
   // A sidebar heading, with a button that opens a field for a new folder or
-  // tag (MarskalWeb.NewFolderForm, MarskalWeb.NewTagForm). Saved, the new
-  // record's page opens.
+  // tag. Saved, the new record's page opens.
   import { router } from "@inertiajs/svelte"
   import { FolderPlus, Plus } from "@lucide/svelte"
   import { tick } from "svelte"

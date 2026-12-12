@@ -1,10 +1,9 @@
 <script lang="ts">
-  // The sidebar (MarskalWeb.NavComponents.sidebar): the views, the folders
-  // and projects, the tags, and on a phone the account links. Shell.svelte
-  // wraps it in the <aside>.
+  // The sidebar: the views, the folders and projects, the tags, and on a
+  // phone the account links. Shell.svelte wraps it in the <aside>.
   //
   // The keys move through the view links and both outlines as one list
-  // (ADR 0031), as the LiveView outline hook does; in an outline they also
+  // (ADR 0031); in an outline they also
   // collapse, expand, indent, outdent, and move a row among its siblings.
   import { Link, page } from "@inertiajs/svelte"
   import {

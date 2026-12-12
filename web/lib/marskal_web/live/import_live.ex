@@ -22,8 +22,6 @@ defmodule MarskalWeb.ImportLive do
     {:noreply, socket |> assign(:batch, batch) |> schedule_refresh()}
   end
 
-  def handle_info({:marskal_change, _type, _id}, socket), do: {:noreply, socket}
-
   @impl true
   def render(assigns) do
     ~H"""
@@ -152,15 +150,7 @@ defmodule MarskalWeb.ImportLive do
         clip: rect(0, 0, 0, 0);
       }
     </style>
-    <Layouts.app
-      flash={@flash}
-      current_scope={@current_scope}
-      current_nav={:import}
-      inspector={assigns[:inspector]}
-      nav={assigns[:nav]}
-      change_version={assigns[:change_version] || 0}
-      visibility={assigns[:visibility]}
-    >
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <%= cond do %>
         <% @live_action == :index -> %>
           <h1>Import</h1>

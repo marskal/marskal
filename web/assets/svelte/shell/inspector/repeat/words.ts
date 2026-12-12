@@ -1,5 +1,5 @@
 // The repeat dialog's words, one literal t() call each, so ClientText finds
-// them (ADR 0028). The English is MarskalWeb.RepeatPanel's.
+// them (ADR 0028).
 import { nt, t } from "../../../lib/text"
 import type { Anchor, DayKind, RepeatValue, Unit } from "./types"
 

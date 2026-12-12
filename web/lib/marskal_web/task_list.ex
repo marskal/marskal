@@ -1,8 +1,8 @@
 defmodule MarskalWeb.TaskList do
   @moduledoc """
-  Assigns a task list with what `MarskalWeb.TaskComponents.list/1` shows
-  about its tags: effective tags and unavailable ids (ADR 0005), which
-  tasks are deferred, and the dates each goes by (ADR 0006).
+  What a task list shows about its tasks: effective tags and unavailable
+  ids (ADR 0005), which tasks are deferred, and the dates each goes by
+  (ADR 0006).
 
   A task marked done or dropped while the page is open stays in its row
   until the user leaves the view, so a slip can be undone in place. Its

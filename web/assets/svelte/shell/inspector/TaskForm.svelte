@@ -1,8 +1,7 @@
 <script lang="ts">
-  // A task in the inspector (MarskalWeb.InspectorPanel's task_form): its
-  // title, URL, notes, location, tags, state, flag, and dates, then its
-  // repeat and when it was made. Text saves as it is typed; a select, a
-  // checkbox, or a pick saves at once.
+  // A task in the inspector: its title, URL, notes, location, tags, state,
+  // flag, and dates, then its repeat and when it was made. Text saves as it
+  // is typed; a select, a checkbox, or a pick saves at once.
   import type { Draft } from "../../lib/draft.svelte"
   import { t } from "../../lib/text"
   import { answered, save } from "./api.svelte"

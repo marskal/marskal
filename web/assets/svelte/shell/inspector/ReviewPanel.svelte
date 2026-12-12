@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A project's review (ADR 0026), as MarskalWeb.ReviewPanel: the
-  // interval, the next review day, when it was last reviewed, and Mark
+  // A project's review (ADR 0026): the interval, the next review day, when it was last reviewed, and Mark
   // reviewed.
   //
   // Picking an interval saves it, and the server moves the next review day

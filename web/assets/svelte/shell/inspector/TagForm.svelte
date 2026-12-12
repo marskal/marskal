@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A tag in the inspector (MarskalWeb.InspectorPanel's tag_form): its
-  // name, the tag it is inside, and Active, On hold, or Dropped (ADR 0005).
-  // It cannot go inside itself or a tag inside it.
+  // A tag in the inspector: its name, the tag it is inside, and Active, On
+  // hold, or Dropped (ADR 0005). It cannot go inside itself or a tag inside
+  // it.
   import { Link } from "@inertiajs/svelte"
   import { paths } from "../../lib/shell"
   import { t } from "../../lib/text"

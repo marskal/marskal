@@ -1,6 +1,6 @@
 // Collapsed folders and tags are kept per browser and never reach the
-// server. The saved set holds "folder:<id>" and "tag:<id>", under the same
-// key as the LiveView outlines (MarskalWeb.NavOutline), so both agree.
+// server. The saved set holds "folder:<id>" and "tag:<id>", one set for every
+// outline: the sidebar's and a folder's or tag's page.
 import { SvelteSet } from "svelte/reactivity"
 import type { Row } from "./types"
 

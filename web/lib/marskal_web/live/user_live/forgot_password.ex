@@ -13,7 +13,7 @@ defmodule MarskalWeb.UserLive.ForgotPassword do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} inspector={assigns[:inspector]}>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1>{gettext("Reset your password")}</h1>
       <p class="lede">{gettext("We'll email you a link to choose a new one.")}</p>
 

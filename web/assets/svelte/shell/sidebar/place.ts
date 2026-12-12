@@ -1,6 +1,5 @@
 // Where a drop puts a row in a flat outline (rows in outline order, each
-// with its depth), as the LiveView outline hook worked it out. The server
-// makes the move (MarskalWeb.Shell.NavController.place/2).
+// with its depth). The server makes the move (MarskalWeb.Shell.NavController.place/2).
 import type { Instruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item"
 import type { Place, Row } from "./types"
 
