@@ -309,12 +309,12 @@
   }
 
   // A row moved keeps focus; a moved element may lose it.
-  function move(row: Row, to: Place) {
+  function move(row: Row, to: Place, failure?: string) {
     const { above } = neighbors(row)
     if (to.parent_id === row.parent_id && to.after_id === (above?.row.id ?? null)) return
     if (to.parent_id) collapsed.delete(to.parent_id)
     const focused = document.activeElement?.closest(".task-row") === rowEl(row.id)
-    writes.place(row, to)
+    writes.place(row, to, failure)
     if (focused) keepFocus(row.id)
   }
 
@@ -342,24 +342,25 @@
 
   // The moves of Marskal.Tasks' indent_task, outdent_task, move_task_up,
   // and move_task_down, worked out here to show at once.
+  const keyMoveFailed = () => t("Could not move that task.")
   function indent(row: Row) {
     const { above } = neighbors(row)
-    if (above) move(row, { parent_id: above.row.id, after_id: above.children.at(-1)?.row.id ?? null })
+    if (above) move(row, { parent_id: above.row.id, after_id: above.children.at(-1)?.row.id ?? null }, keyMoveFailed())
   }
 
   function outdent(row: Row) {
     const parent = row.parent_id ? byId.get(row.parent_id) : undefined
-    if (parent) move(row, { parent_id: parent.parent_id, after_id: parent.id })
+    if (parent) move(row, { parent_id: parent.parent_id, after_id: parent.id }, keyMoveFailed())
   }
 
   function moveUp(row: Row) {
     const { group, index } = neighbors(row)
-    if (index > 0) move(row, { parent_id: row.parent_id, after_id: group[index - 2]?.row.id ?? null })
+    if (index > 0) move(row, { parent_id: row.parent_id, after_id: group[index - 2]?.row.id ?? null }, keyMoveFailed())
   }
 
   function moveDown(row: Row) {
     const { below } = neighbors(row)
-    if (below) move(row, { parent_id: row.parent_id, after_id: below.row.id })
+    if (below) move(row, { parent_id: row.parent_id, after_id: below.row.id }, keyMoveFailed())
   }
 
   // --- Keys (ADR 0031) -------------------------------------------------------
@@ -608,6 +609,10 @@
   // --- Drag (ADR 0009) --------------------------------------------------------
 
   let dragging: string | null = $state(null)
+  // The dragged row's subtasks go with it, so they hide while it moves.
+  const carried = $derived(
+    new Set(dragging ? subtree(rows, dragging).flatMap((row) => (row.id === dragging ? [] : [row.id])) : []),
+  )
   let indicator: { id: string; instruction: Instruction } | null = $state(null)
 
   // One level of the outline, as the rows' --depth margin.
@@ -703,7 +708,10 @@
 
   let more: HTMLButtonElement | undefined = $state()
 
+  // Watched afresh after each page, so a button still in view once the
+  // rows are in loads the next one too.
   $effect(() => {
+    void pages
     if (!more) return
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) pages++
@@ -748,6 +756,7 @@
       drop={drop?.type ?? null}
       shift={drop?.type === "reparent" ? drop.currentLevel - drop.desiredLevel : null}
       dragging={dragging === row.id}
+      carried={carried.has(row.id)}
       dnd={outline ? dnd(row, item.depth, item.children) : undefined}
       oncheck={check}
       ontoggle={toggle}

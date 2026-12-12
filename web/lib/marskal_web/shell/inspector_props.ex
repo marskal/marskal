@@ -288,22 +288,28 @@ defmodule MarskalWeb.Shell.InspectorProps do
 
   @doc """
   Where a task can move, for the location field: the inbox, no project,
-  and every open project, with its own even if resolved. A blank query
-  lists them all in sidebar order, hidden ones last; a query matches as
-  Go to does (ADR 0033).
+  and every open project, with its own even if resolved. Loaded once as
+  the field opens (`MarskalWeb.SearchChannel`); `locations/2` matches them.
   """
-  def locations(user, %Task{} = task, query) do
+  def location_targets(user, %Task{} = task) do
     projects =
       user
       |> GoTo.projects()
       |> Enum.filter(&(&1.state == :to_do or &1.id == task.project_id))
 
-    targets = [
+    [
       %GoTo.Target{type: :view, id: :inbox, path: [gettext("Inbox")]},
       %GoTo.Target{type: :view, id: :none, path: [gettext("No project")]}
       | projects
     ]
+  end
 
+  @doc """
+  The locations among `targets` that match `query`. A blank query lists
+  them all in sidebar order, hidden ones last; a query matches as Go to
+  does (ADR 0033).
+  """
+  def locations(targets, query) do
     results =
       if String.trim(query) == "",
         do: Enum.sort_by(targets, & &1.hidden),

@@ -60,9 +60,14 @@ defmodule MarskalWeb.Shell do
       keymap: prefs.keymap,
       week_start: prefs.week_start,
       locale: prefs.locale,
-      timezone: prefs.timezone
+      timezone: prefs.timezone,
+      home: home_view(prefs.home_view)
     }
   end
+
+  # The home view (ADR 0023), keyed as the client's paths are.
+  defp home_view(:open_tasks), do: "open"
+  defp home_view(view), do: Atom.to_string(view)
 
   @doc """
   Runs `fun` with the changes it makes marked as the requesting page's

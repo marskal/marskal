@@ -151,12 +151,6 @@ defmodule MarskalWeb.Shell.InspectorController do
 
   ## Location (ADR 0017)
 
-  def locations(conn, %{"id" => id} = params) do
-    with_record(conn, "task", id, fn user, task ->
-      json(conn, %{results: InspectorProps.locations(user, task, params["query"] || "")})
-    end)
-  end
-
   def move(conn, %{"id" => id, "location" => location}) when is_binary(location) do
     with_record(conn, "task", id, fn user, task ->
       attrs = location |> MarskalWeb.TaskComponents.parse_location() |> Tasks.location_attrs()

@@ -14,6 +14,8 @@ export type User = {
   week_start: number
   locale: string
   timezone: string
+  /** The page the logo and / open (ADR 0023). */
+  home: "inbox" | "open" | "agenda" | "flagged"
 }
 
 export type SelectionType = "task" | "project" | "folder" | "tag"

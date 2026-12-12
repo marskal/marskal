@@ -144,10 +144,11 @@
       <Menu class="icon" />
     </button>
     <div class="app-header__brand">
-      <a href={paths.open()}>
+      <!-- The user's home view, as / goes to (ADR 0023). -->
+      <Link href={paths[user.home]()}>
         <img src="/images/icon.svg" alt="" class="app-header__logo" />
         <span>Marskal</span>
-      </a>
+      </Link>
     </div>
     <GoTo button />
     <VisibilityToggle visibility={props.visibility} />

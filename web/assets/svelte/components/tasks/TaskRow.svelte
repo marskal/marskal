@@ -41,6 +41,8 @@
     /** For a drop out of a group: how many levels out. */
     shift: number | null
     dragging: boolean
+    /** Below the row being dragged: it moves with it, so it hides meanwhile. */
+    carried?: boolean
     dnd?: Attachment<HTMLElement>
     oncheck: (row: Row) => void
     ontoggle: (row: Row) => void
@@ -57,6 +59,7 @@
     drop,
     shift,
     dragging,
+    carried = false,
     dnd,
     oncheck,
     ontoggle,
@@ -114,6 +117,7 @@
     (row.unavailable || row.deferred) && "is-unavailable",
     resolved && "is-resolved",
     dragging && "is-dragging",
+    carried && "is-carried",
   ]}
   style:--depth={depth > 0 ? depth : null}
   data-depth={nested ? depth : undefined}
@@ -454,6 +458,10 @@
   .task-row.is-dragging {
     opacity: 0.4;
     border-style: dashed;
+  }
+
+  .task-row.is-carried {
+    display: none;
   }
 
   /* Where a drop lands: a line above or below the row, one level in for a

@@ -74,7 +74,12 @@
     queue = queue.then(async () => {
       const seen = edits
       const answer = await fetchDraft(kind, id, { draft: $state.snapshot(current.draft), params: params(), ...extra })
-      if (!answer.ok) return
+      // A refused change says so, and the form keeps what the user chose.
+      if (!answer.ok) {
+        error = answer.error ?? t("Could not save.")
+        return
+      }
+      error = null
       current = answer.value
       if (seen === edits) form = structuredClone(answer.value.draft)
     })

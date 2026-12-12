@@ -7,10 +7,22 @@
     <.inertia_title>{assigns[:page_title]} · Marskal</.inertia_title>
     <.inertia_head content={@inertia_head} />
     <link rel="icon" href={~p"/images/icon.svg"} type="image/svg+xml" />
+    <link rel="icon" href={~p"/images/icon.png"} type="image/png" sizes="512x512" />
+    <link rel="apple-touch-icon" href={~p"/images/icon.png"} sizes="512x512" />
+    <%!-- Installing as an app, as root.html.heex: the title bar is the
+         accent's teal, --teal-700 light and --teal-900 dark. --%>
+    <link rel="manifest" href={~p"/manifest.webmanifest"} />
+    <meta name="apple-mobile-web-app-title" content="Marskal" />
+    <meta name="theme-color" content="#125a48" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#062b21" media="(prefers-color-scheme: dark)" />
+    <%!-- Before the stylesheets, so a chosen theme and sidebar width paint
+         without a flash. --%>
     <script nonce={@conn.assigns[:csp_nonce]}>
       try {
         const theme = localStorage.getItem("marskal:theme")
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
+        const width = Number(localStorage.getItem("marskal:sidebar-width"))
+        if (width > 0) document.documentElement.style.setProperty("--sidebar-width", `${width}px`)
       } catch {}
     </script>
     <%!-- The LiveView app's stylesheets, for the tokens and shared classes,

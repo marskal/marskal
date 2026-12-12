@@ -120,7 +120,9 @@ defmodule MarskalWeb.OpenPageControllerTest do
       assert inertia_props(get(conn, ~p"/next/flagged")).tasks == []
 
       conn = post(conn, ~p"/next/open/tasks/#{theirs.id}/state", %{state: "done"})
-      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+
+      assert %{"errors" => %{"message" => "That task is not available."}} =
+               json_response(conn, 422)
 
       conn = post(recycle(conn), ~p"/next/flagged/tasks/#{theirs.id}/flag", %{flagged: false})
       assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
