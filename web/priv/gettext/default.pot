@@ -1114,16 +1114,6 @@ msgstr ""
 msgid "Marskal has been updated. Reload to use the new version."
 msgstr ""
 
-#: lib/marskal_web/components/layouts.ex
-#, elixir-autogen, elixir-format
-msgid "Marskal is trying to reconnect. Until it does, changes you make here can't be saved."
-msgstr ""
-
-#: lib/marskal_web/client_text.ex
-#, elixir-autogen, elixir-format
-msgid "Marskal is trying to reconnect. Until it does, changes you make in other tabs or on other devices won't show up here."
-msgstr ""
-
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "May"
@@ -1951,7 +1941,7 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
-msgid "The connection to Marskal was lost."
+msgid "The connection to the server was lost."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
@@ -2060,6 +2050,16 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Top level"
+msgstr ""
+
+#: lib/marskal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Trying to reconnect. Until then, changes you make here can't be saved."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Trying to reconnect. Until then, changes you make in other tabs or on other devices won't show up here."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex

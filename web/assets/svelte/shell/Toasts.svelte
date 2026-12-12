@@ -36,9 +36,9 @@
     <div class="toast toast--error" role="alert">
       <CircleAlert class="icon toast__icon" />
       <div class="toast__body">
-        <p class="toast__title">{t("The connection to Marskal was lost.")}</p>
+        <p class="toast__title">{t("The connection to the server was lost.")}</p>
         <p>
-          {t("Marskal is trying to reconnect. Until it does, changes you make in other tabs or on other devices won't show up here.")}
+          {t("Trying to reconnect. Until then, changes you make in other tabs or on other devices won't show up here.")}
           <LoaderCircle class="icon icon-spin" />
         </p>
       </div>
