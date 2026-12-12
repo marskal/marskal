@@ -53,6 +53,7 @@ web app lists devices and signs them out too.
 |---------|------|
 | `add <title> [--project P \| --no-project \| --inbox] [--parent T] [--planned D] [--due D] [--defer D \| --defer-indefinitely] [--tag T]… [--note N]` | Capture; the inbox by default |
 | `ls [--inbox \| --project P \| --tag T \| --everything] [--all]` | The open stream by default; `--all` adds deferred and unavailable tasks |
+| `agenda` | Today's agenda, earliest first, plus counts for the agenda, overdue, the inbox, and flagged |
 | `show <task>` | One task |
 | `done`, `drop`, `reopen <task>…` | Change state |
 | `edit <task> [--title] [--note \| --no-note] [--planned \| --no-planned] [--due \| --no-due] [--defer \| --defer-indefinitely \| --no-defer] [--parent T \| --no-parent]` | Change fields |
