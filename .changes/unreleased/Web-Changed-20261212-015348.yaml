@@ -1,0 +1,4 @@
+component: Web
+kind: Changed
+body: When Marskal loses its connection to the server, the notice now says so plainly, instead of saying it can't find the internet, and tells you that changes can't be saved until it reconnects.
+time: 2026-12-12T01:53:48.981979+01:00
