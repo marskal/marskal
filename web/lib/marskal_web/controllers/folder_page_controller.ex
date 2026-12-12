@@ -1,16 +1,17 @@
 defmodule MarskalWeb.FolderPageController do
   @moduledoc """
-  The folder page (`assets/svelte/pages/Folders/Show.svelte`), as
-  `MarskalWeb.FolderLive` shows it: the folders above, the heading, Drop
-  or Activate, the folder's subfolders and projects as one outline by rank
-  (ADR 0009), and the fields for a new folder and a new project in it.
+  The folder page (`assets/svelte/pages/Folders/Show.svelte`): the
+  folders above, the heading, Drop or Activate, the folder's subfolders
+  and projects as one outline by rank (ADR 0009), and the fields for a new
+  folder and a new project in it.
 
   Props:
 
   - `folder`: name, state, and the names of the folders above. Nil once
     it is gone.
-  - `rows`: what it holds, as outline rows (`MarskalWeb.Shell.NavProps.rows/1`),
-    filtered by what is shown as the sidebar is.
+  - `rows`: what it holds, as outline rows
+    (`MarskalWeb.Shell.NavProps.project_rows/2`), filtered by what is
+    shown as the sidebar is.
 
   Both are live. Each write answers with them and the sidebar's `nav`.
   """
@@ -140,7 +141,6 @@ defmodule MarskalWeb.FolderPageController do
   defp row_props(user, folder_id, show) do
     user
     |> ProjectNav.build(show)
-    |> MarskalWeb.NavOutline.project_rows(folder_id)
-    |> NavProps.rows()
+    |> NavProps.project_rows(folder_id)
   end
 end

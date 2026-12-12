@@ -3,7 +3,7 @@
 // `save` is a write: it answers with the fresh `inspector` and `nav`, which
 // `write` swaps in, and the page's live props reload after it, since an edit
 // here may show in the page. A refused save shows its message at the top of
-// the form, as the LiveView inspector did, until a save goes through.
+// the form until a save goes through.
 //
 // `ask` is a read the server answers because it holds the rule (tag and
 // location search, what a typed date reads as, the calendar). Only the
@@ -11,7 +11,7 @@
 import { request, write, type WriteResult } from "../../lib/live"
 import { t } from "../../lib/text"
 
-const base = "/next/shell/inspector"
+const base = "/shell/inspector"
 
 /** The form's error line: the latest refused save's message. */
 export const status = $state({ error: "" })

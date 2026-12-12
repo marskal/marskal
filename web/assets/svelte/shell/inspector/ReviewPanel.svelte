@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A project's review (ADR 0026), as MarskalWeb.ReviewPanel: the
-  // interval, the next review day, when it was last reviewed, and Mark
+  // A project's review (ADR 0026): the interval, the next review day, when it was last reviewed, and Mark
   // reviewed.
   //
   // Picking an interval saves it, and the server moves the next review day
@@ -19,7 +18,7 @@
   let { projectId, review }: { projectId: string; review: Review } = $props()
 
   const id = "inspector-project-review"
-  const base = $derived(`/next/shell/inspector/project/${projectId}/review`)
+  const base = $derived(`/shell/inspector/project/${projectId}/review`)
   const units = ["day", "week", "month", "year"]
 
   // What the picker last sent, and the words of what that saved.

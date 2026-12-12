@@ -1,0 +1,4 @@
+component: Web
+kind: Changed
+body: Settings, Import, and the sign-in and app authorization pages now have a simpler header without the sidebar, since they are forms you visit now and then rather than places you work in. Click the Marskal logo to get back to your tasks.
+time: 2026-12-12T12:00:00.000000+01:00

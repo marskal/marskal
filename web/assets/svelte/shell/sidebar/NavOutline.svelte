@@ -1,7 +1,7 @@
 <script lang="ts">
-  // One outline of folders and projects, or of tags (MarskalWeb.NavOutline.list):
-  // flat, with a depth on each row. A folder takes folders and projects, a
-  // tag takes tags, and a project takes nothing. Rows move by drag and drop
+  // One outline of folders and projects, or of tags: flat, with a depth on
+  // each row. A folder takes folders and projects, a tag takes tags, and a
+  // project takes nothing. Rows move by drag and drop
   // here, and by the outline keys in Sidebar.svelte.
   import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine"
   import { draggable, dropTargetForElements, monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter"
@@ -22,7 +22,7 @@
     Tag,
   } from "@lucide/svelte"
   import type { Attachment } from "svelte/attachments"
-  import { closeInspector, inspect, isMoved, paths } from "../../lib/shell"
+  import { closeInspector, inspect, paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import type { Current, Inspector } from "../../lib/types"
   import { isCollapsed, toggle, visible } from "./collapsed.svelte"
@@ -83,8 +83,7 @@
       return
     }
     const to = narrow.matches ? path(row) : href(row)
-    if (isMoved(row.type)) router.visit(to)
-    else window.location.assign(to)
+    router.visit(to)
   }
 
   // Rows are indented this much per level; the CSS uses the same.

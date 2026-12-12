@@ -23,7 +23,7 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
 
   defp command, do: Ecto.UUID.generate(version: 7)
 
-  defp base(type, id), do: "/next/shell/inspector/#{type}/#{id}"
+  defp base(type, id), do: "/shell/inspector/#{type}/#{id}"
 
   describe "props" do
     test "a task: its fields, location, parent, tags, flag, and dates", %{
@@ -152,7 +152,7 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
       conn =
         conn
         |> put_req_header("accept", "text/html")
-        |> get(~p"/next/projects/#{project.id}?task=#{task.id}")
+        |> get(~p"/projects/#{project.id}?task=#{task.id}")
 
       assert %{inspector: %{type: :task, title: "Plan"}} = inertia_props(conn)
     end
@@ -435,7 +435,7 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
 
       assert %{"draft" => draft} =
                conn
-               |> post("/next/shell/inspector/draft", %{parent_id: task.id, tag_ids: [home.id]})
+               |> post("/shell/inspector/draft", %{parent_id: task.id, tag_ids: [home.id]})
                |> json_response(200)
 
       assert draft["id"] == nil
@@ -453,14 +453,14 @@ defmodule MarskalWeb.Shell.InspectorControllerTest do
 
       assert %{"draft" => draft} =
                conn
-               |> post("/next/shell/inspector/draft", %{inbox: true})
+               |> post("/shell/inspector/draft", %{inbox: true})
                |> json_response(200)
 
       assert draft["location"]["value"] == "inbox"
 
       assert %{"draft" => draft} =
                conn
-               |> post("/next/shell/inspector/draft", %{
+               |> post("/shell/inspector/draft", %{
                  project_id: theirs.id,
                  parent_id: secret.id
                })

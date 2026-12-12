@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The tag page (MarskalWeb.TagLive): the tags above, the heading, the
+  // The tag page: the tags above, the heading, the
   // state note and actions, the tag's own tasks with the add field below
   // them, then one group per child tag, nested the same way (ADR 0005),
   // and the tags inside with their add field.
@@ -49,7 +49,7 @@
   let { current, tag, tasks }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
-  const base = $derived(tag ? `/next/tags/${tag.id}` : "")
+  const base = $derived(tag ? `/tags/${tag.id}` : "")
   const inspected = $derived(shared.inspector?.type === "tag" && shared.inspector.id === tag?.id)
   const place = $derived({ inbox: false, tag_ids: tag ? [tag.id] : [] })
 

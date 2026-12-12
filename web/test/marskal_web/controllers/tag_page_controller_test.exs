@@ -43,7 +43,7 @@ defmodule MarskalWeb.TagPageControllerTest do
       {:ok, _} =
         Tasks.create_task(user, %{"title" => "Paint", "project_id" => project.id}, command())
 
-      conn = get(conn, ~p"/next/tags/#{tag.id}")
+      conn = get(conn, ~p"/tags/#{tag.id}")
 
       assert inertia_component(conn) == "Tags/Show"
       props = inertia_props(conn)
@@ -66,7 +66,7 @@ defmodule MarskalWeb.TagPageControllerTest do
 
       assert {tag_id, garden_id, shed_id, paint_group} == {tag.id, garden.id, shed.id, garden.id}
 
-      conn = get(recycle(conn), ~p"/next/tags/#{shed.id}")
+      conn = get(recycle(conn), ~p"/tags/#{shed.id}")
       props = inertia_props(conn)
       assert [%{name: "Home"}, %{name: "Garden"}] = props.tag.ancestors
       assert [%{title: "Sweep", groups: [^shed_id]}] = props.tasks
@@ -77,12 +77,12 @@ defmodule MarskalWeb.TagPageControllerTest do
       task = tagged_task(user, tag, "Sweep")
       {:ok, _} = Tasks.complete_task(user, task.id, command())
 
-      assert inertia_props(get(conn, ~p"/next/tags/#{tag.id}")).tasks == []
+      assert inertia_props(get(conn, ~p"/tags/#{tag.id}")).tasks == []
 
       conn =
         conn
         |> put_req_cookie("marskal_visibility", "done")
-        |> get(~p"/next/tags/#{tag.id}")
+        |> get(~p"/tags/#{tag.id}")
 
       assert [%{title: "Sweep", state: :done}] = inertia_props(conn).tasks
     end
@@ -92,12 +92,12 @@ defmodule MarskalWeb.TagPageControllerTest do
       old = child_tag(user, tag, "Old")
       {:ok, _} = Tags.set_tag_state(user, old.id, "dropped", command())
 
-      assert inertia_props(get(conn, ~p"/next/tags/#{tag.id}")).tag.children == []
+      assert inertia_props(get(conn, ~p"/tags/#{tag.id}")).tag.children == []
 
       conn =
         conn
         |> put_req_cookie("marskal_visibility", "dropped")
-        |> get(~p"/next/tags/#{tag.id}")
+        |> get(~p"/tags/#{tag.id}")
 
       assert [%{label: "Old", tone: "dropped"}] = inertia_props(conn).tag.children
     end
@@ -106,9 +106,9 @@ defmodule MarskalWeb.TagPageControllerTest do
       other = user_fixture()
       {:ok, theirs} = Tags.create_tag(other, %{"name" => "Theirs"}, command())
 
-      conn = get(conn, ~p"/next/tags/#{theirs.id}")
+      conn = get(conn, ~p"/tags/#{theirs.id}")
       assert redirected_to(conn) =~ "/"
-      assert get(recycle(conn), ~p"/next/tags/not-a-uuid") |> redirected_to() =~ "/"
+      assert get(recycle(conn), ~p"/tags/not-a-uuid") |> redirected_to() =~ "/"
     end
 
     test "a page open on a tag deleted elsewhere goes to the Inertia home view on its live reload",
@@ -121,9 +121,9 @@ defmodule MarskalWeb.TagPageControllerTest do
         |> put_req_header("x-inertia-version", "1")
         |> put_req_header("x-inertia-partial-component", "Tags/Show")
         |> put_req_header("x-inertia-partial-data", "tag,tasks")
-        |> get(~p"/next/tags/#{tag.id}")
+        |> get(~p"/tags/#{tag.id}")
 
-      assert redirected_to(conn) == "/next/open"
+      assert redirected_to(conn) == "/open"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) == "That tag was deleted."
 
       # A visit to a missing tag stays an error.
@@ -132,9 +132,9 @@ defmodule MarskalWeb.TagPageControllerTest do
         |> log_in_user(user)
         |> put_req_header("x-inertia", "true")
         |> put_req_header("x-inertia-version", "1")
-        |> get(~p"/next/tags/#{tag.id}")
+        |> get(~p"/tags/#{tag.id}")
 
-      assert redirected_to(conn) == "/next/open"
+      assert redirected_to(conn) == "/open"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) == "That tag is not available."
     end
   end
@@ -146,7 +146,7 @@ defmodule MarskalWeb.TagPageControllerTest do
       tag_id = tag.id
 
       conn =
-        post(conn, ~p"/next/tags/#{tag.id}/tasks", %{
+        post(conn, ~p"/tags/#{tag.id}/tasks", %{
           task_id: id,
           title: "Sweep",
           command_id: command()
@@ -158,17 +158,17 @@ defmodule MarskalWeb.TagPageControllerTest do
       task = Tasks.get_task(user, id)
       assert task.inbox == false and task.project_id == nil
 
-      conn = post(recycle(conn), ~p"/next/tags/#{tag.id}/tasks/#{id}/state", %{state: "done"})
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{id}/state", %{state: "done"})
       assert %{"tasks" => []} = json_response(conn, 200)
       assert Tasks.get_task(user, id).state == :done
 
-      conn = post(recycle(conn), ~p"/next/tags/#{tag.id}/tasks/#{id}/flag", %{flagged: true})
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{id}/flag", %{flagged: true})
       assert json_response(conn, 200)
       assert Tasks.get_task(user, id).flagged
     end
 
     test "a blank title comes back as an error", %{conn: conn, tag: tag} do
-      conn = post(conn, ~p"/next/tags/#{tag.id}/tasks", %{title: "", command_id: command()})
+      conn = post(conn, ~p"/tags/#{tag.id}/tasks", %{title: "", command_id: command()})
       assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
     end
 
@@ -177,19 +177,19 @@ defmodule MarskalWeb.TagPageControllerTest do
       {:ok, theirs} = Tags.create_tag(other, %{"name" => "Theirs"}, command())
       {:ok, secret} = Tasks.create_task(other, %{"title" => "Secret"}, command())
 
-      conn = post(conn, ~p"/next/tags/#{theirs.id}/tasks", %{title: "Sneak"})
+      conn = post(conn, ~p"/tags/#{theirs.id}/tasks", %{title: "Sneak"})
       assert %{"errors" => _} = json_response(conn, 422)
       assert Tasks.list_open(user) == []
 
-      conn = post(recycle(conn), ~p"/next/tags/#{theirs.id}/state", %{state: "on_hold"})
+      conn = post(recycle(conn), ~p"/tags/#{theirs.id}/state", %{state: "on_hold"})
       assert %{"errors" => _} = json_response(conn, 422)
       assert Tags.get_tag(other, theirs.id).state == :active
 
-      conn = post(recycle(conn), ~p"/next/tags/#{theirs.id}/tags", %{name: "Inside"})
+      conn = post(recycle(conn), ~p"/tags/#{theirs.id}/tags", %{name: "Inside"})
       assert %{"errors" => _} = json_response(conn, 422)
 
       conn =
-        post(recycle(conn), ~p"/next/tags/#{tag.id}/tasks/#{secret.id}/state", %{state: "done"})
+        post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{secret.id}/state", %{state: "done"})
 
       assert %{"errors" => _} = json_response(conn, 422)
       assert Tasks.get_task(other, secret.id).state == :to_do
@@ -200,23 +200,23 @@ defmodule MarskalWeb.TagPageControllerTest do
     test "on hold, dropped, active, each answering with the tag and the sidebar",
          %{conn: conn, user: user, tag: tag} do
       for state <- ~w(on_hold dropped active) do
-        conn = post(conn, ~p"/next/tags/#{tag.id}/state", %{state: state})
+        conn = post(conn, ~p"/tags/#{tag.id}/state", %{state: state})
         assert %{"tag" => %{"state" => ^state}, "nav" => _} = json_response(conn, 200)
         assert to_string(Tags.get_tag(user, tag.id).state) == state
       end
 
-      conn = post(conn, ~p"/next/tags/#{tag.id}/state", %{state: "bogus"})
+      conn = post(conn, ~p"/tags/#{tag.id}/state", %{state: "bogus"})
       assert %{"errors" => _} = json_response(conn, 422)
     end
 
     test "a new tag inside; a name already there is refused",
          %{conn: conn, tag: tag} do
-      conn = post(conn, ~p"/next/tags/#{tag.id}/tags", %{name: "Garden"})
+      conn = post(conn, ~p"/tags/#{tag.id}/tags", %{name: "Garden"})
 
       assert %{"tag" => %{"children" => [%{"label" => "Garden"}]}, "nav" => _} =
                json_response(conn, 200)
 
-      conn = post(recycle(conn), ~p"/next/tags/#{tag.id}/tags", %{name: "garden"})
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/tags", %{name: "garden"})
 
       assert %{"errors" => %{"name" => "A tag with that name is already here."}} =
                json_response(conn, 422)

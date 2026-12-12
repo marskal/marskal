@@ -1,7 +1,6 @@
 <script lang="ts">
-  // A project folder in the inspector (MarskalWeb.InspectorPanel's
-  // folder_form): its name, the folder it is in, and Active or Dropped
-  // (ADR 0009). It cannot go inside itself or a folder inside it.
+  // A project folder in the inspector: its name, the folder it is in, and
+  // Active or Dropped (ADR 0009). It cannot go inside itself or a folder inside it.
   import { t } from "../../lib/text"
   import { answered, save } from "./api.svelte"
   import { SavedText } from "./field.svelte"

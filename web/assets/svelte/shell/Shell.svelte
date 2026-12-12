@@ -2,13 +2,14 @@
   // The persistent layout every Inertia page renders in (ADR 0043): the
   // header, the sidebar, the page, the inspector, the tab bar, and the
   // dialogs. It stays mounted across visits, so the sidebar keeps its
-  // scroll and state. The markup and classes are the LiveView shell's
-  // (MarskalWeb.Layouts.app), styled by app.css.
+  // scroll and state. Its layout classes (app-header, sidebar,
+  // app-inspector, tab-bar) are styled by app.css, which the LiveView
+  // pages' header shares.
   import { Link, page } from "@inertiajs/svelte"
   import { ArrowLeft, CalendarDays, Flag, Inbox, List, Menu, User as UserIcon, X } from "@lucide/svelte"
   import type { Snippet } from "svelte"
   import { drafting } from "../lib/draft.svelte"
-  import { closeInspector, inspect, isMoved, paths } from "../lib/shell"
+  import { closeInspector, inspect, isLiveView, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { SharedProps, SelectionType } from "../lib/types"
   import GoTo from "./GoTo.svelte"
@@ -220,7 +221,7 @@
 
   <nav class="tab-bar" aria-label={t("Views")}>
     {#snippet tab(key: string, href: string, here: boolean, label: Snippet)}
-      {#if isMoved(key)}
+      {#if !isLiveView(key)}
         <Link {href} class={here ? "is-current" : undefined} aria-current={here ? "page" : undefined}>{@render label()}</Link>
       {:else}
         <a {href} class={here ? "is-current" : undefined} aria-current={here ? "page" : undefined}>{@render label()}</a>

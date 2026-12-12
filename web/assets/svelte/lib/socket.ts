@@ -6,6 +6,6 @@ import { watchConnection } from "./connection.svelte"
 
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ""
 
-export const socket = new Socket("/next/socket", { params: { _csrf_token: csrfToken } })
+export const socket = new Socket("/socket", { params: { _csrf_token: csrfToken } })
 watchConnection(socket)
 socket.connect()

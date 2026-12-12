@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A series' history (ADR 0007, Showing it), from MarskalWeb.RepeatPanel:
-  // the numbers that encourage a habit, then the occurrences newest first,
+  // A series' history (ADR 0007, Showing it): the numbers that encourage a habit, then the occurrences newest first,
   // with the slots missed and paused between them. An occurrence opens in
   // the inspector. Esc and Close both close it.
   import { CircleAlert, CircleCheckBig, Circle, History, Minus, Pause } from "@lucide/svelte"

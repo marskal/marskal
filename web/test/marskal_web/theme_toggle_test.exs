@@ -9,7 +9,7 @@ defmodule MarskalWeb.ThemeToggleTest do
   end
 
   test "the header offers light, dark, and automatic", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/open")
+    {:ok, view, _html} = live(conn, ~p"/users/settings")
 
     for theme <- ~w(light dark auto) do
       assert has_element?(view, "#theme-toggle button[data-theme-choice='#{theme}']")
@@ -17,7 +17,7 @@ defmodule MarskalWeb.ThemeToggleTest do
   end
 
   test "the script that applies a saved theme before paint carries the CSP nonce", %{conn: conn} do
-    conn = get(conn, ~p"/open")
+    conn = get(conn, ~p"/users/settings")
     [policy] = get_resp_header(conn, "content-security-policy")
     [_, nonce] = Regex.run(~r/'nonce-([^']+)'/, policy)
 

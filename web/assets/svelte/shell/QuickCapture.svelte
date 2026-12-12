@@ -42,7 +42,7 @@
     event.preventDefault()
     if (busy) return
     busy = true
-    const result = await write("/next/shell/quick-capture", { title, command_id: commandId }, { reload: true })
+    const result = await write("/shell/quick-capture", { title, command_id: commandId }, { reload: true })
     busy = false
 
     if (result.ok) {

@@ -4,7 +4,7 @@ defmodule Marskal.Changes do
 
   `apply/4` runs a write once per command id and appends its patch to the
   feed. A write that changes nothing appends nothing. Each accepted change is
-  broadcast to the owner's LiveViews after the transaction commits. Inside a
+  broadcast to the owner's subscribers after the transaction commits. Inside a
   caller's transaction nothing is broadcast, since the caller may still roll
   back; that caller broadcasts once with `broadcast/3` after its commit.
   """

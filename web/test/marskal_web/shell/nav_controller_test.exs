@@ -35,7 +35,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
 
       {:ok, _task} = Tasks.create_task(user, %{"title" => "Call", "inbox" => true}, command())
 
-      conn = conn |> put_req_header("accept", "text/html") |> get(~p"/next/projects/#{launch.id}")
+      conn = conn |> put_req_header("accept", "text/html") |> get(~p"/projects/#{launch.id}")
       nav = inertia_props(conn).nav
 
       assert nav.inbox_count == 1
@@ -75,7 +75,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       {:ok, launch} = Projects.create_project(user, %{"title" => "Launch"}, command())
 
       conn =
-        post(conn, ~p"/next/shell/nav/move", %{move: "indent", type: "project", id: launch.id})
+        post(conn, ~p"/shell/nav/move", %{move: "indent", type: "project", id: launch.id})
 
       assert %{"nav" => %{"projects" => [_, %{"id" => id, "depth" => 1}]}} =
                json_response(conn, 200)
@@ -84,7 +84,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       assert Projects.get_project(user, launch.id).project_folder_id == work.id
 
       conn =
-        post(recycle(conn), ~p"/next/shell/nav/move", %{
+        post(recycle(conn), ~p"/shell/nav/move", %{
           move: "outdent",
           type: "project",
           id: launch.id
@@ -94,7 +94,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       assert Projects.get_project(user, launch.id).project_folder_id == nil
 
       conn =
-        post(recycle(conn), ~p"/next/shell/nav/move", %{
+        post(recycle(conn), ~p"/shell/nav/move", %{
           move: "up",
           type: "project",
           id: launch.id
@@ -110,7 +110,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
     } do
       {:ok, tag} = Tags.create_tag(user, %{"name" => "Home"}, command())
 
-      conn = post(conn, ~p"/next/shell/nav/move", %{move: "indent", type: "tag", id: tag.id})
+      conn = post(conn, ~p"/shell/nav/move", %{move: "indent", type: "tag", id: tag.id})
 
       assert %{"nav" => %{"tags" => [%{"label" => "Home", "depth" => 0}]}} =
                json_response(conn, 200)
@@ -123,7 +123,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       {:ok, garden} = Tags.create_tag(user, %{"name" => "Garden"}, command())
 
       conn =
-        post(conn, ~p"/next/shell/nav/place", %{
+        post(conn, ~p"/shell/nav/place", %{
           type: "tag",
           id: garden.id,
           parent_id: home.id,
@@ -137,7 +137,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       assert Tags.get_tag(user, garden.id).parent_id == home.id
 
       conn =
-        post(recycle(conn), ~p"/next/shell/nav/place", %{
+        post(recycle(conn), ~p"/shell/nav/place", %{
           type: "folder",
           id: work.id,
           parent_id: nil,
@@ -154,7 +154,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       {:ok, report} = Projects.create_project(user, %{"title" => "Report"}, command())
 
       conn =
-        post(conn, ~p"/next/shell/nav/place", %{
+        post(conn, ~p"/shell/nav/place", %{
           type: "project",
           id: report.id,
           parent_id: launch.id,
@@ -172,11 +172,11 @@ defmodule MarskalWeb.Shell.NavControllerTest do
       {:ok, _} = ProjectFolders.create_folder(other, %{"name" => "Above"}, command())
       {:ok, tag} = Tags.create_tag(other, %{"name" => "Theirs"}, command())
 
-      conn = post(conn, ~p"/next/shell/nav/move", %{move: "up", type: "folder", id: folder.id})
+      conn = post(conn, ~p"/shell/nav/move", %{move: "up", type: "folder", id: folder.id})
       assert %{"errors" => %{"move" => _}} = json_response(conn, 422)
 
       conn =
-        post(recycle(conn), ~p"/next/shell/nav/place", %{
+        post(recycle(conn), ~p"/shell/nav/place", %{
           type: "tag",
           id: tag.id,
           parent_id: nil,
@@ -191,7 +191,7 @@ defmodule MarskalWeb.Shell.NavControllerTest do
 
   describe "new folders and tags" do
     test "a new folder answers its id and the nav", %{conn: conn, user: user} do
-      conn = post(conn, ~p"/next/shell/nav/folders", %{name: "Home"})
+      conn = post(conn, ~p"/shell/nav/folders", %{name: "Home"})
 
       assert %{"created" => %{"type" => "folder", "id" => id}, "nav" => %{"projects" => [row]}} =
                json_response(conn, 200)
@@ -201,20 +201,20 @@ defmodule MarskalWeb.Shell.NavControllerTest do
     end
 
     test "a blank folder is refused", %{conn: conn} do
-      conn = post(conn, ~p"/next/shell/nav/folders", %{name: ""})
+      conn = post(conn, ~p"/shell/nav/folders", %{name: ""})
       assert %{"errors" => %{"name" => "Could not add folder."}} = json_response(conn, 422)
     end
 
     test "a new tag answers its id; one with a name already there is refused",
          %{conn: conn, user: user} do
-      conn = post(conn, ~p"/next/shell/nav/tags", %{name: "Errands"})
+      conn = post(conn, ~p"/shell/nav/tags", %{name: "Errands"})
 
       assert %{"created" => %{"type" => "tag", "id" => id}, "nav" => %{"tags" => [_]}} =
                json_response(conn, 200)
 
       assert Tags.get_tag(user, id).name == "Errands"
 
-      conn = post(recycle(conn), ~p"/next/shell/nav/tags", %{name: "Errands"})
+      conn = post(recycle(conn), ~p"/shell/nav/tags", %{name: "Errands"})
       assert %{"errors" => %{"name" => "Could not add tag: " <> _}} = json_response(conn, 422)
     end
   end

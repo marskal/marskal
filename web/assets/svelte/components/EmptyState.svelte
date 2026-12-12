@@ -1,7 +1,7 @@
 <script lang="ts">
-  // What a list shows when it has nothing in it (the LiveView
-  // `empty_state`): an icon, a short heading, a line on what would fill it,
-  // and any actions that fit. Styled by app.css.
+  // What a list shows when it has nothing in it: an icon, a short heading,
+  // a line on what would fill it, and any actions that fit. Styled by
+  // app.css.
   import type { Snippet } from "svelte"
 
   type Props = { id?: string; title: string; icon: Snippet; children?: Snippet; actions?: Snippet }

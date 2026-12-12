@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The folder page (MarskalWeb.FolderLive): the folders above, the
+  // The folder page: the folders above, the
   // heading, Drop or Activate, the folder's subfolders and projects as one
   // outline by rank (ADR 0009), and the fields for a new folder and a new
   // project in it.
@@ -26,7 +26,7 @@
   let { current, folder, rows }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
-  const base = $derived(folder ? `/next/folders/${folder.id}` : "")
+  const base = $derived(folder ? `/folders/${folder.id}` : "")
   const inspected = $derived(shared.inspector?.type === "folder" && shared.inspector.id === folder?.id)
 
   // A folder deleted elsewhere leaves the page.

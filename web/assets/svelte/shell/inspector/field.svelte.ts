@@ -1,6 +1,5 @@
-// A text field that saves as the user types, as the LiveView inspector's
-// autosave form did (phx-debounce="300"): a pause, or leaving the field,
-// saves what is typed.
+// A text field that saves as the user types: a pause of 300 ms, or
+// leaving the field, saves what is typed.
 //
 // The field is the user's while they are in it: a live reload of the
 // inspector, from this tab's own writes or from elsewhere, does not touch

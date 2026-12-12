@@ -1,9 +1,9 @@
 defmodule MarskalWeb.ProjectPageController do
   @moduledoc """
-  The project page (`assets/svelte/pages/Projects/Show.svelte`), as
-  `MarskalWeb.ProjectLive` shows it: the folder, the review bar (ADR 0026),
-  the heading with its counts, the URL and notes, the task outline, the
-  add field, and the empty and resolved states.
+  The project page (`assets/svelte/pages/Projects/Show.svelte`): the
+  folder, the review bar (ADR 0026), the heading with its counts, the URL
+  and notes, the task outline, the add field, and the empty and resolved
+  states.
 
   The props are live (`inertia_live/2`): a change from elsewhere arrives on
   `MarskalWeb.ChangesChannel`, and Inertia reloads the props that listen
@@ -130,10 +130,10 @@ defmodule MarskalWeb.ProjectPageController do
   defp after_review(conn, nil) do
     conn
     |> put_session("phoenix_flash", %{"info" => gettext("Every project due is reviewed.")})
-    |> json(%{to: ~p"/next/review"})
+    |> json(%{to: ~p"/review"})
   end
 
-  defp after_review(conn, next), do: json(conn, %{to: ~p"/next/projects/#{next.id}?review=1"})
+  defp after_review(conn, next), do: json(conn, %{to: ~p"/projects/#{next.id}?review=1"})
 
   defp command_id, do: Ecto.UUID.generate(version: 7)
 

@@ -1,10 +1,9 @@
 <script lang="ts">
-  // The sidebar (MarskalWeb.NavComponents.sidebar): the views, the folders
-  // and projects, the tags, and on a phone the account links. Shell.svelte
-  // wraps it in the <aside>.
+  // The sidebar: the views, the folders and projects, the tags, and on a
+  // phone the account links. Shell.svelte wraps it in the <aside>.
   //
   // The keys move through the view links and both outlines as one list
-  // (ADR 0031), as the LiveView outline hook does; in an outline they also
+  // (ADR 0031); in an outline they also
   // collapse, expand, indent, outdent, and move a row among its siblings.
   import { Link, page } from "@inertiajs/svelte"
   import {
@@ -21,7 +20,7 @@
     User as UserIcon,
   } from "@lucide/svelte"
   import type { Snippet } from "svelte"
-  import { isMoved, paths } from "../lib/shell"
+  import { isLiveView, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { Current, Inspector, Nav, User } from "../lib/types"
   import LogOut from "./LogOut.svelte"
@@ -141,7 +140,7 @@
 
 {#snippet view(key: string, href: string, here: boolean, label: Snippet, inTabBar = false)}
   {@const className = [inTabBar && "in-tab-bar", here && "is-current"].filter(Boolean).join(" ") || undefined}
-  {#if isMoved(key)}
+  {#if !isLiveView(key)}
     <Link {href} class={className} aria-current={here ? "page" : undefined} data-nav-stop>{@render label()}</Link>
   {:else}
     <a {href} class={className} aria-current={here ? "page" : undefined} data-nav-stop>{@render label()}</a>

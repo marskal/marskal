@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Open and Flagged pages (MarskalWeb.OpenTasksLive): the open stream,
+  // The Open and Flagged pages: the open stream,
   // work out of the inbox still to do, with subtasks under their parents
   // (ADR 0009, 0010); or its flagged tasks with the inbox's, flat, marking
   // those still in the inbox, as a parent task does not flag its subtasks
@@ -19,7 +19,7 @@
   let { current, tasks }: Props = $props()
 
   const flagged = $derived(current.nav === "flagged")
-  const writes = $derived(taskWrites(flagged ? "/next/flagged" : "/next/open"))
+  const writes = $derived(taskWrites(flagged ? "/flagged" : "/open"))
 </script>
 
 <h1>{flagged ? t("Flagged") : t("Open tasks")}</h1>

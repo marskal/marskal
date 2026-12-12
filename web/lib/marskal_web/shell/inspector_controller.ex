@@ -1,7 +1,6 @@
 defmodule MarskalWeb.Shell.InspectorController do
   @moduledoc """
-  The inspector's JSON endpoints (ADR 0043): the writes
-  `MarskalWeb.InspectorPanel` makes as LiveView events, through the same
+  The inspector's JSON endpoints (ADR 0043): its writes, through the
   context functions, each answering with the fresh `inspector` (and `nav`,
   which a write here may change). The repeat panel has its own
   (`MarskalWeb.Shell.RepeatController`).
@@ -93,8 +92,8 @@ defmodule MarskalWeb.Shell.InspectorController do
     end
   end
 
-  # Turning indefinite defer off leaves no defer, as the LiveView form did:
-  # its Defer field was not there to post.
+  # Turning indefinite defer off leaves no defer: the form's Defer field
+  # was not there to post.
   defp undefer(%{"deferred_indefinitely" => off} = attrs) when off in [false, "false"],
     do: Map.put(attrs, "defer_until", nil)
 
@@ -153,10 +152,15 @@ defmodule MarskalWeb.Shell.InspectorController do
 
   def move(conn, %{"id" => id, "location" => location}) when is_binary(location) do
     with_record(conn, "task", id, fn user, task ->
-      attrs = location |> MarskalWeb.TaskComponents.parse_location() |> Tasks.location_attrs()
+      attrs = location |> parse_location() |> Tasks.location_attrs()
       save(conn, user, task, &Tasks.update_task(&1, &2, attrs, &3))
     end)
   end
+
+  # The Location field's value: the inbox, no project, or a project id.
+  defp parse_location("inbox"), do: :inbox
+  defp parse_location(value) when value in ["none", ""], do: :none
+  defp parse_location(project_id) when is_binary(project_id), do: project_id
 
   ## Tags (ADR 0005)
 

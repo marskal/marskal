@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A task being added inline, by `o` and `O` (ADR 0031), as
-  // MarskalWeb.TaskComponents' new row. Enter adds it and opens the next
+  // A task being added inline, by `o` and `O` (ADR 0031). Enter adds it and opens the next
   // row below it; Escape, or Enter on an empty title, ends. What leaving
   // the title does is the list's (TaskList.svelte): beside the inspector,
   // a title with text is saved and the inspector edits the task.

@@ -11,8 +11,8 @@ defmodule MarskalWeb.Shell.QuickCaptureController do
   alias MarskalWeb.Shell
   alias MarskalWeb.Shell.NavProps
 
-  # The form names its command, as the LiveView form did, so an add sent
-  # twice is one command (ADR 0014); the next form gets a new one.
+  # The form names its command, so an add sent twice is one command
+  # (ADR 0014); the next form gets a new one.
   def create(conn, %{"title" => title, "command_id" => command_id})
       when is_binary(title) and is_binary(command_id) do
     user = conn.assigns.current_scope.user

@@ -1,9 +1,8 @@
 <script lang="ts">
-  // A project in the inspector (MarskalWeb.InspectorPanel's project_form):
-  // its title, URL, notes, folder, tags, state, flag, and dates, then its
-  // repeat, its review, and when it was made.
+  // A project in the inspector: its title, URL, notes, folder, tags, state,
+  // flag, and dates, then its repeat, its review, and when it was made.
   import { Link } from "@inertiajs/svelte"
-  import { isMoved, paths } from "../../lib/shell"
+  import { paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import { answered, save } from "./api.svelte"
   import DateFields from "./DateFields.svelte"
@@ -145,11 +144,7 @@
   <DateFields kind="project" recordId={project.id} dates={project.dates} />
   <div class="actions">
     <button type="button" id="inspector-project-delete" class="danger" onclick={remove}>{t("Delete")}</button>
-    {#if isMoved("project")}
-      <Link href={paths.project(project.id)} class="open">{t("Open project")}</Link>
-    {:else}
-      <a href={paths.project(project.id)} class="open">{t("Open project")}</a>
-    {/if}
+    <Link href={paths.project(project.id)} class="open">{t("Open project")}</Link>
   </div>
 </form>
 <RepeatPanel repeat={project.repeat} kind="project" id={project.id} />

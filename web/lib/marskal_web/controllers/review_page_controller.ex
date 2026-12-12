@@ -1,9 +1,8 @@
 defmodule MarskalWeb.ReviewPageController do
   @moduledoc """
   The Review page (ADR 0026) as an Inertia response, rendered by
-  `assets/svelte/pages/Review/Index.svelte`. It calls the same context
-  functions as `MarskalWeb.ReviewLive`: the projects due for review, by
-  next review day, then in sidebar order, and the Inbox count.
+  `assets/svelte/pages/Review/Index.svelte`. It shows the projects due for
+  review, by next review day, then in sidebar order, and the Inbox count.
 
   The page makes no writes: marking a project reviewed happens on the
   project, after looking it over (the inspector's review panel,

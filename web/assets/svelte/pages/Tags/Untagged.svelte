@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Untagged view (MarskalWeb.UntaggedLive): to-do tasks with no tags
+  // The Untagged view: to-do tasks with no tags
   // of their own or from their project, newest first. Tasks are checked
   // off, dropped, and flagged here; there is no add field.
   //
@@ -13,7 +13,7 @@
 
   let { tasks }: { tasks: Row[] } = $props()
 
-  const writes = taskWrites("/next/tags/untagged")
+  const writes = taskWrites("/tags/untagged")
 </script>
 
 <h1>{t("Untagged")}</h1>

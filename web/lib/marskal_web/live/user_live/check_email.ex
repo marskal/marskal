@@ -12,7 +12,7 @@ defmodule MarskalWeb.UserLive.CheckEmail do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} inspector={assigns[:inspector]}>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <h1>{gettext("Check your email")}</h1>
       <%= case @kind do %>
         <% "registered" -> %>

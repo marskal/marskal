@@ -25,7 +25,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
         command()
       )
 
-    conn = get(conn, ~p"/next/projects/#{project.id}")
+    conn = get(conn, ~p"/projects/#{project.id}")
 
     assert inertia_component(conn) == "Projects/Show"
     props = inertia_props(conn)
@@ -44,7 +44,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     id = command()
 
     conn =
-      post(conn, ~p"/next/projects/#{project.id}/tasks", %{
+      post(conn, ~p"/projects/#{project.id}/tasks", %{
         task_id: id,
         title: "Ship",
         command_id: command()
@@ -54,7 +54,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
              json_response(conn, 200)
 
     conn =
-      post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{id}/state", %{state: "done"})
+      post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{id}/state", %{state: "done"})
 
     assert %{"tasks" => [], "counts" => %{"done" => 1}} = json_response(conn, 200)
     assert Tasks.list_project_tasks(user, project.id) == []
@@ -72,7 +72,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     ship_id = ship.id
 
     conn =
-      post(conn, ~p"/next/projects/#{project.id}/tasks/#{ship.id}/place", %{
+      post(conn, ~p"/projects/#{project.id}/tasks/#{ship.id}/place", %{
         parent_id: plan.id,
         after_id: nil
       })
@@ -85,7 +85,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
            } = json_response(conn, 200)
 
     conn =
-      post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{ship.id}/place", %{
+      post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{ship.id}/place", %{
         parent_id: nil,
         after_id: plan.id
       })
@@ -106,7 +106,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       )
 
     conn =
-      post(conn, ~p"/next/projects/#{project.id}/tasks/#{plan.id}/place", %{
+      post(conn, ~p"/projects/#{project.id}/tasks/#{plan.id}/place", %{
         parent_id: draft.id,
         after_id: nil
       })
@@ -116,7 +116,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
 
   test "a blank title comes back as an error", %{conn: conn, project: project} do
     conn =
-      post(conn, ~p"/next/projects/#{project.id}/tasks", %{title: "", command_id: command()})
+      post(conn, ~p"/projects/#{project.id}/tasks", %{title: "", command_id: command()})
 
     assert %{"errors" => %{"title" => _}} = json_response(conn, 422)
   end
@@ -126,7 +126,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     user: user,
     project: project
   } do
-    conn = get(conn, ~p"/next/projects/#{project.id}")
+    conn = get(conn, ~p"/projects/#{project.id}")
     channel = %{"name" => "changes:#{user.id}", "type" => "public"}
 
     assert %{"tasks" => %{"listeners" => [%{"channel" => ^channel, "events" => events}]}} =
@@ -172,7 +172,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
     other = user_fixture()
     {:ok, theirs} = Projects.create_project(other, %{"title" => "Theirs"}, command())
 
-    conn = get(conn, ~p"/next/projects/#{theirs.id}")
+    conn = get(conn, ~p"/projects/#{theirs.id}")
     assert redirected_to(conn) =~ "/"
   end
 
@@ -207,7 +207,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
           command()
         )
 
-      conn = get(conn, ~p"/next/projects/#{project.id}")
+      conn = get(conn, ~p"/projects/#{project.id}")
       [first, second, third] = inertia_props(conn).tasks
 
       assert first.id == plan.id
@@ -236,12 +236,12 @@ defmodule MarskalWeb.ProjectPageControllerTest do
 
       {:ok, _} = Tasks.complete_task(user, task.id, command())
 
-      assert inertia_props(get(conn, ~p"/next/projects/#{project.id}")).tasks == []
+      assert inertia_props(get(conn, ~p"/projects/#{project.id}")).tasks == []
 
       conn =
         conn
         |> put_req_cookie("marskal_visibility", "done")
-        |> get(~p"/next/projects/#{project.id}")
+        |> get(~p"/projects/#{project.id}")
 
       assert [%{title: "Plan", state: :done}] = inertia_props(conn).tasks
     end
@@ -261,7 +261,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
           command()
         )
 
-      props = inertia_props(get(conn, ~p"/next/projects/#{project.id}?review=1"))
+      props = inertia_props(get(conn, ~p"/projects/#{project.id}?review=1"))
 
       assert props.current == %{nav: "project", id: project.id}
       assert props.project.folder == %{id: folder.id, name: "Work"}
@@ -289,7 +289,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       below = command()
       above = command()
       child = command()
-      path = ~p"/next/projects/#{project.id}/tasks"
+      path = ~p"/projects/#{project.id}/tasks"
 
       post(conn, path, %{task_id: below, title: "Below", parent_id: nil, after_id: plan.id})
       post(conn, path, %{task_id: above, title: "Above", before_id: plan.id})
@@ -313,7 +313,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       project: project,
       plan: plan
     } do
-      path = "/next/projects/#{project.id}/tasks/#{plan.id}"
+      path = "/projects/#{project.id}/tasks/#{plan.id}"
 
       conn = post(conn, "#{path}/state", %{state: "dropped"})
 
@@ -337,18 +337,18 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       {:ok, task} =
         Tasks.create_task(other, %{"title" => "Secret", "project_id" => theirs.id}, command())
 
-      conn = post(conn, ~p"/next/projects/#{project.id}/tasks/#{task.id}/state", %{state: "done"})
+      conn = post(conn, ~p"/projects/#{project.id}/tasks/#{task.id}/state", %{state: "done"})
       assert %{"errors" => _} = json_response(conn, 422)
 
       conn =
-        post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{task.id}/flag", %{
+        post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{task.id}/flag", %{
           flagged: true
         })
 
       assert %{"errors" => _} = json_response(conn, 422)
 
       conn =
-        post(recycle(conn), ~p"/next/projects/#{project.id}/tasks/#{task.id}/place", %{
+        post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{task.id}/place", %{
           parent_id: nil,
           after_id: nil
         })
@@ -356,7 +356,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       assert %{"errors" => _} = json_response(conn, 422)
 
       conn =
-        post(recycle(conn), ~p"/next/projects/#{theirs.id}/tasks", %{
+        post(recycle(conn), ~p"/projects/#{theirs.id}/tasks", %{
           task_id: command(),
           title: "Sneak",
           command_id: command()
@@ -364,10 +364,10 @@ defmodule MarskalWeb.ProjectPageControllerTest do
 
       assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
 
-      conn = post(recycle(conn), ~p"/next/projects/#{theirs.id}/state", %{state: "done"})
+      conn = post(recycle(conn), ~p"/projects/#{theirs.id}/state", %{state: "done"})
       assert %{"errors" => _} = json_response(conn, 422)
 
-      conn = post(recycle(conn), ~p"/next/projects/#{theirs.id}/reviewed", %{})
+      conn = post(recycle(conn), ~p"/projects/#{theirs.id}/reviewed", %{})
       assert %{"errors" => _} = json_response(conn, 422)
 
       assert Tasks.get_task(other, task.id).state == :to_do
@@ -380,7 +380,7 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       {:ok, theirs} = Tasks.create_task(other, %{"title" => "Secret"}, command())
 
       conn =
-        post(conn, ~p"/next/projects/#{project.id}/tasks", %{
+        post(conn, ~p"/projects/#{project.id}/tasks", %{
           task_id: command(),
           title: "Sneak",
           parent_id: theirs.id
@@ -396,11 +396,11 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       user: user,
       project: project
     } do
-      conn = post(conn, ~p"/next/projects/#{project.id}/state", %{state: "done"})
+      conn = post(conn, ~p"/projects/#{project.id}/state", %{state: "done"})
       assert %{"project" => %{"state" => "done"}, "nav" => _} = json_response(conn, 200)
       assert Projects.get_project(user, project.id).state == :done
 
-      conn = post(recycle(conn), ~p"/next/projects/#{project.id}/state", %{state: "to_do"})
+      conn = post(recycle(conn), ~p"/projects/#{project.id}/state", %{state: "to_do"})
       assert %{"project" => %{"state" => "to_do"}} = json_response(conn, 200)
     end
 
@@ -416,12 +416,12 @@ defmodule MarskalWeb.ProjectPageControllerTest do
             {:ok, _} =
               Projects.update_project(user, p.id, %{next_review_on: ~D[2020-01-01]}, command())
 
-      conn = post(conn, ~p"/next/projects/#{project.id}/reviewed", %{})
-      assert json_response(conn, 200) == %{"to" => "/next/projects/#{other.id}?review=1"}
+      conn = post(conn, ~p"/projects/#{project.id}/reviewed", %{})
+      assert json_response(conn, 200) == %{"to" => "/projects/#{other.id}?review=1"}
       refute Marskal.Review.due?(user, Projects.get_project(user, project.id))
 
-      conn = post(recycle(conn), ~p"/next/projects/#{other.id}/reviewed", %{})
-      assert json_response(conn, 200) == %{"to" => "/next/review"}
+      conn = post(recycle(conn), ~p"/projects/#{other.id}/reviewed", %{})
+      assert json_response(conn, 200) == %{"to" => "/review"}
       assert get_session(conn, "phoenix_flash") == %{"info" => "Every project due is reviewed."}
     end
   end

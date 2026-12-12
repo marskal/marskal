@@ -1,12 +1,12 @@
 defmodule MarskalWeb.Shell.NavController do
   @moduledoc """
   The sidebar's writes (`assets/svelte/shell/Sidebar.svelte`): the outline
-  moves `MarskalWeb.NavMoves` makes for the LiveView sidebar (a drop, and
-  the indent, outdent, and sibling keys), and a new folder or tag. Each
+  moves (`MarskalWeb.NavMoves`: a drop, and the indent, outdent, and
+  sibling keys), and a new folder or tag. Each
   answers with the fresh `nav` prop (`MarskalWeb.Shell.NavProps`).
 
   A move with nowhere to go (indent the first, move the last down) is no
-  change: it answers the same `nav`, as the LiveView sidebar ignores it.
+  change: it answers the same `nav`.
   """
 
   use MarskalWeb, :controller

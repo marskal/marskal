@@ -92,9 +92,6 @@ defmodule MarskalWeb.ConsentLive do
     end
   end
 
-  @impl true
-  def handle_info({:marskal_change, _type, _id}, socket), do: {:noreply, socket}
-
   defp accept(device, challenge, scopes) do
     case Hydra.accept_consent(challenge, scopes, device.id) do
       {:ok, url} ->
@@ -109,14 +106,7 @@ defmodule MarskalWeb.ConsentLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      current_scope={@current_scope}
-      inspector={assigns[:inspector]}
-      nav={assigns[:nav]}
-      change_version={assigns[:change_version] || 0}
-      visibility={assigns[:visibility]}
-    >
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <style :type={MarskalWeb.ColocatedCSS}>
         @scope (.consent) {
           :scope {

@@ -461,14 +461,14 @@ defmodule MarskalWeb.UserAuthTest do
 
     test "answers an Inertia visit with a full load of the same path", %{conn: conn} do
       conn =
-        %{conn | path_info: ["next", "open"], request_path: "/next/open", query_string: "task=1"}
+        %{conn | path_info: ["open"], request_path: "/open", query_string: "task=1"}
         |> put_req_header("x-inertia", "true")
         |> fetch_flash()
         |> UserAuth.require_authenticated_user([])
 
       assert conn.halted
       assert conn.status == 409
-      assert get_resp_header(conn, "x-inertia-location") == ["/next/open?task=1"]
+      assert get_resp_header(conn, "x-inertia-location") == ["/open?task=1"]
     end
 
     test "does not redirect if user is authenticated", %{conn: conn, user: user} do

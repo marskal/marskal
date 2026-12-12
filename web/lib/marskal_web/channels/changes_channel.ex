@@ -1,7 +1,7 @@
 defmodule MarskalWeb.ChangesChannel do
   @moduledoc """
   The channel Inertia's live props listen on (`inertia_live/2`), fed
-  by the broadcasts a LiveView gets (`Marskal.Changes`). Each change is
+  by the user's change broadcasts (`Marskal.Changes`). Each change is
   pushed as an event named for its entity type ("task", "project", …), so a
   prop reloads only for the types that may change it. The connection that
   made the change skips it (`Inertia.Live.to_others/2`).

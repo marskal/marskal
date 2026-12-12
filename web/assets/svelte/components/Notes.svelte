@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A task's or project's notes (MarskalWeb.FormattedNotes.block/1), as
-  // the server renders them: Marskal.Notes.html/1 sanitizes the Markdown.
+  // A task's or project's notes, as the server renders them: Marskal.Notes.html/1 sanitizes the Markdown.
   let { html, class: className = "notes" }: { html: string; class?: string } = $props()
 </script>
 

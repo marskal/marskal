@@ -53,6 +53,15 @@ defmodule MarskalWeb.PageControllerTest do
     assert redirected_to(get(conn, ~p"/?task=abc")) == "/agenda?task=abc"
   end
 
+  test "/next, where the pages were before, goes to the same page", %{conn: conn} do
+    conn = log_in_user(conn, user_fixture())
+
+    assert redirected_to(get(conn, "/next")) == "/"
+    assert redirected_to(get(conn, "/next/projects/abc?task=1")) == "/projects/abc?task=1"
+    assert redirected_to(get(conn, "/next/%2F%2Fexample.com")) == "/%2F%2Fexample.com"
+    assert redirected_to(get(conn, "/next//example.com")) == "/example.com"
+  end
+
   test "the well-known change-password URL leads to settings", %{conn: conn} do
     assert redirected_to(get(conn, "/.well-known/change-password")) ==
              ~p"/users/settings/security"

@@ -4,8 +4,8 @@ defmodule MarskalWeb.SearchChannel do
   inspector's Location field. Each loads its targets once, when the dialog
   or field opens (`"go_to:open"`, `"location:open"`), and keeps them in
   this process; each key (`"go_to:query"`, `"location:query"`) matches them
-  in memory with no database query, as the LiveView components did in
-  theirs. Over the page's socket, so a key costs one message each way.
+  in memory with no database query. Over the page's socket, so a key
+  costs one message each way.
   """
 
   use Phoenix.Channel

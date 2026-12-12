@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The add field below a task list (the LiveView `add_form` with its
-  // `.AddDraft` hook, and MarskalWeb.NewTaskDraft). Enter adds the task and
-  // the field takes the next one.
+  // The add field below a task list. Enter adds the task and the field
+  // takes the next one.
   //
   // Beside the inspector, a title being typed is a draft the inspector
   // shows (lib/draft.svelte.ts), with the same title. Leaving a title that
@@ -146,7 +145,7 @@
 >
   <label for={inputId} class="sr-only">{label}</label>
   <Plus class="icon add-form__icon" aria-hidden="true" />
-  <!-- svelte-ignore a11y_autofocus (the inbox's field, as LiveView's: the page is for typing in) -->
+  <!-- svelte-ignore a11y_autofocus (the inbox's field: the page is for typing in) -->
   <input
     bind:this={input}
     type="text"

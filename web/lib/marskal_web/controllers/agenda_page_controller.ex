@@ -1,15 +1,14 @@
 defmodule MarskalWeb.AgendaPageController do
   @moduledoc """
-  The Agenda page (`assets/svelte/pages/Agenda.svelte`), as
-  `MarskalWeb.AgendaLive` shows it: what is due and what is planned on a
-  day (ADR 0006), on the user's stored zone (ADR 0014). Today also
+  The Agenda page (`assets/svelte/pages/Agenda.svelte`): what is due and
+  what is planned on a day (ADR 0006), on the user's stored zone (ADR 0014). Today also
   carries earlier plans and dues still to do, so a missed day is not lost.
   A task both due and planned shows once, under Due.
 
   `?date=` picks the day; without it, or with one that does not read,
   today. The `tasks` prop is one flat list, each row with its `group`
   (`"due"` or `"planned"`), live on the user's changes channel. Writes are
-  `MarskalWeb.TaskWrites` under `/next/agenda/:date/tasks/…`, so the answer
+  `MarskalWeb.TaskWrites` under `/agenda/:date/tasks/…`, so the answer
   is that day's.
   """
 

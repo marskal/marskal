@@ -1,7 +1,7 @@
 defmodule MarskalWeb.Shell.InspectorProps do
   @moduledoc """
   The inspector's props: the selected task, project, folder, or tag as the
-  inspector shows it (`MarskalWeb.InspectorPanel`), as plain maps. Dates
+  inspector shows it, as plain maps. Dates
   are formatted here, in the user's zone and locale (ADR 0027); what a
   record inherits (dates, tags, flag) is derived here too.
 
@@ -160,9 +160,8 @@ defmodule MarskalWeb.Shell.InspectorProps do
   end
 
   @doc """
-  The inspector for a new task not saved yet (ADR 0031), as
-  `MarskalWeb.InspectorPanel`'s draft: the task form, filled in with
-  where it will be saved. `place` is what the list files it under:
+  The inspector for a new task not saved yet (ADR 0031): the task form,
+  filled in with where it will be saved. `place` is what the list files it under:
   `"project_id"`, `"inbox"`, `"parent_id"`, and `"tag_ids"`. A parent
   wins over the location given, as a subtask lives where its parent does.
   Only the user's own records count; another id is left out. The client

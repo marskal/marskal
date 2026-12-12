@@ -1,11 +1,11 @@
 <script lang="ts">
-  // The Inbox page (MarskalWeb.InboxLive): new captures as an outline
+  // The Inbox page: new captures as an outline
   // (ADR 0010, 0017), and the add field below it. What is typed there goes
   // last; captures from elsewhere still go to the top. The shell leaves out
   // its quick capture here, since the field is on the page.
   //
   // Props come from MarskalWeb.InboxPageController and are live; writes go
-  // under /next/inbox and answer with the fresh rows.
+  // under /inbox and answer with the fresh rows.
   import { Inbox } from "@lucide/svelte"
   import EmptyState from "../components/EmptyState.svelte"
   import AddTask from "../components/tasks/AddTask.svelte"
@@ -19,7 +19,7 @@
 
   let { tasks }: Props = $props()
 
-  const writes = taskWrites("/next/inbox")
+  const writes = taskWrites("/inbox")
   const place = { project_id: null, inbox: true }
 </script>
 

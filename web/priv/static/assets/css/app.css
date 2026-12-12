@@ -150,9 +150,11 @@ h1 {
   min-height: 100vh;
 }
 
+/* The LiveView pages are one column; the Svelte shell (`has-inspector`)
+   adds the sidebar and the inspector. */
 .app-body {
   display: grid;
-  grid-template-columns: var(--sidebar-column) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .app-body.has-inspector {
@@ -450,8 +452,7 @@ h1 {
   margin-inline-start: calc(var(--depth, 0) * 1.25rem);
 }
 
-.nav-row[hidden],
-.nav-row.is-drag-hidden {
+.nav-row[hidden] {
   display: none;
 }
 
@@ -861,7 +862,6 @@ h1 {
   flex-shrink: 0;
 }
 
-.app-nav,
 .app-header__account {
   display: flex;
   gap: 0.75rem;
@@ -968,16 +968,6 @@ h1 {
     width: 2.25rem;
     height: 2.25rem;
   }
-}
-
-.app-nav a {
-  text-decoration: none;
-  color: var(--muted);
-}
-
-.app-nav a.is-current {
-  color: var(--text);
-  font-weight: 650;
 }
 
 .who {

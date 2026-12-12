@@ -79,7 +79,7 @@
     }
   }
 
-  // A click outside closes it, as phx-click-away did. Its button toggles
+  // A click outside closes it. Its button toggles
   // it itself.
   $effect(() => {
     const away = (event: MouseEvent) => {

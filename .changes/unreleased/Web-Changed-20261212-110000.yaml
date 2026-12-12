@@ -1,0 +1,4 @@
+component: Web
+kind: Changed
+body: The task lists, project, folder, and tag pages, the sidebar, and the inspector are rebuilt so they respond at once. Checking off, flagging, moving, and adding tasks now show right away instead of waiting for the server, which you notice most on a slow connection. They look and work as before.
+time: 2026-12-12T11:00:00.000000+01:00

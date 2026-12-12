@@ -55,23 +55,13 @@ defmodule MarskalWeb.DeviceLive do
     end
   end
 
-  @impl true
-  def handle_info({:marskal_change, _type, _id}, socket), do: {:noreply, socket}
-
   # Codes are shown as XXXX-XXXX and typed any way.
   defp normalize(code), do: code |> String.upcase() |> String.replace(~r/[^A-Z0-9]/, "")
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      current_scope={@current_scope}
-      inspector={assigns[:inspector]}
-      nav={assigns[:nav]}
-      change_version={assigns[:change_version] || 0}
-      visibility={assigns[:visibility]}
-    >
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
       <style :type={MarskalWeb.ColocatedCSS}>
         @scope (.device-sign-in) {
           :scope {

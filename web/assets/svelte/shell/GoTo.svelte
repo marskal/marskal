@@ -27,7 +27,7 @@
   import { lightDismiss } from "../lib/dialog"
   import { goToKey } from "../lib/keymap"
   import { search as searchFor } from "../lib/search"
-  import { isMoved, paths } from "../lib/shell"
+  import { isLiveView, paths } from "../lib/shell"
   import { t } from "../lib/text"
   import type { SharedProps } from "../lib/types"
   import type { Target } from "./goto/types"
@@ -118,13 +118,13 @@
     else search(query)
   }
 
-  // Follows a result as a link would: an Inertia visit to a page that has
-  // moved, a full load of one that has not.
+  // Follows a result as a link would: an Inertia visit, or a full load of a
+  // LiveView page.
   function go(target: Target) {
     const { href, page } = place(target)
     dialog?.close()
-    if (isMoved(page)) router.visit(href)
-    else window.location.assign(href)
+    if (isLiveView(page)) window.location.assign(href)
+    else router.visit(href)
   }
 
   function onDocumentKeydown(event: KeyboardEvent) {

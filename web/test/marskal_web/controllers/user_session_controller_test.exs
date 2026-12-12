@@ -22,12 +22,10 @@ defmodule MarskalWeb.UserSessionControllerTest do
       assert get_session(conn, :user_token)
       assert redirected_to(conn) == ~p"/open"
 
-      # Now do a logged in request and assert on the menu
+      # Now do a logged in request: the page knows who is signed in.
       conn = get(conn, ~p"/open")
       response = html_response(conn, 200)
       assert response =~ user.email
-      assert response =~ ~p"/users/settings"
-      assert response =~ ~p"/users/log-out"
     end
 
     test "logs the user in with remember me", %{conn: conn, user: user} do

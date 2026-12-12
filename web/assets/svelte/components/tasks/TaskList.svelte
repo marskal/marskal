@@ -1,6 +1,5 @@
 <script lang="ts">
-  // A task list (MarskalWeb.TaskComponents.list/1 and its `.Outline` hook),
-  // flat or as an outline, for every page that lists tasks.
+  // A task list, flat or as an outline, for every page that lists tasks.
   //
   // - Rows come from the page's `tasks` prop (MarskalWeb.TaskProps), in
   //   list order; depth and collapse are worked out here.
@@ -195,7 +194,7 @@
     return () => window.removeEventListener("marskal:task-state", onState)
   })
 
-  // Collapsed rows are kept per browser, as the LiveView outline kept them.
+  // Collapsed rows are kept per browser.
   const collapsedKey = "marskal:outline:collapsed"
   const collapsed = new SvelteSet<string>(loadCollapsed())
 

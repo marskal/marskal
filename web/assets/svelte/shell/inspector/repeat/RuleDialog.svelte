@@ -1,6 +1,5 @@
 <script lang="ts">
-  // The dialog that edits a rule (ADR 0007), from MarskalWeb.RepeatPanel: a
-  // kind of repeat, then the rule as a sentence with a row per day, the next
+  // The dialog that edits a rule (ADR 0007): a kind of repeat, then the rule as a sentence with a row per day, the next
   // dates, and the end. It edits a draft, and OK saves it as one command.
   //
   // The server keeps the meaning of the draft (MarskalWeb.Shell.RepeatDraft):
@@ -38,7 +37,7 @@
   const frequency = (draft: Draft): Unit => (draft.repeat === "after" ? draft.unit : frequencyOf[draft.repeat])
   const str = (value: unknown) => (value === null || value === undefined ? undefined : String(value))
 
-  // The form's values, as MarskalWeb.RepeatPanel's form posts them: only
+  // The form's values, as MarskalWeb.Shell.RepeatDraft reads them: only
   // the fields it shows.
   function params(): Record<string, unknown> {
     const p: Record<string, unknown> = {
@@ -86,8 +85,7 @@
     return queue
   }
 
-  // A typed number waits a moment, as LiveView's debounce did; a choice
-  // goes at once.
+  // A typed number waits a moment; a choice goes at once.
   function changed(event: Event) {
     edits++
     clearTimeout(timer)

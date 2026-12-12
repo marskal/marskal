@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The project page (MarskalWeb.ProjectLive): its folder, the review bar
+  // The project page: its folder, the review bar
   // when it is opened from the Review view (`?review=1`, ADR 0026), the
   // heading with its counts, the URL and notes, the task outline, the add
   // field, and the empty and resolved states.
@@ -16,7 +16,7 @@
   import TaskList from "../../components/tasks/TaskList.svelte"
   import { taskWrites } from "../../components/tasks/writes"
   import { write } from "../../lib/live"
-  import { inspect, isMoved, paths } from "../../lib/shell"
+  import { inspect, paths } from "../../lib/shell"
   import { nt, t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
   import type { SharedProps } from "../../lib/types"
@@ -41,7 +41,7 @@
   let { project, counts, tasks }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
-  const base = $derived(project ? `/next/projects/${project.id}` : "")
+  const base = $derived(project ? `/projects/${project.id}` : "")
   const writes = $derived(taskWrites(base))
   const place = $derived({ project_id: project?.id ?? null, inbox: false })
 
@@ -82,7 +82,7 @@
     if (narrow.matches) {
       event.preventDefault()
       window.location.assign(paths.folder(id))
-    } else if (isMoved("folder")) {
+    } else {
       event.preventDefault()
       router.visit(folderHref(id))
     }

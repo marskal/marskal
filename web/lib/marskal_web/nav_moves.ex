@@ -1,32 +1,22 @@
 defmodule MarskalWeb.NavMoves do
   @moduledoc """
-  The moves the `.NavOutline` hook sends (`MarskalWeb.NavOutline`): a drop,
-  and the indent, outdent, and sibling keys, for folders, projects, and
-  tags. Every signed-in page has the sidebar, so `MarskalWeb.Inspector`
-  attaches this to all of them. A move goes through its context, and the
-  change broadcast rebuilds the sidebar and the page's list.
+  The moves of the sidebar's and the pages' outlines of folders,
+  projects, and tags (`MarskalWeb.Shell.NavController`): a drop, and the
+  indent, outdent, and sibling keys. A move goes through its context, and
+  the change broadcast reloads the outlines.
   """
-
-  use Gettext, backend: MarskalWeb.Gettext
-
-  import Phoenix.LiveView, only: [attach_hook: 4, put_flash: 3]
 
   alias Marskal.ProjectOutline
   alias Marskal.Tags
 
   @types %{"folder" => :folder, "project" => :project}
 
-  @move_events ~w(nav-indent nav-outdent nav-up nav-down)
-
   # Nothing to indent under, out of, or past: the key does nothing.
   @no_ops [:first, :last, :top_level, :not_a_folder]
 
-  def attach(socket), do: attach_hook(socket, :nav_moves, :handle_event, &handle_event/3)
-
   @doc """
   An indent, outdent, or sibling key (`move` is `"indent"`, `"outdent"`,
-  `"up"`, or `"down"`) on a folder, project, or tag. The Inertia sidebar
-  (`MarskalWeb.Shell.NavController`) makes the same moves.
+  `"up"`, or `"down"`) on a folder, project, or tag.
   """
   def move(user, move, "tag", id, opts), do: move_tag(move, user, id, command_id(), opts)
 
@@ -58,19 +48,6 @@ defmodule MarskalWeb.NavMoves do
   @doc "Whether a move's error is a key with nowhere to go, which does nothing."
   def no_op?(reason), do: reason in @no_ops
 
-  defp handle_event("nav-" <> move = event, %{"type" => type, "id" => id}, socket)
-       when event in @move_events and is_binary(id) do
-    user = socket.assigns.current_scope.user
-    result = move(user, move, type, id, show: socket.assigns.visibility)
-    {:halt, report(socket, result)}
-  end
-
-  defp handle_event("nav-place", %{"id" => id} = params, socket) when is_binary(id) do
-    {:halt, report(socket, place(socket.assigns.current_scope.user, params))}
-  end
-
-  defp handle_event(_event, _params, socket), do: {:cont, socket}
-
   defp move_item("indent", user, item, command_id, opts),
     do: ProjectOutline.indent(user, item, command_id, opts)
 
@@ -94,19 +71,6 @@ defmodule MarskalWeb.NavMoves do
 
   defp move_tag("down", user, id, command_id, opts),
     do: Tags.move_tag_down(user, id, command_id, opts)
-
-  defp report(socket, {:ok, _record}), do: socket
-  defp report(socket, {:error, reason}) when reason in @no_ops, do: socket
-
-  defp report(socket, {:error, %Ecto.Changeset{errors: errors}}) do
-    if Keyword.has_key?(errors, :name),
-      do: put_flash(socket, :error, gettext("A tag with that name is already there.")),
-      else: failed(socket)
-  end
-
-  defp report(socket, {:error, _reason}), do: failed(socket)
-
-  defp failed(socket), do: put_flash(socket, :error, gettext("Could not move that there."))
 
   defp command_id, do: Ecto.UUID.generate(version: 7)
 end

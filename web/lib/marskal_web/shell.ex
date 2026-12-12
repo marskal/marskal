@@ -28,13 +28,7 @@ defmodule MarskalWeb.Shell do
     do: ~w(task project project_folder tag recurrence_series user_preferences import_batch)
 
   @doc "The kinds of resolved or deferred items shown, from the cookie."
-  def visibility(conn) do
-    conn
-    |> fetch_cookies()
-    |> Visibility.session()
-    |> Map.fetch!("visibility")
-    |> Visibility.parse()
-  end
+  def visibility(conn), do: Visibility.from_conn(conn)
 
   @doc "The selection the query names: `%{type: :task, id: id}` or nil."
   def selection(query) when is_map(query) do
@@ -92,21 +86,14 @@ defmodule MarskalWeb.Shell do
   end
 
   @doc """
-  Leaves a page whose record is not there, for the user's home view,
-  saying `message` (flash `kind`). An Inertia visit or live reload goes to
-  the Inertia home page, so the client gets an Inertia page and not the
-  LiveView one as an answer; a full load goes where `/` does.
+  Leaves a page whose record is not there, for the user's home view
+  (ADR 0023), saying `message` (flash `kind`).
   """
   def leave(conn, kind, message) do
-    conn = Phoenix.Controller.put_flash(conn, kind, message)
-
-    if conn.private[:inertia_request],
-      do: Phoenix.Controller.redirect(conn, to: home_path(conn.assigns.current_scope.user)),
-      else: MarskalWeb.UserAuth.redirect_home(conn)
+    conn
+    |> Phoenix.Controller.put_flash(kind, message)
+    |> MarskalWeb.UserAuth.redirect_home()
   end
-
-  @doc "The Inertia page of the user's home view (ADR 0023)."
-  def home_path(user), do: "/next" <> MarskalWeb.UserAuth.signed_in_path(user)
 
   @doc "Whether the request is a live reload of props on a page already open."
   def reload?(conn), do: get_req_header(conn, "x-inertia-partial-data") != []

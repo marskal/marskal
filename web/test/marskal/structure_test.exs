@@ -70,7 +70,7 @@ defmodule Marskal.StructureTest do
 
     nav = ProjectNav.build(user)
     assert ProjectNav.children(nav, nil) == []
-    assert MarskalWeb.NavOutline.project_rows(nav, nil) == []
+    assert MarskalWeb.Shell.NavProps.project_rows(nav, nil) == []
   end
 
   test "a task filed on a project shows on that project, not in the inbox", %{user: user} do

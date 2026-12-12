@@ -33,7 +33,7 @@ defmodule MarskalWeb.TaskListControllerTest do
     {:ok, _} = Tasks.complete_task(user, done.id, command())
     {:ok, _} = Tasks.move_task(user, moved.id, :inbox, command())
 
-    conn = post(conn, ~p"/next/tasks/lingering", %{ids: [done.id, moved.id], mode: "outline"})
+    conn = post(conn, ~p"/tasks/lingering", %{ids: [done.id, moved.id], mode: "outline"})
 
     done_id = done.id
     assert %{"rows" => [%{"id" => ^done_id, "state" => "done"}]} = json_response(conn, 200)
@@ -45,7 +45,7 @@ defmodule MarskalWeb.TaskListControllerTest do
 
     {:ok, _} = Projects.complete_project(user, project.id, command())
 
-    conn = post(conn, ~p"/next/tasks/lingering", %{ids: [task.id]})
+    conn = post(conn, ~p"/tasks/lingering", %{ids: [task.id]})
 
     task_id = task.id
     assert %{"rows" => [%{"id" => ^task_id}]} = json_response(conn, 200)
@@ -56,12 +56,12 @@ defmodule MarskalWeb.TaskListControllerTest do
     {:ok, theirs} = Tasks.create_task(other, %{"title" => "Theirs"}, command())
     {:ok, _} = Tasks.complete_task(other, theirs.id, command())
 
-    conn = post(conn, ~p"/next/tasks/lingering", %{ids: [theirs.id, "not-a-uuid"]})
+    conn = post(conn, ~p"/tasks/lingering", %{ids: [theirs.id, "not-a-uuid"]})
     assert json_response(conn, 200) == %{"rows" => []}
   end
 
   test "ids must be a list", %{conn: conn} do
-    conn = post(conn, ~p"/next/tasks/lingering", %{ids: "nope"})
+    conn = post(conn, ~p"/tasks/lingering", %{ids: "nope"})
     assert %{"errors" => %{"ids" => _}} = json_response(conn, 422)
   end
 

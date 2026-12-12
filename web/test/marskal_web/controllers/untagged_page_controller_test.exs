@@ -27,7 +27,7 @@ defmodule MarskalWeb.UntaggedPageControllerTest do
     {:ok, _} =
       Tasks.create_task(user, %{"title" => "Paint", "project_id" => project.id}, command())
 
-    conn = get(conn, ~p"/next/tags/untagged")
+    conn = get(conn, ~p"/tags/untagged")
 
     assert inertia_component(conn) == "Tags/Untagged"
     props = inertia_props(conn)
@@ -40,10 +40,10 @@ defmodule MarskalWeb.UntaggedPageControllerTest do
        %{conn: conn, user: user} do
     {:ok, task} = Tasks.create_task(user, %{"title" => "Bare"}, command())
 
-    conn = post(conn, ~p"/next/tags/untagged/tasks/#{task.id}/flag", %{flagged: true})
+    conn = post(conn, ~p"/tags/untagged/tasks/#{task.id}/flag", %{flagged: true})
     assert %{"tasks" => [%{"own_flag" => true}], "nav" => _} = json_response(conn, 200)
 
-    conn = post(recycle(conn), ~p"/next/tags/untagged/tasks/#{task.id}/state", %{state: "done"})
+    conn = post(recycle(conn), ~p"/tags/untagged/tasks/#{task.id}/state", %{state: "done"})
     assert %{"tasks" => []} = json_response(conn, 200)
     assert Tasks.get_task(user, task.id).state == :done
   end
@@ -52,9 +52,9 @@ defmodule MarskalWeb.UntaggedPageControllerTest do
     other = user_fixture()
     {:ok, secret} = Tasks.create_task(other, %{"title" => "Secret"}, command())
 
-    assert inertia_props(get(conn, ~p"/next/tags/untagged")).tasks == []
+    assert inertia_props(get(conn, ~p"/tags/untagged")).tasks == []
 
-    conn = post(conn, ~p"/next/tags/untagged/tasks/#{secret.id}/state", %{state: "done"})
+    conn = post(conn, ~p"/tags/untagged/tasks/#{secret.id}/state", %{state: "done"})
     assert %{"errors" => _} = json_response(conn, 422)
     assert Tasks.get_task(other, secret.id).state == :to_do
   end

@@ -90,6 +90,12 @@ are forms or flows: sign-in and account settings, imports, OAuth consent
 and device verification, LiveDashboard. Both live in one app until the
 move is done, and a page moves whole.
 
+Once moved, the work pages are at the root, in the Svelte shell. The
+LiveView pages have a slim header of their own: the logo, which goes to
+the home view, the theme toggle, and the account links. They have no
+sidebar, inspector, Go to, or quick capture, so none of those is kept
+in two implementations.
+
 ### Server
 
 - A page is a controller action that loads through the contexts and
