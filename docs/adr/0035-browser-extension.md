@@ -56,7 +56,10 @@ package. A store that rebuilds from source gets both folders.
 - **"Add page to Marskal inbox"** in the page's context menu, and with
   text selected, adds the page with no popup. **"Add link to Marskal
   inbox"** on a link adds the page it leads to. Both report with a
-  notification.
+  notification. A right-clicked link's text is selected, so Firefox hides
+  the page item on a link as the menu opens; Chromium cannot, so it has one
+  **"Add to Marskal inbox"** item that adds the link on a link and the
+  page elsewhere.
 - Each becomes one task in the **inbox** (`inbox = true`, ADR 0017):
 
   | Field | Page | Link |

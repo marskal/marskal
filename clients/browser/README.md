@@ -9,6 +9,8 @@ text you selected quoted in the notes.
   first.
 - **Add page to Marskal inbox** in a page's context menu adds it at once;
   **Add link to Marskal inbox** on a link adds the page it leads to.
+  Chromium has one **Add to Marskal inbox** item that does either, since it
+  cannot hide the page item on a link.
 
 It only adds tasks. It keeps no copy of them and cannot read them. It sees
 a tab only when you add it. Firefox 140 (the oldest supported ESR) and

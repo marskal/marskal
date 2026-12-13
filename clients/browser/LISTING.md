@@ -25,7 +25,9 @@ you need to come back to does not stay open in a tab.
 - Choose **Add to Marskal inbox** in the toolbar. You can edit the task's
   title before adding it, and keep the text you selected on the page.
 - Or right-click: **Add page to Marskal inbox** on a page, or **Add link to
-  Marskal inbox** on a link.
+  Marskal inbox** on a link. In Chrome and other Chromium browsers, one
+  **Add to Marskal inbox** item adds the link you right-clicked, or else the
+  page.
 
 Each task has the page's title, its address as the task's link, and the
 text you selected, quoted in its notes.
@@ -83,7 +85,7 @@ does with your tasks is up to whoever runs it, usually you.
   inbox of the user's own Marskal server.
 - **activeTab:** reads the title and address of the tab the user adds.
 - **scripting:** reads the text the user selected in that tab.
-- **contextMenus:** the Add page and Add link menu items.
+- **contextMenus:** the menu items that add the page or a link.
 - **notifications:** says whether a page added from the menu was added.
 - **storage:** keeps the server's address and the sign-in tokens.
 - **Host permission:** asked for at sign-in, for the user's server only.
