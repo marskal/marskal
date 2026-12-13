@@ -11,10 +11,26 @@ import { linkFields, pageFields } from "./page.ts";
 
 const ADD_PAGE = "add-page";
 const ADD_LINK = "add-link";
+/** Chromium's one item: the link when on one, else the page. */
+const ADD = "add";
+
+// A right-clicked link's text is selected (Firefox, and Chromium on macOS),
+// so the click has both the selection and the link context. Firefox can
+// hide the page item as the menu opens; Chromium cannot, so it has one item
+// for both.
+const canHide = api.contextMenus.onShown !== undefined;
 
 // Also run on an update, when the menu may still be there.
 api.runtime.onInstalled.addListener(async () => {
   await api.contextMenus.removeAll();
+  if (!canHide) {
+    api.contextMenus.create({
+      id: ADD,
+      title: "Add to Marskal inbox",
+      contexts: ["page", "selection", "link"],
+    });
+    return;
+  }
   api.contextMenus.create({
     id: ADD_PAGE,
     title: "Add page to Marskal inbox",
@@ -23,10 +39,6 @@ api.runtime.onInstalled.addListener(async () => {
   api.contextMenus.create({ id: ADD_LINK, title: "Add link to Marskal inbox", contexts: ["link"] });
 });
 
-// Firefox selects a link's text when it is right-clicked, so the click has
-// both the selection and the link context and both items would show. Hide
-// the page one there. Chromium has no hook for it, but does not select the
-// link either.
 api.contextMenus.onShown?.addListener(async (info) => {
   await api.contextMenus.update(ADD_PAGE, { visible: !info.contexts.includes("link") });
   await api.contextMenus.refresh?.();
@@ -38,7 +50,8 @@ api.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 function menuFields(info: MenuClick, tab: Tab | undefined): TaskFields | null {
-  if (info.menuItemId === ADD_LINK && info.linkUrl) {
+  const onLink = info.menuItemId === ADD_LINK || info.menuItemId === ADD;
+  if (onLink && info.linkUrl) {
     return linkFields({
       text: info.linkText ?? null,
       url: info.linkUrl,
@@ -46,7 +59,7 @@ function menuFields(info: MenuClick, tab: Tab | undefined): TaskFields | null {
     });
   }
   const url = tab?.url ?? info.pageUrl;
-  if (info.menuItemId === ADD_PAGE && url) {
+  if ((info.menuItemId === ADD_PAGE || info.menuItemId === ADD) && url) {
     return pageFields({ title: tab?.title ?? "", url, selection: info.selectionText ?? null });
   }
   return null;
