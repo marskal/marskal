@@ -30,6 +30,7 @@ defmodule Marskal.Tasks.Task do
     belongs_to :project, Marskal.Projects.Project
     belongs_to :parent, __MODULE__
     belongs_to :series, Marskal.Recurrence.Series
+    belongs_to :section, Marskal.Sections.Section
 
     timestamps(type: :utc_datetime)
   end
@@ -40,11 +41,11 @@ defmodule Marskal.Tasks.Task do
   """
   def client_fields(:insert),
     do:
-      ~w(title notes url flagged project_id parent_id rank inbox state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for)
+      ~w(title notes url flagged project_id parent_id section_id rank inbox state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for)
 
   def client_fields(:patch),
     do:
-      ~w(title notes url flagged project_id parent_id rank inbox state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for discarded_at)
+      ~w(title notes url flagged project_id parent_id section_id rank inbox state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for discarded_at)
 
   def title_max, do: @title_max
 
@@ -54,8 +55,9 @@ defmodule Marskal.Tasks.Task do
   A new task. `state` and `resolved_at` may be given so an import can create
   a resolved task, with its source's resolve time, in one command. A client
   may give its own `rank`; `Marskal.Tasks` places the task when it does
-  not, and moves a subtask to where its parent is. `generated: true` is
-  for the occurrences `Marskal.Recurrence` creates.
+  not, and moves a subtask to where its parent is. A `section_id` files
+  a root task of a project (ADR 0041); anywhere else it is cleared.
+  `generated: true` is for the occurrences `Marskal.Recurrence` creates.
   """
   def create_changeset(task, user, attrs, opts \\ []) do
     task
@@ -67,6 +69,7 @@ defmodule Marskal.Tasks.Task do
       :flagged,
       :project_id,
       :parent_id,
+      :section_id,
       :rank,
       :inbox,
       :state,
@@ -88,6 +91,8 @@ defmodule Marskal.Tasks.Task do
     |> date_constraints()
     |> Marskal.Recurrence.validate_occurrence(user.id, :task, generated: opts[:generated])
     |> validate_rank()
+    |> keep_section_on_root()
+    |> section_constraints()
     |> outline_constraints()
   end
 
@@ -122,21 +127,61 @@ defmodule Marskal.Tasks.Task do
 
   @doc """
   A place in the outline: `parent_id` and `rank`, with the location that
-  goes with the parent. `Marskal.Tasks` works these out.
+  goes with the parent, and the section for a root of a project.
+  `Marskal.Tasks` works these out.
   """
   def place_changeset(task, %{parent_id: _, rank: _, inbox: _, project_id: _} = place) do
     task
-    |> change(place)
+    |> change(Map.put_new(place, :section_id, nil))
     |> validate_rank()
+    |> keep_section_on_root()
+    |> section_constraints()
     |> owned_project_constraint()
     |> outline_constraints()
   end
+
+  @doc """
+  The task leaves its section (ADR 0041), as when its section is removed.
+  """
+  def unfile_changeset(task, rank), do: change(task, section_id: nil, rank: rank)
 
   @doc "The location a subtask takes from its parent, when the parent moves."
   def relocate_changeset(task, inbox, project_id),
     do: change(task, inbox: inbox, project_id: project_id)
 
   def discard_changeset(task), do: Dates.discard(task)
+
+  # Only a root task of a project is filed (ADR 0041). Anywhere else the
+  # section is cleared, whatever the command sent, so a client that has
+  # never heard of sections cannot trip the database's check.
+  defp keep_section_on_root(changeset) do
+    root_of_project? =
+      is_nil(get_field(changeset, :parent_id)) and not is_nil(get_field(changeset, :project_id))
+
+    if root_of_project? or is_nil(get_field(changeset, :section_id)),
+      do: changeset,
+      else: put_change(changeset, :section_id, nil)
+  end
+
+  # A discarded section takes no tasks. One from another project fails the
+  # composite foreign key, and so does another user's.
+  defp section_constraints(changeset) do
+    changeset
+    |> validate_change(:section_id, fn :section_id, id ->
+      case Marskal.Repo.get(Marskal.Sections.Section, id) do
+        %{discarded_at: nil} -> []
+        _ -> [section_id: "must be a section of the task's project"]
+      end
+    end)
+    |> foreign_key_constraint(:section_id,
+      name: :tasks_section_id_fkey,
+      message: "must be a section of the task's project"
+    )
+    |> check_constraint(:section_id,
+      name: :tasks_section_root,
+      message: "can only hold a top-level task of a project"
+    )
+  end
 
   defp validate_rank(changeset) do
     validate_change(changeset, :rank, fn :rank, rank ->

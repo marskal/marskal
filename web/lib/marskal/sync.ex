@@ -24,25 +24,31 @@ defmodule Marskal.Sync do
     {"recurrence_series", Marskal.Recurrence.Series,
      ~w(id kind mode anchor interval frequency weekdays on_days
         ends_at end_count week_start stopped_at discarded_at inserted_at updated_at)a},
-    {"task", Marskal.Tasks.Task,
-     ~w(id title notes url flagged state inbox project_id parent_id rank defer_until deferred_indefinitely
-        planned_at due_at series_id occurrence_for resolved_at discarded_at inserted_at
-        updated_at)a},
-    {"project", Marskal.Projects.Project,
-     ~w(id title notes url flagged state project_folder_id rank defer_until deferred_indefinitely planned_at
-        due_at series_id occurrence_for review_interval next_review_on last_reviewed_at
-        resolved_at discarded_at inserted_at updated_at)a},
     {"project_folder", Marskal.ProjectFolders.ProjectFolder,
      ~w(id name parent_id state rank discarded_at inserted_at updated_at)a},
+    {"project", Marskal.Projects.Project,
+     ~w(id title notes url flagged layout state project_folder_id rank defer_until deferred_indefinitely
+        planned_at due_at series_id occurrence_for review_interval next_review_on last_reviewed_at
+        resolved_at discarded_at inserted_at updated_at)a},
+    {"section", Marskal.Sections.Section,
+     ~w(id project_id name rank discarded_at inserted_at updated_at)a},
     {"tag", Marskal.Tags.Tag,
      ~w(id name parent_id state rank merged_into_id discarded_at inserted_at updated_at)a},
+    {"task", Marskal.Tasks.Task,
+     ~w(id title notes url flagged state inbox project_id parent_id section_id rank defer_until
+        deferred_indefinitely planned_at due_at series_id occurrence_for resolved_at discarded_at
+        inserted_at updated_at)a},
     {"task_tag", Marskal.Tags.TaskTag,
      ~w(id task_id tag_id discarded_at inserted_at updated_at)a},
     {"project_tag", Marskal.Tags.ProjectTag,
      ~w(id project_id tag_id discarded_at inserted_at updated_at)a}
   ]
 
-  @doc "The entity types that sync, in the order a client should apply them."
+  @doc """
+  The entity types that sync, in the order a client should apply them:
+  containers first, so a row usually arrives after the rows it refers to.
+  The Rust replica's `Entity::ALL` keeps the same order (ADR 0041).
+  """
   def entity_types, do: Enum.map(@entities, &elem(&1, 0))
 
   @doc "The most changes one incremental pull covers."

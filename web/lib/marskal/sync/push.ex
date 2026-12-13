@@ -23,6 +23,8 @@ defmodule Marskal.Sync.Push do
   alias Marskal.Recurrence
   alias Marskal.Recurrence.Series
   alias Marskal.Repo
+  alias Marskal.Sections
+  alias Marskal.Sections.Section
   alias Marskal.Tags
   alias Marskal.Tags.Link
   alias Marskal.Tags.ProjectTag
@@ -39,6 +41,7 @@ defmodule Marskal.Sync.Push do
     "project" => Project,
     "project_folder" => ProjectFolder,
     "recurrence_series" => Series,
+    "section" => Section,
     "tag" => Tag,
     "task_tag" => TaskTag,
     "project_tag" => ProjectTag
@@ -220,6 +223,9 @@ defmodule Marskal.Sync.Push do
   defp insert(user, "recurrence_series", attrs, command),
     do: Recurrence.create_series(user, attrs, command.id)
 
+  defp insert(user, "section", attrs, command),
+    do: Sections.create_section(user, attrs, command.id)
+
   defp insert(user, "tag", attrs, command),
     do: Tags.insert_client_tag(user, attrs, command.id)
 
@@ -243,6 +249,9 @@ defmodule Marskal.Sync.Push do
 
   defp patch(user, "recurrence_series", id, fields, command),
     do: Recurrence.update_series(user, id, fields, command.id)
+
+  defp patch(user, "section", id, fields, command),
+    do: Sections.update_section(user, id, fields, command.id)
 
   defp patch(user, "tag", id, fields, command),
     do: Tags.patch_client_tag(user, id, fields, command.id)
@@ -271,6 +280,9 @@ defmodule Marskal.Sync.Push do
 
   defp delete(user, "recurrence_series", id, command_id),
     do: Recurrence.delete_series(user, id, command_id)
+
+  defp delete(user, "section", id, command_id),
+    do: Sections.delete_section(user, id, command_id)
 
   defp delete(user, "tag", id, command_id), do: Tags.delete_tag(user, id, command_id)
 

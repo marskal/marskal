@@ -17,6 +17,9 @@ defmodule Marskal.Projects.Project do
     field :flagged, :boolean, default: false
     field :rank, :string
     field :state, Ecto.Enum, values: @states, default: :to_do
+    # How the project page draws the tasks: an outline, or a board of
+    # sections (ADR 0041).
+    field :layout, Ecto.Enum, values: [:list, :board], default: :list
     field :defer_until, :utc_datetime
     field :deferred_indefinitely, :boolean, default: false
     field :planned_at, :utc_datetime
@@ -43,11 +46,11 @@ defmodule Marskal.Projects.Project do
   """
   def client_fields(:insert),
     do:
-      ~w(title notes url flagged project_folder_id state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for review_interval next_review_on last_reviewed_at)
+      ~w(title notes url flagged layout project_folder_id state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for review_interval next_review_on last_reviewed_at)
 
   def client_fields(:patch),
     do:
-      ~w(title notes url flagged project_folder_id state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for review_interval next_review_on last_reviewed_at discarded_at)
+      ~w(title notes url flagged layout project_folder_id state defer_until deferred_indefinitely planned_at due_at series_id occurrence_for review_interval next_review_on last_reviewed_at discarded_at)
 
   @doc """
   A new project. `generated: true` is for the occurrences
@@ -61,6 +64,7 @@ defmodule Marskal.Projects.Project do
       :notes,
       :url,
       :flagged,
+      :layout,
       :project_folder_id,
       :state,
       :series_id,
@@ -68,7 +72,7 @@ defmodule Marskal.Projects.Project do
       :rank,
       :resolved_at | Dates.fields() ++ @review
     ])
-    |> validate_required([:title, :flagged])
+    |> validate_required([:title, :flagged, :layout])
     |> validate_length(:title, max: Marskal.Tasks.Task.title_max())
     |> validate_length(:notes, max: Marskal.Tasks.Task.notes_max())
     |> Marskal.Url.validate("projects")
@@ -97,13 +101,14 @@ defmodule Marskal.Projects.Project do
       :notes,
       :url,
       :flagged,
+      :layout,
       :project_folder_id,
       :state,
       :series_id,
       :occurrence_for,
       :rank | Dates.fields() ++ @review
     ])
-    |> validate_required([:title, :state, :flagged])
+    |> validate_required([:title, :state, :flagged, :layout])
     |> validate_length(:title, max: Marskal.Tasks.Task.title_max())
     |> validate_length(:notes, max: Marskal.Tasks.Task.notes_max())
     |> Marskal.Url.validate("projects")
@@ -206,6 +211,7 @@ defmodule Marskal.Projects.Project do
 
   defp date_constraints(changeset) do
     changeset
+    |> check_constraint(:layout, name: :projects_layout, message: "is invalid")
     |> check_constraint(:defer_until,
       name: :projects_defer_one_shape,
       message: "cannot be set when deferred indefinitely"

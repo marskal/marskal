@@ -108,7 +108,8 @@ Default home: **Open tasks** stream. Timezone is stored per user, default
   the rule and `kind` (task | project). Occurrences are tasks or projects with
   `series_id` and an immutable `occurrence_for`. A project's next copies its live tasks.
 - The next occurrence copies the latest (the live one created last): title, notes,
-  URL, flag, location, parent, tags, and its live subtasks, every one To-Do.
+  URL, flag, location, parent, section, tags, and its live subtasks, every one To-Do.
+  A project's next also copies its layout and live sections (ADR 0041).
   Other dates, subtasks' too, keep their offset from the anchor on the user's zone clock.
 - Occurrences are the history; no completions table. A generated id that exists,
   discarded or not, is never created again.
@@ -165,6 +166,11 @@ Project folders (nested) → Project (flat) → Tasks (nested outliner)
 - **Sharing (later):** share a **folder** → that folder + subfolders + projects (+ tasks).
 - Subtasks are full tasks. A Done/Dropped parent task or project makes the tasks below it
   count as resolved (derived; their own state is not written). Reopening brings them back.
+- **Sections (ADR 0041):** `tasks.section_id` files a project's root task; the
+  database refuses it anywhere else. The server clears it on indent and on any move
+  out of the project, whatever the client sent; outdent takes the parent's. A
+  project root's sibling group includes its section. Removing a section sends its
+  To-Do roots to the end of the backlog. `projects.layout` is `list` or `board`.
 
 ### Tags (ADR 0005, Phase 2+)
 

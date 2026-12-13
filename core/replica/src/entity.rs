@@ -248,3 +248,29 @@ impl std::fmt::Display for Entity {
         f.write_str(self.as_str())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Entity;
+
+    // The server's `Marskal.Sync.entity_types/0` lists the same order, with
+    // `section` after `project` once the replica stores sections (ADR 0041).
+    #[test]
+    fn applies_in_the_servers_order() {
+        let names: Vec<&str> = Entity::ALL.iter().map(|entity| entity.as_str()).collect();
+
+        assert_eq!(
+            names,
+            [
+                "user_preferences",
+                "recurrence_series",
+                "project_folder",
+                "project",
+                "tag",
+                "task",
+                "task_tag",
+                "project_tag",
+            ]
+        );
+    }
+}

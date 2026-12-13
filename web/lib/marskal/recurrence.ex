@@ -38,6 +38,7 @@ defmodule Marskal.Recurrence do
   alias Marskal.Recurrence.Schedule
   alias Marskal.Recurrence.Series
   alias Marskal.Repo
+  alias Marskal.Sections
   alias Marskal.Tags.ProjectTag
   alias Marskal.Tags.TaskTag
   alias Marskal.Tasks
@@ -488,6 +489,7 @@ defmodule Marskal.Recurrence do
   defp insert_occurrence(user, %Series{kind: :task} = series, latest, id, slot, command_id) do
     dates = Schedule.shift_dates(latest, series.anchor, slot, Accounts.timezone(user))
     parent = latest.parent_id && Tasks.get_task(user, latest.parent_id)
+    section_id = live_section_id(user, latest)
 
     attrs =
       Map.merge(dates, %{
@@ -499,11 +501,12 @@ defmodule Marskal.Recurrence do
         inbox: latest.inbox,
         project_id: latest.project_id,
         parent_id: parent && parent.id,
+        section_id: section_id,
         deferred_indefinitely: latest.deferred_indefinitely and series.anchor != :defer,
         series_id: series.id,
         occurrence_for: slot
       })
-      |> Map.merge(next_to(user, latest, parent))
+      |> Map.merge(next_to(user, latest, parent, section_id))
 
     {:ok, task} = Tasks.create_task(user, attrs, command_id, generated: true)
     copy_tags(user, latest, task, command_id)
@@ -514,7 +517,8 @@ defmodule Marskal.Recurrence do
   end
 
   # A project copies the latest's folder, while the folder is live, its
-  # tags, and its live tasks, as a task copies its subtasks.
+  # layout, its sections, its tags, and its live tasks, as a task copies its
+  # subtasks. Each root task goes in the copy of its section.
   defp insert_occurrence(user, %Series{kind: :project} = series, latest, id, slot, command_id) do
     dates = Schedule.shift_dates(latest, series.anchor, slot, Accounts.timezone(user))
 
@@ -528,6 +532,7 @@ defmodule Marskal.Recurrence do
         url: latest.url,
         flagged: latest.flagged,
         project_folder_id: folder_id,
+        layout: latest.layout,
         rank: rank_beside(user, latest, folder_id),
         deferred_indefinitely: latest.deferred_indefinitely and series.anchor != :defer,
         series_id: series.id,
@@ -536,10 +541,36 @@ defmodule Marskal.Recurrence do
 
     {:ok, project} = Projects.create_project(user, attrs, command_id, generated: true)
     copy_project_tags(user, latest, project, command_id)
+    sections = copy_sections(user, latest, project, command_id)
     anchor_at = Map.fetch!(latest, Series.anchor_field(series))
     place = %{project_id: project.id, inbox: false, parent_id: nil}
-    copy_tasks(user, top_tasks(latest), place, {project.id, anchor_at, slot}, command_id)
+    copy = {project.id, anchor_at, slot}
+    copy_tasks(user, top_tasks(latest), place, copy, command_id, sections)
     project
+  end
+
+  # Each live section, as v5 of the new project and the section copied, so
+  # a replay names the same rows. Returns the copies by the source's id.
+  defp copy_sections(user, latest, project, command_id) do
+    for source <- Sections.list_sections(user, latest.id), into: %{} do
+      id = Marskal.Uuid.v5(project.id, source.id)
+
+      {:ok, section} =
+        Sections.create_section(
+          user,
+          %{id: id, name: source.name, project_id: project.id, rank: source.rank},
+          Marskal.Uuid.v5(command_id, "section|#{id}")
+        )
+
+      {source.id, section.id}
+    end
+  end
+
+  # The latest's section, while it is live; else the backlog.
+  defp live_section_id(_user, %Task{section_id: nil}), do: nil
+
+  defp live_section_id(user, %Task{section_id: id, project_id: project_id}) do
+    if Sections.live_in_project?(user, id, project_id), do: id
   end
 
   # The next project takes the latest one's place in its folder.
@@ -573,7 +604,16 @@ defmodule Marskal.Recurrence do
   # the tree has one name wherever it is made. Dates keep their distance
   # from the anchor. A task in a series of its own is copied as a plain
   # task.
-  defp copy_tasks(user, tasks, place, {occurrence_id, anchor_at, slot} = copy, command_id) do
+  defp copy_tasks(user, tasks, place, copy, command_id, sections \\ %{})
+
+  defp copy_tasks(
+         user,
+         tasks,
+         place,
+         {occurrence_id, anchor_at, slot} = copy,
+         command_id,
+         sections
+       ) do
     zone = Accounts.timezone(user)
 
     for source <- tasks do
@@ -590,7 +630,8 @@ defmodule Marskal.Recurrence do
           url: source.url,
           flagged: source.flagged,
           rank: source.rank,
-          deferred_indefinitely: source.deferred_indefinitely
+          deferred_indefinitely: source.deferred_indefinitely,
+          section_id: Map.get(sections, source.section_id)
         })
         |> Map.merge(place)
 
@@ -600,11 +641,14 @@ defmodule Marskal.Recurrence do
     end
   end
 
-  # Right after the latest among its siblings. When its parent is gone, at
-  # the top of its location, placed as a new task would be.
-  defp next_to(_user, latest, nil) when not is_nil(latest.parent_id), do: %{}
+  # Right after the latest among its siblings. When its parent or its
+  # section is gone, at the top of its location, placed as a new task
+  # would be.
+  defp next_to(_user, latest, nil, _section_id) when not is_nil(latest.parent_id), do: %{}
 
-  defp next_to(user, latest, _parent) do
+  defp next_to(_user, %Task{section_id: id}, _parent, nil) when not is_nil(id), do: %{}
+
+  defp next_to(user, latest, _parent, _section_id) do
     {:ok, rank} = Tasks.Outline.rank_after(user, Tasks.Outline.group(latest), latest.id)
     %{rank: rank}
   end
