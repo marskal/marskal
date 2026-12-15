@@ -167,8 +167,10 @@ export const listKey = (event: KeyboardEvent, map: Keymap) =>
  * inbox capture opens (shell/QuickCapture).
  */
 export function focusNew() {
-  const field = document.querySelector<HTMLElement>("[data-new-task] input[type='text']")
-  if (field) field.focus()
+  const target = document.querySelector<HTMLElement>("[data-new-task]")
+  // A closed add row opens (components/AddRow.svelte).
+  if (target instanceof HTMLButtonElement) target.click()
+  else if (target) target.querySelector<HTMLElement>("input[type='text']")?.focus()
   else window.dispatchEvent(new CustomEvent("marskal:quick-capture"))
 }
 

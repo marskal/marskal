@@ -1,6 +1,8 @@
 <script lang="ts">
-  // The add field below a task list. Enter adds the task and the field
-  // takes the next one.
+  // The add field below a task list, closed to one "+ Add a task" row
+  // until it is used (components/AddRow.svelte). Enter adds the task and
+  // the field takes the next one. `autofocus` keeps it open and focuses it
+  // as the page opens, for the inbox.
   //
   // Beside the inspector, a title being typed is a draft the inspector
   // shows (lib/draft.svelte.ts), with the same title. Leaving a title that
@@ -9,11 +11,12 @@
   // leaving the window. Leaving an empty title, or Escape, ends the draft.
   // Where the inspector would be a sheet over the list, there is no draft:
   // the field only saves on Enter.
-  import { Plus } from "@lucide/svelte"
+  import { Square } from "@lucide/svelte"
   import { drafting, endDraft, startDraft, type Draft, type DraftPlace } from "../../lib/draft.svelte"
   import { inspect } from "../../lib/shell"
   import { t } from "../../lib/text"
   import { uuidv7 } from "../../lib/uuidv7"
+  import AddRow from "../AddRow.svelte"
   import type { Row } from "./rows"
   import type { TaskWrites } from "./writes"
 
@@ -136,6 +139,7 @@
   }
 </script>
 
+<AddRow {id} {label} keep={value.trim() !== "" || draft !== null} pinned={autofocus} newTask>
 <form
   {id}
   class="add-form"
@@ -147,7 +151,7 @@
   {onfocusout}
 >
   <label for={inputId} class="sr-only">{label}</label>
-  <Plus class="icon add-form__icon" aria-hidden="true" />
+  <Square class="icon add-form__icon" aria-hidden="true" />
   <!-- svelte-ignore a11y_autofocus (the inbox's field: the page is for typing in) -->
   <input
     bind:this={input}
@@ -166,3 +170,4 @@
   <button type="submit">{t("Add")}</button>
   {#if error}<p class="field-error">{error}</p>{/if}
 </form>
+</AddRow>

@@ -7,7 +7,7 @@
   // Props come from MarskalWeb.FolderPageController.show/2, and are live.
   // Writes answer with them and the sidebar's.
   import { page } from "@inertiajs/svelte"
-  import { Info } from "@lucide/svelte"
+  import { Circle, Folder, Info } from "@lucide/svelte"
   import AddForm from "../../components/AddForm.svelte"
   import PageOutline from "../../components/PageOutline.svelte"
   import { write } from "../../lib/live"
@@ -77,12 +77,13 @@
     />
     {#if rows.length === 0}<p class="empty">{t("Nothing in this folder yet.")}</p>{/if}
 
-    <AddForm id="new-folder" name="name" label={t("New folder")} failed={t("Could not add folder.")} onadd={addFolder} />
+    <AddForm id="new-folder" name="name" label={t("New folder")} failed={t("Could not add folder.")} icon={Folder} onadd={addFolder} />
     <AddForm
       id="new-project"
       name="title"
       label={t("New project")}
       failed={t("Could not add project.")}
+      icon={Circle}
       onadd={addProject}
     />
   {/key}

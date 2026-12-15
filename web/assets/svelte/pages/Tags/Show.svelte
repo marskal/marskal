@@ -12,7 +12,7 @@
   // A task resolved here stays in its groups until the user leaves the
   // page, and so does a group it would empty (MarskalWeb.TaskList).
   import { Link, page, router } from "@inertiajs/svelte"
-  import { Info } from "@lucide/svelte"
+  import { Info, Tag } from "@lucide/svelte"
   import { untrack } from "svelte"
   import { SvelteMap } from "svelte/reactivity"
   import AddForm from "../../components/AddForm.svelte"
@@ -245,6 +245,6 @@
       {current}
     />
 
-    <AddForm id="new-child-tag" name="name" label={t("New tag inside")} failed={t("Could not add tag.")} onadd={addTag} />
+    <AddForm id="new-child-tag" name="name" label={t("New tag inside")} failed={t("Could not add tag.")} icon={Tag} onadd={addTag} />
   {/key}
 {/if}
