@@ -225,6 +225,31 @@
     font-size: 0.9rem;
   }
 
+  /* A card is narrow: a subtask keeps its check beside its title. */
+  .card-subtasks :global(.task-row) {
+    flex-wrap: nowrap;
+    padding: 0.35rem 0.25rem;
+  }
+
+  .card-subtasks :global(.task-row .body) {
+    flex: 1 1 0;
+  }
+
+  .card-subtasks :global(.task-row .check) {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+  }
+
+  .card-subtasks :global(.task-row .check .icon) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .card-subtasks :global(.task-row[style*="--depth"]) {
+    margin-inline-start: calc(var(--depth) * 1.25rem);
+  }
+
   .card-subtasks :global(.task-row:last-child) {
     border-bottom: 0;
   }

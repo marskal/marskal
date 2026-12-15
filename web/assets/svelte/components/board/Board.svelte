@@ -495,7 +495,11 @@
   function closeNewCard(refocusAnchor: boolean) {
     const state = newCard
     newCard = null
-    if (state && refocusAnchor) tick().then(() => focusCard(state.anchor))
+    // The card added last may not show yet; it takes focus once it does.
+    if (state && refocusAnchor) {
+      keepFocus(state.anchor)
+      tick().then(() => focusCard(state.anchor))
+    }
   }
 
   // Enter adds it and opens the next one below it; an empty one ends.
