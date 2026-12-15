@@ -3,16 +3,19 @@
 #   mix run priv/repo/seeds.exs
 #
 # Sign in as:
-#   mts@marskal.test / H3mm3l1gh3d  — superuser, folders, projects, tasks;
+#   mts@marskal.test / H3mm3l1gh3d  — superuser, folders, projects, tasks,
+#                                     tags, sections, a board;
 #                                     en-DK dates, agenda home, Vim-style keys
 #   kvp@marskal.test / H3mm3l1gh3d  — second user, one open task
 #   edb@marskal.test / H3mm3l1gh3d  — Danish fixture: folders, projects,
-#                                     tasks, tags, reviews, and repeats.
+#                                     tasks, tags, sections and boards,
+#                                     reviews, and repeats.
 #                                     Locale da, agenda home, Vim-style keys.
 #                                     Loaded when the account has no projects yet.
 #
 # Existing tasks are left in place. Folders and projects are added when
-# the account has none yet. Preferences are set on every run. An account
+# the account has none yet, and tags and sections when it has none of
+# them, so an older database gains them. Preferences are set on every run. An account
 # still at its old @marskal.example address moves to the new one, data and
 # all. A name is set when the account has none.
 
@@ -51,6 +54,145 @@ defmodule Marskal.DevSeed do
       nil -> nil
       user -> user |> Ecto.Changeset.change(email: email) |> Marskal.Repo.update!()
     end
+  end
+
+  @doc """
+  Draws `project` as `layout` and gives it sections in order, each
+  `{name, titles}`: the project's root tasks with those titles are filed
+  there, in their order. `cmd` names each command.
+  """
+  def sections!(
+        user,
+        project,
+        layout,
+        specs,
+        cmd \\ fn _key -> Ecto.UUID.generate(version: 7) end
+      ) do
+    {:ok, _} =
+      Marskal.Projects.update_project(
+        user,
+        project.id,
+        %{layout: layout},
+        cmd.("layout:#{project.id}")
+      )
+
+    for {name, titles} <- specs do
+      {:ok, section} =
+        Marskal.Sections.create_section(
+          user,
+          %{"name" => name, "project_id" => project.id},
+          cmd.("section:#{project.id}:#{name}")
+        )
+
+      tasks =
+        Marskal.Repo.all(
+          from t in Marskal.Tasks.Task,
+            where:
+              t.user_id == ^user.id and t.project_id == ^project.id and is_nil(t.parent_id) and
+                is_nil(t.discarded_at) and t.title in ^titles,
+            order_by: [asc: t.rank, asc: t.id]
+        )
+
+      for task <- tasks do
+        {:ok, _} =
+          Marskal.Tasks.patch_task(
+            user,
+            task.id,
+            %{"section_id" => section.id},
+            cmd.("file:#{task.id}")
+          )
+      end
+    end
+
+    :ok
+  end
+
+  def none?(schema, user),
+    do: not Marskal.Repo.exists?(from r in schema, where: r.user_id == ^user.id)
+
+  # mts's tags: a waiting tag with a child, an on-hold Someday, and a
+  # project tag its tasks inherit (ADR 0005).
+  def tags!(user) do
+    if none?(Marskal.Tags.Tag, user) do
+      tag = fn name, parent ->
+        attrs = if parent, do: %{name: name, parent_id: parent.id}, else: %{name: name}
+        {:ok, tag} = Marskal.Tags.create_tag(user, attrs, Ecto.UUID.generate(version: 7))
+        tag
+      end
+
+      waiting = tag.("Waiting", nil)
+      waiting_client = tag.("Client", waiting)
+      someday = tag.("Someday", nil)
+      errands = tag.("Errands", nil)
+      phone = tag.("Phone", nil)
+
+      {:ok, _} =
+        Marskal.Tags.set_tag_state(user, someday.id, :on_hold, Ecto.UUID.generate(version: 7))
+
+      for {title, tag} <- [
+            {"Set up analytics", waiting_client},
+            {"Pick travel dates", someday},
+            {"Get three cabinet quotes", phone},
+            {"Buy milk", errands},
+            {"Call the dentist", phone}
+          ],
+          task <-
+            Marskal.Repo.all(
+              from t in Marskal.Tasks.Task, where: t.user_id == ^user.id and t.title == ^title
+            ) do
+        {:ok, _} = Marskal.Tags.tag_task(user, task.id, tag.id, Ecto.UUID.generate(version: 7))
+      end
+
+      for project <-
+            Marskal.Repo.all(
+              from p in Marskal.Projects.Project,
+                where: p.user_id == ^user.id and p.title == "Kitchen reno"
+            ) do
+        {:ok, _} =
+          Marskal.Tags.tag_project(user, project.id, errands.id, Ecto.UUID.generate(version: 7))
+      end
+    end
+
+    :ok
+  end
+
+  # mts's sections (ADR 0041): a board whose columns hold a Done and a
+  # Dropped task, and a list with an empty heading.
+  def sections!(user) do
+    if none?(Marskal.Sections.Section, user) do
+      project = fn title ->
+        Marskal.Repo.one(
+          from p in Marskal.Projects.Project,
+            where: p.user_id == ^user.id and p.title == ^title and is_nil(p.discarded_at),
+            limit: 1
+        )
+      end
+
+      if website = project.("Launch website") do
+        sections!(user, website, :board, [
+          {"Design", ["Draft homepage copy", "Commission a mascot"]},
+          {"Build", ["Set up analytics"]},
+          {"Launch", ["Buy the domain"]}
+        ])
+      end
+
+      if reno = project.("Kitchen reno") do
+        {:ok, _} =
+          Marskal.Tasks.create_task(
+            user,
+            %{"title" => "Choose a countertop", "project_id" => reno.id},
+            Ecto.UUID.generate(version: 7)
+          )
+
+        sections!(user, reno, :list, [
+          {"Quotes", ["Get three cabinet quotes"]},
+          {"Order", ["Choose a countertop"]},
+          {"Install", []}
+        ])
+      end
+    end
+
+    :ok
   end
 
   # Set on every run, so a session that changed them gets them back.
@@ -206,6 +348,9 @@ Marskal.DevSeed.tasks!(dev, [
   {"Evaluate a third note-taking app", nil, 50, :dropped}
 ])
 
+Marskal.DevSeed.tags!(dev)
+Marskal.DevSeed.sections!(dev)
+
 Marskal.DevSeed.tasks!(other, [
   {"Secret task", nil, 16, :open}
 ])
@@ -233,5 +378,5 @@ edb_note = if edb_status == :skipped, do: "already loaded", else: "loaded"
 IO.puts(
   "  #{edb.email} — Danish fixture (#{edb_note}: " <>
     "#{edb_counts.projects} projects, #{edb_counts.tasks} tasks, " <>
-    "#{edb_counts.tags} tags, #{edb_counts.series} series)"
+    "#{edb_counts.tags} tags, #{edb_counts.sections} sections, #{edb_counts.series} series)"
 )

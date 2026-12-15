@@ -4,7 +4,8 @@
 # kitchen, an allotment, and a residents' association. Dates are relative
 # to the day the seed runs, in Europe/Copenhagen. One transaction: a
 # failure leaves the account empty, and a later run fills it. Once the
-# account has a project, the data is left alone.
+# account has a project, the data is left alone, except that an account
+# without sections gets them (`sections!/1`).
 
 defmodule Marskal.DevSeed.Edb do
   @moduledoc false
@@ -18,6 +19,7 @@ defmodule Marskal.DevSeed.Edb do
   alias Marskal.Recurrence
   alias Marskal.Recurrence.Series
   alias Marskal.Repo
+  alias Marskal.Sections.Section
   alias Marskal.Tags
   alias Marskal.Tags.Tag
   alias Marskal.Tasks
@@ -29,6 +31,7 @@ defmodule Marskal.DevSeed.Edb do
 
   def seed!(user) do
     if seeded?(user) do
+      sections!(user)
       :skipped
     else
       case Repo.transaction(fn -> build!(user) end, timeout: 180_000) do
@@ -44,6 +47,7 @@ defmodule Marskal.DevSeed.Edb do
       projects: count(Project, user),
       tasks: count(Task, user),
       tags: count(Tag, user),
+      sections: count(Section, user),
       series: count(Series, user)
     }
   end
@@ -64,6 +68,7 @@ defmodule Marskal.DevSeed.Edb do
     projects = build_projects!(user, folders, tags, defs)
     rows = task_rows()
     tasks = build_tasks!(user, projects, tags, rows)
+    sections!(user)
     repeat_tasks!(user, tasks, rows)
     repeat_projects!(user, projects, defs)
     finish_tasks!(user, tasks, rows)
@@ -1157,6 +1162,69 @@ defmodule Marskal.DevSeed.Edb do
       %{key: :a42, project: :ko, title: "Forklar, at A42 betyder vent"},
       %{key: :systemet, parent: :a42, title: "Undgå ordet «systemet»"}
     ]
+  end
+
+  # Boards and headings (ADR 0041), on projects found by title: a board
+  # whose columns hold a repeating task, a Done and a Dropped one, and
+  # subtasks; a list of stages with an empty heading; a list of areas; and
+  # a repeating project, whose next occurrence copies them. Before the
+  # repeats and resolves on a fresh account, so those copy the sections;
+  # on an older one, the live occurrence gets them.
+  defp sections!(user) do
+    if Marskal.DevSeed.none?(Section, user) do
+      titles = Map.new(project_defs(), &{&1.key, &1.title})
+      rows = Map.new(task_rows(), &{&1.key, &1.title})
+
+      for {key, layout, specs} <- section_defs(),
+          project = live_project(user, titles[key]) do
+        specs = for {name, keys} <- specs, do: {name, Enum.map(keys, &Map.fetch!(rows, &1))}
+        Marskal.DevSeed.sections!(user, project, layout, specs, &cmd("sections:#{key}:#{&1}"))
+      end
+    end
+
+    :ok
+  end
+
+  defp section_defs do
+    [
+      {:printer, :board,
+       [
+         {"Venter på Gertrud", [:toner]},
+         {"I gang", [:tal, :printerko, :seddel]}
+       ]},
+      {:jul, :board,
+       [
+         {"Planlægning", [:tale, :digitalisering, :hat]},
+         {"Bestilt", [:book, :snaps]}
+       ]},
+      {:lob, :board,
+       [
+         {"Opvarmning", [:knae, :straek]},
+         {"Løb", [:mod_op]}
+       ]},
+      {:gf, :list,
+       [
+         {"Før mødet", [:dagsorden, :kage]},
+         {"På mødet", [:haek, :kasserer]},
+         {"Efter mødet", []}
+       ]},
+      {:have, :list,
+       [
+         {"Køkkenhave", [:tomater, :bed3, :graes]},
+         {"Huset", [:rogalarm]}
+       ]}
+    ]
+  end
+
+  # The live project with this title: the open occurrence of a repeating
+  # one, else the latest.
+  defp live_project(user, title) do
+    Repo.one(
+      from p in Project,
+        where: p.user_id == ^user.id and p.title == ^title and is_nil(p.discarded_at),
+        order_by: [desc: fragment("? = 'to_do'", p.state), desc: p.inserted_at],
+        limit: 1
+    )
   end
 
   defp repeat_tasks!(user, tasks, rows) do
