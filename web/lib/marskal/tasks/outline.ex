@@ -5,9 +5,11 @@ defmodule Marskal.Tasks.Outline do
 
   Siblings share a parent, or, at the top, a location. A subtask always
   lives where its parent does, so a group is the parent and the location
-  together:
+  together. A project's root tasks are grouped by section too (ADR 0041);
+  in a project without sections every root has none, so they are one
+  group as before:
 
-      %{parent_id: nil | id, inbox: boolean, project_id: nil | id}
+      %{parent_id: nil | id, inbox: boolean, project_id: nil | id, section_id: nil | id}
 
   Every rank here is worked out from the siblings as they are when the
   write runs, so a neighbor that moved in the meantime cannot make two
@@ -20,11 +22,17 @@ defmodule Marskal.Tasks.Outline do
   alias Marskal.Tasks.Task
 
   @doc "The sibling group a task is in."
-  def group(%{parent_id: parent_id, inbox: inbox, project_id: project_id}),
-    do: %{parent_id: parent_id, inbox: inbox, project_id: project_id}
+  def group(%{parent_id: parent_id, inbox: inbox, project_id: project_id} = task) do
+    section_id = if is_nil(parent_id) and project_id, do: Map.get(task, :section_id)
+    %{parent_id: parent_id, inbox: inbox, project_id: project_id, section_id: section_id}
+  end
 
   @doc "The group of a parent's subtasks."
-  def children_of(%Task{} = parent), do: %{group(parent) | parent_id: parent.id}
+  def children_of(%Task{} = parent),
+    do: %{group(parent) | parent_id: parent.id, section_id: nil}
+
+  @doc "The top of a task's location: the backlog, for a project."
+  def top_of(%{} = task), do: %{group(task) | parent_id: nil, section_id: nil}
 
   @doc """
   The rank for a new task placed by default: the top of the inbox, since
@@ -157,8 +165,14 @@ defmodule Marskal.Tasks.Outline do
   defp where_group(query, %{parent_id: nil, inbox: inbox, project_id: nil}),
     do: where(query, [t], is_nil(t.parent_id) and t.inbox == ^inbox and is_nil(t.project_id))
 
-  defp where_group(query, %{parent_id: nil, project_id: project_id}),
-    do: where(query, [t], is_nil(t.parent_id) and t.project_id == ^project_id)
+  defp where_group(query, %{parent_id: nil, project_id: project_id} = group) do
+    query = where(query, [t], is_nil(t.parent_id) and t.project_id == ^project_id)
+
+    case Map.get(group, :section_id) do
+      nil -> where(query, [t], is_nil(t.section_id))
+      section_id -> where(query, [t], t.section_id == ^section_id)
+    end
+  end
 
   defp where_group(query, %{parent_id: parent_id}),
     do: where(query, [t], t.parent_id == ^parent_id)

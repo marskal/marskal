@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -253,6 +253,15 @@ ADR 0007's copy list gains the section:
 - **A repeating task:** the next occurrence lands in the latest's section,
   or the backlog if that section is gone, right after the latest.
   Subtasks have no section.
+
+  This is on purpose. When sections are areas, such as the aisles of a
+  shopping list, "Buy milk" belongs in Dairy every week. When they are
+  stages, the user drags the new card back to the backlog. Re-filing
+  every occurrence by hand would cost the first kind of project more
+  than one drag costs the second. It also keeps an imported Todoist
+  project working as it did there, where a recurring task stays in its
+  section. A per-project choice comes later
+  ([Repeating tasks on a board, later](#repeating-tasks-on-a-board-later)).
 - **A repeating project:** the next project copies `layout` explicitly,
   because a changeset default would reset it. It copies each live section
   with the id `Uuid.v5(new_project_id, source_section_id)`, the same rule
@@ -392,6 +401,16 @@ hides the difference from the page. Questions to settle then:
 - Whether a placement survives untagging the task.
 - What a tag merge does to sections.
 
+### Repeating tasks on a board, later
+
+A project setting, "Repeating tasks start in: their section / the
+backlog", for projects whose sections are stages. It is a column on
+`projects`, synced with the project, and the default stays "their
+section". It belongs to the project because the project decides whether
+its sections are stages or areas. It is not tied to the layout, since a
+board can hold areas and a list's headings can be stages. It is not on
+the series, so setting up a repeat asks nothing new.
+
 ### PR plan
 
 | # | PR | Changelog |
@@ -403,4 +422,4 @@ hides the difference from the page. Questions to settle then:
 | 5 | Import Todoist sections. | Web, Changed: "Todoist sections come in as sections on the project, instead of an import problem." |
 
 Follow-ups: section headings in the terminal's project output, an iOS
-board, and tag boards.
+board, tag boards, and the setting for where repeating tasks start.

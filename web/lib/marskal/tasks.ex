@@ -394,8 +394,8 @@ defmodule Marskal.Tasks do
   except that a move always carries both inbox and project_id (ADR 0017),
   and a Defer change both of its fields (ADR 0006).
 
-  A move to another location takes the task out from under its parent,
-  and its subtasks go with it. Resolving the latest occurrence of an
+  A move to another location takes the task out from under its parent and
+  out of its section, and its subtasks go with it. Resolving the latest occurrence of an
   on-completion series creates the next one (ADR 0007).
 
   `at:` is when a client says the user acted, for `resolved_at`
@@ -416,12 +416,13 @@ defmodule Marskal.Tasks do
 
   @doc """
   A client's field patch (ADR 0019): the fields of `update_task/5`, plus
-  `parent_id` and `rank` as the client placed them. A new parent brings its
-  location along. Without a rank, a task that changes group goes where a
-  new one would.
+  `parent_id`, `section_id`, and `rank` as the client placed them. A new
+  parent brings its location along. Without a rank, a task that changes
+  group goes where a new one would. A task that stops being a root of its
+  project leaves its section, whatever the patch says (ADR 0041).
   """
   def patch_task(%User{} = user, task_id, attrs, command_id, opts \\ []) when is_map(attrs) do
-    {outline, attrs} = Map.split(attrs, ["parent_id", "rank"])
+    {outline, attrs} = Map.split(attrs, ["parent_id", "section_id", "rank"])
 
     if outline == %{} do
       update_task(user, task_id, attrs, command_id, opts)
@@ -466,7 +467,10 @@ defmodule Marskal.Tasks do
     end)
   end
 
-  @doc "Moves the task out of its parent, to just after it."
+  @doc """
+  Moves the task out of its parent, to just after it. At the top of a
+  project it takes the parent's section (ADR 0041).
+  """
   def outdent_task(%User{} = user, task_id, command_id) do
     Changes.apply(user, command_id, "task", fn ->
       with %Task{} = task <- get_task(user, task_id) || {:error, :not_found},
@@ -612,11 +616,34 @@ defmodule Marskal.Tasks do
     moved = Ecto.Changeset.apply_changes(changeset)
     parent_id = Map.get(outline, "parent_id", task.parent_id)
 
-    with {:ok, location} <- client_location(user, task, moved, parent_id) do
-      group = Map.put(location, :parent_id, parent_id)
+    with {:ok, location} <- client_location(user, task, moved, parent_id),
+         {:ok, section_id} <- client_section(task, location, parent_id, outline) do
+      group =
+        location
+        |> Map.put(:parent_id, parent_id)
+        |> Map.put(:section_id, section_id)
+
       resolve_rank(user, task, group, outline)
     end
   end
+
+  # A root that stays in its project keeps its section unless the patch
+  # names one. Any other move leaves it.
+  defp client_section(task, %{project_id: project_id}, nil, outline)
+       when not is_nil(project_id) and project_id == task.project_id do
+    case Map.get(outline, "section_id", task.section_id) do
+      nil ->
+        {:ok, nil}
+
+      id ->
+        case Ecto.UUID.cast(id) do
+          {:ok, id} -> {:ok, id}
+          :error -> {:error, :invalid}
+        end
+    end
+  end
+
+  defp client_section(_task, _location, _parent_id, _outline), do: {:ok, nil}
 
   defp resolve_rank(user, task, group, outline) do
     case Map.fetch(outline, "rank") do
@@ -721,8 +748,9 @@ defmodule Marskal.Tasks do
   defp new_rank(user, group, {:after, id}), do: Outline.rank_after(user, group, id)
   defp new_rank(user, group, {:before, id}), do: Outline.rank_before(user, group, id)
 
-  # Moving to another location leaves the parent behind: the task goes to
-  # the top of the new location, placed as a new task would be.
+  # Moving to another location leaves the parent and the section behind:
+  # the task goes to the top of the new location, placed as a new task
+  # would be.
   defp detach_on_move(%Ecto.Changeset{valid?: false} = changeset, _user, _task), do: changeset
 
   defp detach_on_move(changeset, user, task) do
@@ -731,10 +759,11 @@ defmodule Marskal.Tasks do
     if moved.inbox == task.inbox and moved.project_id == task.project_id do
       changeset
     else
-      group = %{moved | parent_id: nil}
+      group = %{moved | parent_id: nil, section_id: nil}
 
       changeset
       |> Ecto.Changeset.put_change(:parent_id, nil)
+      |> Ecto.Changeset.put_change(:section_id, nil)
       |> Ecto.Changeset.put_change(:rank, Outline.default_rank(user, group, task.id))
     end
   end

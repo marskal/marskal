@@ -40,7 +40,7 @@ defmodule Marskal.Projects do
   end
 
   @doc """
-  Patch any of title, notes, url, flagged, project_folder_id, state, the dates,
+  Patch any of title, notes, url, flagged, layout, project_folder_id, state, the dates,
   and the review fields in one command. A new review interval without a
   next review day moves that day too (ADR 0026). `at:` is as for `Marskal.Tasks.update_task/5`. Resolving the
   latest occurrence of a series creates the next one (ADR 0007).
