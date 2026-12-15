@@ -32,6 +32,7 @@ defmodule Marskal.Imports.Applier do
   alias Marskal.Imports.Merge
   alias Marskal.Imports.OmnifocusAdapter
   alias Marskal.Imports.TodoistAdapter
+  alias Marskal.Imports.TrelloAdapter
   alias Marskal.ProjectFolders
   alias Marskal.ProjectFolders.ProjectFolder
   alias Marskal.Projects
@@ -132,6 +133,7 @@ defmodule Marskal.Imports.Applier do
   end
 
   defp graph_for(%{source: "todoist"} = batch), do: TodoistAdapter.parse(batch.payload)
+  defp graph_for(%{source: "trello"} = batch), do: TrelloAdapter.parse(batch.payload)
 
   defp graph_for(batch), do: OmnifocusAdapter.parse(batch.payload, filename: batch.filename)
 

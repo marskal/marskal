@@ -3,6 +3,7 @@ defmodule Marskal.Imports.Parser do
 
   alias Marskal.Imports.OmnifocusAdapter
   alias Marskal.Imports.TodoistAdapter
+  alias Marskal.Imports.TrelloAdapter
   alias Marskal.Repo
 
   def call(batch) do
@@ -12,13 +13,16 @@ defmodule Marskal.Imports.Parser do
       batch.source == "todoist" ->
         preview(batch, TodoistAdapter.parse(batch.payload))
 
+      TrelloAdapter.match?(batch.payload) ->
+        preview(batch, TrelloAdapter.parse(batch.payload))
+
       OmnifocusAdapter.match?(batch.payload, batch.filename) ->
         preview(batch, OmnifocusAdapter.parse(batch.payload, filename: batch.filename))
 
       true ->
         fail!(
           batch,
-          "This file is not a supported backup. Export an OmniFocus Backup Document (.ofocus-backup)."
+          "This file is not a supported backup. Choose an OmniFocus backup (.ofocus-backup) or a Trello board exported as JSON."
         )
     end
   rescue
