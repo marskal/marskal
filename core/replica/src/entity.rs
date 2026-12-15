@@ -8,6 +8,7 @@ pub enum Entity {
     RecurrenceSeries,
     ProjectFolder,
     Project,
+    Section,
     Tag,
     Task,
     TaskTag,
@@ -91,6 +92,7 @@ const TASK: &[Column] = &[
     boolean("inbox"),
     text("project_id"),
     text("parent_id"),
+    text("section_id"),
     text("rank"),
     text("defer_until"),
     boolean("deferred_indefinitely"),
@@ -110,6 +112,7 @@ const PROJECT: &[Column] = &[
     text("notes"),
     text("url"),
     boolean("flagged"),
+    text("layout"),
     text("state"),
     text("project_folder_id"),
     text("rank"),
@@ -134,6 +137,16 @@ const PROJECT_FOLDER: &[Column] = &[
     text("parent_id"),
     text("rank"),
     text("state"),
+    text("discarded_at"),
+    text("inserted_at"),
+    text("updated_at"),
+];
+
+const SECTION: &[Column] = &[
+    text("id"),
+    text("project_id"),
+    text("name"),
+    text("rank"),
     text("discarded_at"),
     text("inserted_at"),
     text("updated_at"),
@@ -172,11 +185,12 @@ const PROJECT_TAG: &[Column] = &[
 impl Entity {
     /// Every type, in the order rows are applied: containers first, so a
     /// row usually arrives after the row it refers to.
-    pub const ALL: [Entity; 8] = [
+    pub const ALL: [Entity; 9] = [
         Entity::UserPreferences,
         Entity::RecurrenceSeries,
         Entity::ProjectFolder,
         Entity::Project,
+        Entity::Section,
         Entity::Tag,
         Entity::Task,
         Entity::TaskTag,
@@ -190,6 +204,7 @@ impl Entity {
             Entity::RecurrenceSeries => "recurrence_series",
             Entity::ProjectFolder => "project_folder",
             Entity::Project => "project",
+            Entity::Section => "section",
             Entity::Tag => "tag",
             Entity::Task => "task",
             Entity::TaskTag => "task_tag",
@@ -209,6 +224,7 @@ impl Entity {
             Entity::RecurrenceSeries => "recurrence_series",
             Entity::ProjectFolder => "project_folders",
             Entity::Project => "projects",
+            Entity::Section => "sections",
             Entity::Tag => "tags",
             Entity::Task => "tasks",
             Entity::TaskTag => "task_tags",
@@ -222,6 +238,7 @@ impl Entity {
             Entity::RecurrenceSeries => RECURRENCE_SERIES,
             Entity::ProjectFolder => PROJECT_FOLDER,
             Entity::Project => PROJECT,
+            Entity::Section => SECTION,
             Entity::Tag => TAG,
             Entity::Task => TASK,
             Entity::TaskTag => TASK_TAG,
@@ -253,8 +270,7 @@ impl std::fmt::Display for Entity {
 mod tests {
     use super::Entity;
 
-    // The server's `Marskal.Sync.entity_types/0` lists the same order, with
-    // `section` after `project` once the replica stores sections (ADR 0041).
+    // The server's `Marskal.Sync.entity_types/0` lists the same order.
     #[test]
     fn applies_in_the_servers_order() {
         let names: Vec<&str> = Entity::ALL.iter().map(|entity| entity.as_str()).collect();
@@ -266,6 +282,7 @@ mod tests {
                 "recurrence_series",
                 "project_folder",
                 "project",
+                "section",
                 "tag",
                 "task",
                 "task_tag",

@@ -62,9 +62,20 @@ fn insert(
                 row.insert("inbox".into(), inbox.into());
                 row.insert("project_id".into(), project_id.into());
             }
+            file_section(conn, None, &mut row)?;
             resolve(&mut row, None, at);
         }
         Entity::Project => resolve(&mut row, None, at),
+        Entity::Section => {
+            if !row.contains_key("rank") {
+                let last: Option<String> = conn.query_row(
+                    "SELECT max(rank) FROM sections WHERE project_id IS ?1 AND discarded_at IS NULL",
+                    [text(&row, "project_id")],
+                    |r| r.get(0),
+                )?;
+                row.insert("rank".into(), rank::between(last.as_deref(), None).into());
+            }
+        }
         Entity::Tag => {
             let last: Option<String> = conn.query_row(
                 "SELECT max(rank) FROM tags WHERE parent_id IS ?1 AND discarded_at IS NULL",
@@ -125,6 +136,7 @@ fn patch(
             let current = current.expect("checked above");
             resolve(&mut row, Some(&current), at);
             place_task(conn, id, &current, &mut row)?;
+            file_section(conn, Some(&current), &mut row)?;
         }
         Entity::Project => resolve(&mut row, current.as_ref(), at),
         _ => {}
@@ -189,7 +201,7 @@ fn place_task(
         row.insert("parent_id".into(), Value::Null);
         row.insert(
             "rank".into(),
-            default_rank(conn, None, inbox, project_id.as_deref(), Some(id))?.into(),
+            default_rank(conn, None, inbox, project_id.as_deref(), None, Some(id))?.into(),
         );
     }
 
@@ -203,20 +215,22 @@ pub(crate) fn default_rank(
     parent_id: Option<&str>,
     inbox: bool,
     project_id: Option<&str>,
+    section_id: Option<&str>,
     except: Option<&str>,
 ) -> Result<String> {
     let top = parent_id.is_none() && inbox;
     let sql = format!(
         "SELECT {}(rank) FROM tasks
-         WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3
+         WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3 AND section_id IS ?5
            AND discarded_at IS NULL AND id IS NOT ?4",
         if top { "min" } else { "max" }
     );
 
-    let neighbor: Option<String> =
-        conn.query_row(&sql, params![parent_id, inbox, project_id, except], |r| {
-            r.get(0)
-        })?;
+    let neighbor: Option<String> = conn.query_row(
+        &sql,
+        params![parent_id, inbox, project_id, except, section_id],
+        |r| r.get(0),
+    )?;
 
     let rank = if top {
         rank::between(None, neighbor.as_deref())
@@ -225,6 +239,63 @@ pub(crate) fn default_rank(
     };
 
     rank.ok_or_else(|| Error::Invalid("sibling ranks are out of order".into()))
+}
+
+// A section files only a root task of a project, and only one of that
+// project's live sections (ADR 0041). The server clears it whenever a
+// write makes the task stop being such a root, whatever the command sent;
+// so does this, so the local row matches before the next pull.
+fn file_section(
+    conn: &Connection,
+    current: Option<&Map<String, Value>>,
+    row: &mut Map<String, Value>,
+) -> Result<()> {
+    let field = |name: &str| {
+        row.get(name)
+            .or_else(|| current.and_then(|c| c.get(name)))
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    };
+    let project_id = field("project_id");
+    let root_of_project = field("parent_id").is_none() && project_id.is_some();
+    let moved = current.is_some_and(|c| {
+        row.get("project_id")
+            .is_some_and(|p| Some(p) != c.get("project_id"))
+    });
+
+    if !root_of_project || moved {
+        if field("section_id").is_some() {
+            row.insert("section_id".into(), Value::Null);
+        }
+        return Ok(());
+    }
+
+    if let Some(section) = text(row, "section_id")
+        && !section_in(conn, &section, project_id.as_deref())?
+    {
+        return Err(Error::Invalid(
+            "the section must be a live section of the task's project".into(),
+        ));
+    }
+
+    Ok(())
+}
+
+/// Whether `section_id` names a live section of `project_id`.
+pub(crate) fn section_in(
+    conn: &Connection,
+    section_id: &str,
+    project_id: Option<&str>,
+) -> Result<bool> {
+    Ok(conn
+        .query_row(
+            "SELECT 1 FROM sections
+             WHERE id = ?1 AND project_id IS ?2 AND discarded_at IS NULL",
+            params![section_id, project_id],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some())
 }
 
 // The first resolve sets resolved_at; a later one keeps it (ADR 0014).
@@ -290,6 +361,7 @@ fn discard(conn: &Connection, entity: Entity, id: &str, now: &str) -> Result<()>
                 )?;
             }
         }
+        Entity::Section => unfile(conn, id, now)?,
         // Its occurrences stay, as ordinary tasks (ADR 0007).
         Entity::UserPreferences
         | Entity::RecurrenceSeries
@@ -298,6 +370,50 @@ fn discard(conn: &Connection, entity: Entity, id: &str, now: &str) -> Result<()>
     }
 
     mark_discarded(conn, entity, id, now)
+}
+
+// A removed section's To-Do roots go to the end of the backlog, in their
+// order; its Done and Dropped tasks leave it where they are. No task is
+// discarded (ADR 0041).
+fn unfile(conn: &Connection, section_id: &str, now: &str) -> Result<()> {
+    let mut statement = conn.prepare(
+        "SELECT id, project_id, state, rank FROM tasks
+         WHERE section_id = ?1 AND discarded_at IS NULL
+         ORDER BY rank, id",
+    )?;
+    let filed: Vec<(String, Option<String>, String, Option<String>)> = statement
+        .query_map([section_id], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?
+        .collect::<std::result::Result<_, _>>()?;
+
+    let mut last: Option<Option<String>> = None;
+    for (id, project_id, state, rank) in filed {
+        let rank = if state == "to_do" {
+            let after = match last.take() {
+                Some(last) => last,
+                None => conn.query_row(
+                    "SELECT max(rank) FROM tasks
+                     WHERE parent_id IS NULL AND inbox = 0 AND project_id IS ?1
+                       AND section_id IS NULL AND discarded_at IS NULL",
+                    [&project_id],
+                    |row| row.get(0),
+                )?,
+            };
+            let next = rank::between(after.as_deref(), None)
+                .ok_or_else(|| Error::Invalid("sibling ranks are out of order".into()))?;
+            last = Some(Some(next.clone()));
+            Some(next)
+        } else {
+            rank
+        };
+        conn.execute(
+            "UPDATE tasks SET section_id = NULL, rank = ?2, updated_at = ?3 WHERE id = ?1",
+            params![id, rank, now],
+        )?;
+    }
+
+    Ok(())
 }
 
 fn mark_discarded(conn: &Connection, entity: Entity, id: &str, now: &str) -> Result<()> {
@@ -413,17 +529,19 @@ pub(crate) fn location_of(conn: &Connection, task_id: &str) -> Result<(bool, Opt
     })
 }
 
-/// Where a live task sits in its outline.
+/// Where a live task sits in its outline. A project's root tasks are
+/// grouped by section too (ADR 0041).
 pub(crate) struct OutlinePlace {
     pub parent_id: Option<String>,
     pub inbox: bool,
     pub project_id: Option<String>,
+    pub section_id: Option<String>,
     pub rank: String,
 }
 
 pub(crate) fn outline_place(conn: &Connection, task_id: &str) -> Result<OutlinePlace> {
     conn.query_row(
-        "SELECT parent_id, inbox, project_id, rank FROM tasks
+        "SELECT parent_id, inbox, project_id, section_id, rank FROM tasks
          WHERE id = ?1 AND discarded_at IS NULL",
         [task_id],
         |row| {
@@ -431,7 +549,8 @@ pub(crate) fn outline_place(conn: &Connection, task_id: &str) -> Result<OutlineP
                 parent_id: row.get(0)?,
                 inbox: row.get(1)?,
                 project_id: row.get(2)?,
-                rank: row.get(3)?,
+                section_id: row.get(3)?,
+                rank: row.get(4)?,
             })
         },
     )
@@ -448,10 +567,16 @@ pub(crate) fn previous_sibling(conn: &Connection, place: &OutlinePlace) -> Resul
     Ok(conn
         .query_row(
             "SELECT id FROM tasks
-             WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3
+             WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3 AND section_id IS ?5
                AND discarded_at IS NULL AND rank < ?4
              ORDER BY rank DESC, id DESC LIMIT 1",
-            params![place.parent_id, place.inbox, place.project_id, place.rank],
+            params![
+                place.parent_id,
+                place.inbox,
+                place.project_id,
+                place.rank,
+                place.section_id
+            ],
             |row| row.get(0),
         )
         .optional()?)
@@ -461,9 +586,15 @@ pub(crate) fn previous_sibling(conn: &Connection, place: &OutlinePlace) -> Resul
 pub(crate) fn rank_after(conn: &Connection, place: &OutlinePlace) -> Result<String> {
     let next: Option<String> = conn.query_row(
         "SELECT min(rank) FROM tasks
-         WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3
+         WHERE parent_id IS ?1 AND inbox = ?2 AND project_id IS ?3 AND section_id IS ?5
            AND discarded_at IS NULL AND rank > ?4",
-        params![place.parent_id, place.inbox, place.project_id, place.rank],
+        params![
+            place.parent_id,
+            place.inbox,
+            place.project_id,
+            place.rank,
+            place.section_id
+        ],
         |row| row.get(0),
     )?;
 

@@ -436,12 +436,15 @@ fn a_database_from_before_review_asks_for_a_snapshot() {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
     conn.execute_batch(&format!(
-        "ALTER TABLE projects DROP COLUMN review_interval;
+        "DROP TABLE sections;
+         ALTER TABLE tasks DROP COLUMN section_id;
+         ALTER TABLE projects DROP COLUMN layout;
+         ALTER TABLE projects DROP COLUMN review_interval;
          ALTER TABLE projects DROP COLUMN next_review_on;
          ALTER TABLE projects DROP COLUMN last_reviewed_at;
          ALTER TABLE user_preferences DROP COLUMN default_review_interval;
          PRAGMA user_version = {version};",
-        version = version - 1
+        version = version - 2
     ))
     .unwrap();
     drop(conn);

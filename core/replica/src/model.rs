@@ -57,6 +57,9 @@ pub struct Task {
     pub inbox: bool,
     pub project_id: Option<Uuid>,
     pub parent_id: Option<Uuid>,
+    /// The section of its project a root task is filed in; `None` is the
+    /// backlog (ADR 0041).
+    pub section_id: Option<Uuid>,
     pub rank: Option<String>,
     pub defer_until: Option<String>,
     pub deferred_indefinitely: bool,
@@ -77,6 +80,8 @@ pub struct Project {
     pub notes: Option<String>,
     pub url: Option<String>,
     pub flagged: bool,
+    /// How the project page draws it (ADR 0041).
+    pub layout: Layout,
     pub state: ProjectState,
     pub project_folder_id: Option<Uuid>,
     pub rank: Option<String>,
@@ -94,6 +99,38 @@ pub struct Project {
     pub next_review_on: Option<String>,
     pub last_reviewed_at: Option<String>,
     pub resolved_at: Option<String>,
+    pub discarded_at: Option<String>,
+    pub inserted_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+/// A project drawn as one outline or as a board of columns (ADR 0041).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Layout {
+    #[default]
+    List,
+    Board,
+}
+
+impl Layout {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Layout::List => "list",
+            Layout::Board => "board",
+        }
+    }
+}
+
+/// A named stage or area among a project's root tasks (ADR 0041).
+/// Sections are ordered by rank; a root task names its own in
+/// `section_id`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Section {
+    pub id: Uuid,
+    pub project_id: Uuid,
+    pub name: String,
+    pub rank: Option<String>,
     pub discarded_at: Option<String>,
     pub inserted_at: Option<String>,
     pub updated_at: Option<String>,
