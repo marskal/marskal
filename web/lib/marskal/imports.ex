@@ -12,8 +12,10 @@ defmodule Marskal.Imports do
   alias Marskal.Imports.ApplyJob
   alias Marskal.Imports.BundlePackager
   alias Marskal.Imports.Limits
+  alias Marskal.Imports.OmnifocusAdapter
   alias Marskal.Imports.ParseJob
   alias Marskal.Imports.Todoist
+  alias Marskal.Imports.TrelloAdapter
   alias Marskal.Repo
 
   def list_batches(%User{} = user) do
@@ -55,7 +57,7 @@ defmodule Marskal.Imports do
         {:ok, filename, bytes} ->
           insert_and_enqueue(user, %{
             user_id: user.id,
-            source: "omnifocus",
+            source: upload_source(bytes),
             channel: :file,
             status: :pending,
             filename: filename,
@@ -90,6 +92,11 @@ defmodule Marskal.Imports do
       end
     end
   end
+
+  # The parser settles the source; this names a Trello file from the start,
+  # so one that fails to read is not listed as an OmniFocus import.
+  defp upload_source(bytes),
+    do: if(TrelloAdapter.match?(bytes), do: TrelloAdapter.key(), else: OmnifocusAdapter.key())
 
   defp rate_limit_message, do: "Too many imports in the last hour. Try again later."
 

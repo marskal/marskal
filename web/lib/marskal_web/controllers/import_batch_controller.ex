@@ -17,9 +17,12 @@ defmodule MarskalWeb.ImportBatchController do
       {:error, message} ->
         conn
         |> put_flash(:error, message)
-        |> redirect(to: ~p"/imports/new")
+        |> redirect(to: upload_page(params))
     end
   end
+
+  defp upload_page(%{"from" => "trello"}), do: ~p"/imports/trello"
+  defp upload_page(_params), do: ~p"/imports/new"
 
   def apply(conn, %{"id" => id}) do
     user = conn.assigns.current_scope.user

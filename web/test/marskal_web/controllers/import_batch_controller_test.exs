@@ -146,6 +146,44 @@ defmodule MarskalWeb.ImportBatchControllerTest do
     refute html =~ ~s(http-equiv="refresh")
   end
 
+  test "a Trello board uploads, previews, and applies", %{conn: conn, user: user} do
+    {:ok, view, _html} = live(conn, ~p"/imports")
+    assert has_element?(view, ~s(a[href="/imports/trello"]))
+
+    {:ok, view, _html} = live(conn, ~p"/imports/trello")
+    assert has_element?(view, "#trello-upload input[type=file][accept*=json]")
+
+    conn =
+      post(conn, ~p"/imports", %{
+        "from" => "trello",
+        "import_batch" => %{"payload" => upload(TrelloBoard.json(), "kitchen.json")}
+      })
+
+    batch = last_batch(user)
+    assert redirected_to(conn) == ~p"/imports/#{batch.id}"
+    assert batch.source == "trello"
+
+    html = html_response(get(recycle(conn), ~p"/imports/#{batch.id}"), 200)
+    assert html =~ "Reading the Trello board"
+
+    drain_imports!()
+    assert Repo.reload!(batch).status == :previewed
+
+    html = html_response(get(recycle(conn), ~p"/imports/#{batch.id}"), 200)
+    assert html =~ "Trello import"
+    assert html =~ "Lists become sections"
+
+    post(recycle(conn), ~p"/imports/#{batch.id}/apply")
+    drain_imports!()
+    assert Repo.reload!(batch).status == :applied
+    assert Repo.get_by(Task, user_id: user.id, title: "Pick tiles")
+  end
+
+  test "a Trello upload that fails goes back to the Trello page", %{conn: conn} do
+    conn = post(conn, ~p"/imports", %{"from" => "trello", "import_batch" => %{}})
+    assert redirected_to(conn) == ~p"/imports/trello"
+  end
+
   test "upload ofocus-backup package members as a bundle", %{conn: conn, user: user} do
     {:ok, entries} = :zip.unzip(OmnifocusBackup.tutorial_backup(), [:memory])
     {files, paths} = unzipped_uploads(entries)

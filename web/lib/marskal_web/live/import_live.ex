@@ -154,10 +154,17 @@ defmodule MarskalWeb.ImportLive do
       <%= cond do %>
         <% @live_action == :index -> %>
           <h1>Import</h1>
-          <p class="lede">Bring tasks in from Todoist, or from an OmniFocus backup.</p>
+          <p class="lede">
+            {gettext(
+              "Bring your tasks in from Todoist, from an OmniFocus backup, or from a Trello board."
+            )}
+          </p>
           <p class="actions">
             <.link href={~p"/imports/todoist"} class="btn btn-primary">Import from Todoist</.link>
             <.link navigate={~p"/imports/new"} class="btn">Upload an OmniFocus backup</.link>
+            <.link navigate={~p"/imports/trello"} class="btn">
+              {gettext("Upload a Trello board")}
+            </.link>
           </p>
           <h2 :if={@batches != []}>Recent imports</h2>
           <ul :if={@batches != []} class="import-list">
@@ -170,7 +177,9 @@ defmodule MarskalWeb.ImportLive do
             </li>
           </ul>
           <p :if={@batches == []} class="empty">
-            No imports yet. Import from Todoist, or upload an OmniFocus Backup Document.
+            {gettext(
+              "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup or a Trello board."
+            )}
           </p>
         <% @live_action == :new -> %>
           <p class="lede"><.link navigate={~p"/imports"}>Import</.link></p>
@@ -339,6 +348,27 @@ defmodule MarskalWeb.ImportLive do
               return /\.zip$/i.test(file.name) || /\.ofocus(-backup)?$/i.test(file.name)
             }
           </script>
+        <% @live_action == :trello -> %>
+          <p class="lede"><.link navigate={~p"/imports"}>Import</.link></p>
+          <h1>{gettext("Trello board")}</h1>
+          <p class="lede">
+            {gettext(
+              "In Trello, open the board's menu, choose Print, export, and share, and then Export as JSON. Trello shows the board as text in a new tab: save that page as a file, and choose the file here. Each board becomes a project drawn as a board, with its lists as sections."
+            )}
+          </p>
+          <form id="trello-upload" action={~p"/imports"} method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+            <input type="hidden" name="from" value="trello" />
+            <label for="trello-file">{gettext("Trello board file (.json)")}</label>
+            <input
+              type="file"
+              id="trello-file"
+              name="import_batch[payload]"
+              accept=".json,application/json"
+              required
+            />
+            <button type="submit">{gettext("Upload and preview")}</button>
+          </form>
         <% @live_action == :show && @batch -> %>
           <p class="lede"><.link navigate={~p"/imports"}>Import</.link></p>
           <h1>{source_label(@batch.source)} import</h1>
@@ -461,6 +491,13 @@ defmodule MarskalWeb.ImportLive do
     |> assign(:batch, nil)
   end
 
+  defp apply_action(socket, :trello, _params) do
+    socket
+    |> assign(:page_title, gettext("Upload a Trello board"))
+    |> assign(:batches, [])
+    |> assign(:batch, nil)
+  end
+
   defp apply_action(socket, :show, %{"id" => id}) do
     user = socket.assigns.current_scope.user
 
@@ -499,14 +536,22 @@ defmodule MarskalWeb.ImportLive do
 
   defp source_label("omnifocus"), do: "OmniFocus"
   defp source_label("todoist"), do: "Todoist"
+  defp source_label("trello"), do: "Trello"
   defp source_label(other), do: to_string(other)
 
   defp reading_label(%{source: "todoist"}), do: "Reading your Todoist account…"
+  defp reading_label(%{source: "trello"}), do: gettext("Reading the Trello board…")
   defp reading_label(_batch), do: "Reading the backup…"
 
   defp preview_note(%{source: "todoist"}) do
     gettext(
       "Already-imported items are updated with what changed in Todoist, except where you changed the same thing here. Items you deleted here come back, but sections you removed stay removed. Labels become tags, and sections stay sections. A repeat Marskal cannot read is tagged Import problems. Completed history is not included."
+    )
+  end
+
+  defp preview_note(%{source: "trello"}) do
+    gettext(
+      "Cards you imported before are updated with what changed in Trello, except where you changed the same thing here. Cards you deleted here come back, but sections you removed stay removed. Lists become sections, checklists become subtasks, and labels become tags."
     )
   end
 
