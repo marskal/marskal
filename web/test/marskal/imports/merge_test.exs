@@ -3,7 +3,13 @@ defmodule Marskal.Imports.MergeTest do
 
   alias Marskal.Imports.Merge
 
-  @base %{"title" => "A", "notes" => "n", "inbox" => true, "project_id" => nil}
+  @base %{
+    "title" => "A",
+    "notes" => "n",
+    "inbox" => true,
+    "project_id" => nil,
+    "section_id" => nil
+  }
 
   test "takes the source's change where the user left the field" do
     assert {%{"title" => "B"}, []} =

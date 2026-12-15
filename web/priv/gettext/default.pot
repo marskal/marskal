@@ -246,6 +246,11 @@ msgstr ""
 msgid "Already registered?"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Already-imported items are updated with what changed in Todoist, except where you changed the same thing here. Items you deleted here come back, but sections you removed stay removed. Labels become tags, and sections stay sections. A repeat Marskal cannot read is tagged Import problems. Completed history is not included."
+msgstr ""
+
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "April"
@@ -543,6 +548,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Created"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Created sections"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1774,6 +1784,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Section removed. Its tasks are in the backlog."
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Sections"
 msgstr ""
 
 #: lib/marskal_web/components/settings_components.ex

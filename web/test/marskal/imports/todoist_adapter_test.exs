@@ -37,15 +37,14 @@ defmodule Marskal.Imports.TodoistAdapterTest do
     assert archive.state == "dropped"
 
     assert Enum.map(graph.tags, & &1.name) ==
-             ["Food", "Errand", "Import problems", "Missing repeat rule", "Missing section"]
+             ["Food", "Errand", "Import problems", "Missing repeat rule"]
 
     assert Enum.map(graph.tags, & &1.source_id) ==
              [
                "tag:l1",
                "tag:shared:errand",
                "problem",
-               "problem:missing-recurrence",
-               "problem:missing-section"
+               "problem:missing-recurrence"
              ]
 
     titles = Enum.map(graph.tasks, & &1.title)
@@ -74,9 +73,12 @@ defmodule Marskal.Imports.TodoistAdapterTest do
     copy = Enum.find(graph.tasks, &(&1.title == "Write copy"))
     refute copy.inbox
     assert copy.project_source_id == "project:p1"
-    assert copy.notes == "Home page\n\n---\nImported from Todoist:\n- Section: Now"
-    assert "problem:missing-section" in copy.tag_source_ids
-    assert copy.extras["section"] == "Now"
+    assert copy.notes == "Home page"
+    assert copy.section_source_id == "section:s1"
+    refute Map.has_key?(copy.extras, "section")
+
+    assert [%{source_id: "section:s1", name: "Now", project_source_id: "project:p1"}] =
+             graph.sections
 
     ask = Enum.find(graph.tasks, &(&1.title == "Ask editor"))
     assert ask.parent_source_id == "task:t2"
@@ -84,6 +86,71 @@ defmodule Marskal.Imports.TodoistAdapterTest do
 
     shipped = Enum.find(graph.tasks, &(&1.title == "Shipped"))
     assert shipped.state == "done"
+  end
+
+  test "sections, a board, and an archived section" do
+    graph =
+      TodoistAdapter.parse(
+        Jason.encode!(%{
+          "projects" => [%{"id" => "p", "name" => "Plan", "view_style" => "board"}],
+          "sections" => [
+            %{"id" => "later", "name" => "Later", "project_id" => "p", "section_order" => 2},
+            %{"id" => "now", "name" => "Now", "project_id" => "p", "section_order" => 1},
+            %{"id" => "old", "name" => "Old", "project_id" => "p", "is_archived" => true}
+          ],
+          "items" => [
+            %{"id" => "a", "content" => "Filed", "project_id" => "p", "section_id" => "now"},
+            %{
+              "id" => "b",
+              "content" => "Sub",
+              "project_id" => "p",
+              "parent_id" => "a",
+              "section_id" => "now"
+            },
+            %{"id" => "c", "content" => "Archived", "project_id" => "p", "section_id" => "old"}
+          ]
+        })
+      )
+
+    assert [%{layout: "board"}] = graph.projects
+    assert graph.sections |> Enum.sort_by(& &1.rank) |> Enum.map(& &1.name) == ["Now", "Later"]
+
+    by_title = Map.new(graph.tasks, &{&1.title, &1})
+    assert by_title["Filed"].section_source_id == "section:now"
+    assert by_title["Sub"].section_source_id == nil
+    assert by_title["Archived"].section_source_id == nil
+    assert by_title["Archived"].extras["section"] == "Old"
+    assert by_title["Archived"].tag_source_ids == []
+  end
+
+  test "sections past the cap leave their tasks in the backlog, marked" do
+    max = Marskal.Sections.max_per_project()
+
+    sections =
+      for n <- 1..(max + 1),
+          do: %{"id" => "s#{n}", "name" => "S#{n}", "project_id" => "p", "section_order" => n}
+
+    graph =
+      TodoistAdapter.parse(
+        Jason.encode!(%{
+          "projects" => [%{"id" => "p", "name" => "Plan"}],
+          "sections" => sections,
+          "items" => [
+            %{
+              "id" => "t",
+              "content" => "Last",
+              "project_id" => "p",
+              "section_id" => "s#{max + 1}"
+            }
+          ]
+        })
+      )
+
+    assert length(graph.sections) == max
+    assert [%{project_source_id: "project:p"} = task] = graph.tasks
+    assert task.section_source_id == nil
+    assert "problem:missing-section" in task.tag_source_ids
+    assert task.notes =~ "- Section: S#{max + 1}"
   end
 
   test "a parent with no tasks is only a folder" do

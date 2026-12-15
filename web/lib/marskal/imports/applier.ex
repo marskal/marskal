@@ -17,6 +17,10 @@ defmodule Marskal.Imports.Applier do
   unless it is in a series already. Once it is, the series owns its
   dates: Todoist moves a repeating task's date when it is done there, and
   a re-import does not carry that over.
+
+  Sections are made in each project in source order, and a root task is
+  filed in its own. A section the user removed is not made again
+  (ADR 0013).
   """
 
   import Ecto.Query
@@ -34,10 +38,12 @@ defmodule Marskal.Imports.Applier do
   alias Marskal.Recurrence
   alias Marskal.Recurrence.Series
   alias Marskal.Repo
+  alias Marskal.Sections
+  alias Marskal.Sections.Section
   alias Marskal.Tags
   alias Marskal.Tasks
 
-  @kinds %{"folders" => 0, "projects" => 0, "tasks" => 0, "tags" => 0}
+  @kinds %{"folders" => 0, "projects" => 0, "sections" => 0, "tasks" => 0, "tags" => 0}
 
   def call(batch) do
     batch = batch |> Repo.preload(:user) |> Imports.load_payload()
@@ -60,6 +66,8 @@ defmodule Marskal.Imports.Applier do
     Repo.transaction(fn ->
       acc = %{
         ids: %{},
+        # Each section the import placed, by id, with its project id.
+        sections: %{},
         created: @kinds,
         updated: @kinds,
         skipped: @kinds,
@@ -84,6 +92,11 @@ defmodule Marskal.Imports.Applier do
           {:folder, node}, acc -> apply_folder(batch, node, acc)
           {:project, node}, acc -> apply_project(batch, node, acc)
         end)
+
+      acc =
+        graph.sections
+        |> Enum.sort_by(& &1.rank)
+        |> Enum.reduce(acc, &apply_section(batch, &1, &2))
 
       acc =
         graph.tasks
@@ -489,6 +502,7 @@ defmodule Marskal.Imports.Applier do
       "notes" => node.notes,
       "url" => node.url,
       "flagged" => node.flagged == true,
+      "layout" => node.layout || "list",
       "project_folder_id" => acc.ids[node.folder_source_id],
       "state" => state(node.state)
     }
@@ -526,6 +540,69 @@ defmodule Marskal.Imports.Applier do
     |> outcome(node.title, "projects", patch != %{} or add != [] or remove != [], kept)
   end
 
+  # A section the user removed stays removed: removing is how a section
+  # goes away (ADR 0041), and its tasks went to the backlog then. One whose
+  # project the import made again is made again with it. A project that
+  # is full of sections gets no more, and those tasks go to the backlog.
+  defp apply_section(batch, node, acc) do
+    user = batch.user
+    project_id = acc.ids[node.project_source_id]
+
+    existing =
+      with %ImportItem{section_id: id} = item when is_binary(id) <-
+             Map.get(acc.existing, node.source_id),
+           %Section{project_id: ^project_id} = section <- Repo.get_owned(Section, user, id) do
+        {item, section}
+      end
+
+    case existing do
+      _ when is_nil(project_id) ->
+        count(acc, :skipped, "sections")
+
+      {item, %Section{discarded_at: nil} = section} ->
+        acc |> place_section(node, section) |> update_section(batch, node, item, section)
+
+      {_item, %Section{}} ->
+        count(acc, :skipped, "sections")
+
+      _ ->
+        if length(Sections.list_sections(user, project_id)) < Sections.max_per_project() do
+          attrs = %{"name" => clip(node.name, Section.name_max()), "project_id" => project_id}
+          {:ok, section} = Sections.create_section(user, attrs, Ecto.UUID.generate(version: 7))
+
+          acc
+          |> record!(batch, :section, node, %{section_id: section.id}, section_base(section))
+          |> place_section(node, section)
+          |> count(:created, "sections")
+        else
+          count(acc, :skipped, "sections")
+        end
+    end
+  end
+
+  defp section_base(section), do: Merge.snapshot(:section, section)
+
+  defp place_section(acc, node, section) do
+    acc
+    |> put_id(node, section.id)
+    |> Map.update!(:sections, &Map.put(&1, section.id, section.project_id))
+  end
+
+  defp update_section(acc, batch, node, item, section) do
+    incoming = %{"name" => node.name |> clip(Section.name_max()) |> String.normalize(:nfc)}
+    base = item.fields || base_from_feed(:section, section.id)
+    {patch, kept} = Merge.fields(:section, base, section_base(section), incoming)
+
+    if patch != %{} do
+      {:ok, _} =
+        Sections.update_section(batch.user, section.id, patch, Ecto.UUID.generate(version: 7))
+    end
+
+    acc
+    |> store_base!(item, incoming)
+    |> outcome(node.name, "sections", patch != %{}, kept)
+  end
+
   defp apply_task(batch, node, acc) do
     with %ImportItem{task_id: id} = item <- Map.get(acc.existing, node.source_id),
          %Tasks.Task{} = task <- Tasks.get_task(batch.user, id) do
@@ -554,6 +631,7 @@ defmodule Marskal.Imports.Applier do
   # not create leaves the task in the inbox (ADR 0017).
   defp task_attrs(node, acc, user) do
     project_id = node.project_source_id && acc.ids[node.project_source_id]
+    parent_id = acc.ids[node.parent_source_id]
 
     %{
       "title" => clip(node.title, Tasks.Task.title_max()),
@@ -562,19 +640,30 @@ defmodule Marskal.Imports.Applier do
       "flagged" => node.flagged == true,
       "inbox" => is_nil(project_id),
       "project_id" => project_id,
-      "parent_id" => acc.ids[node.parent_source_id],
+      "parent_id" => parent_id,
+      "section_id" => section_id(node, acc, project_id, parent_id),
       "state" => state(node.state)
     }
     |> Map.merge(dates(node, user))
   end
 
+  # Only a root task of a project is filed in a section, and only in one
+  # the import placed in that project.
+  defp section_id(_node, _acc, _project_id, parent_id) when is_binary(parent_id), do: nil
+
+  defp section_id(node, acc, project_id, nil) do
+    id = acc.ids[node.section_source_id]
+    if project_id && acc.sections[id] == project_id, do: id
+  end
+
   defp update_task(acc, batch, node, item, task) do
     user = batch.user
     desired = task_attrs(node, acc, user)
-    # The changeset leaves the outline to `Tasks`, so the parent goes in here.
+    # The changeset leaves the outline to `Tasks`, so the parent and the
+    # section go in here.
     incoming =
       merged(:task, Tasks.Task.update_changeset(task, desired))
-      |> Map.put("parent_id", desired["parent_id"])
+      |> Map.merge(Map.take(desired, ["parent_id", "section_id"]))
 
     base = item.fields || base_from_feed(:task, task.id)
 
@@ -584,10 +673,21 @@ defmodule Marskal.Imports.Applier do
     {patch, kept} = placeable(user, task, patch, kept)
 
     if patch != %{} do
+      # A move to another project leaves any section (ADR 0041), so the
+      # task is filed in its new project's section once it is there.
+      {patch, section} =
+        if Map.get(patch, "project_id", task.project_id) != task.project_id and
+             is_binary(patch["section_id"]),
+           do: {Map.delete(patch, "section_id"), %{"section_id" => patch["section_id"]}},
+           else: {patch, nil}
+
       {:ok, _} =
         Tasks.patch_task(user, task.id, patch, Ecto.UUID.generate(version: 7),
           at: desired["resolved_at"]
         )
+
+      if section,
+        do: {:ok, _} = Tasks.patch_task(user, task.id, section, Ecto.UUID.generate(version: 7))
     end
 
     repeat!(user, Tasks.get_task(user, task.id), node)
@@ -682,6 +782,7 @@ defmodule Marskal.Imports.Applier do
         :task -> {"task", %Tasks.Task{}}
         :project -> {"project", %Projects.Project{}}
         :folder -> {"project_folder", %ProjectFolder{}}
+        :section -> {"section", %Section{}}
         :tag -> {"tag", %Tags.Tag{}}
       end
 

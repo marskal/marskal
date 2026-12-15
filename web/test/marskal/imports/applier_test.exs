@@ -231,12 +231,14 @@ defmodule Marskal.Imports.ApplierTest do
 
     batch = preview_todoist!(user)
     assert batch.status == :previewed
-    assert batch.stats["tags"] == 5
+    assert batch.stats["tags"] == 4
+    assert batch.stats["sections"] == 1
     assert batch.external_account == "ada@marskal.example"
 
     assert {:ok, applied} = Applier.call(batch)
     assert applied.stats["created"]["tasks"] == 4
-    assert applied.stats["created"]["tags"] == 4
+    assert applied.stats["created"]["tags"] == 3
+    assert applied.stats["created"]["sections"] == 1
     assert applied.stats["skipped"]["tags"] == 1
     assert Imports.load_payload(applied).payload == nil
 
@@ -266,8 +268,7 @@ defmodule Marskal.Imports.ApplierTest do
              "Errand",
              "Food",
              "Import problems",
-             "Missing repeat rule",
-             "Missing section"
+             "Missing repeat rule"
            ]
 
     again = preview_todoist!(user)

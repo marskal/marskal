@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats)
+Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections)
 
 The framework stands and is ported to Elixir ([ADR 0016](0016-elixir-phoenix-web.md)):
 `Imports.Graph`, `Imports.OmnifocusAdapter`, and Oban jobs in place of Active
@@ -56,8 +56,9 @@ without a second pipeline. Competing formats differ; Marskal’s model does not
   Folders, projects, and subtasks keep their `child_order`; Todoist orders
   workspace folders apart from the projects beside them, so where those
   meet the order is a guess. A due date is Planned and a deadline Due.
-  Priority is a flag or a tag (ADR 0025). Section, order key, the due date's zone, and
-  the repeat text stay in `extras`. Completed-task history is not in the
+  Priority is a flag or a tag (ADR 0025). Sections are sections, and a
+  project with the board view is a board (ADR 0041, amended below). Order
+  key, the due date's zone, and the repeat text stay in `extras`. Completed-task history is not in the
   sync snapshot and is not imported.
 
 ### Re-import updates (amended 2026-10-04)
@@ -165,6 +166,30 @@ beside it. `Marskal.Imports.OmnifocusRecurrence` reads it into a rule
   repeat without the date it moves, stays a Missing recurrence problem.
 - Re-import works as for Todoist: a task or project becomes a first
   occurrence once, and its series then owns its dates.
+
+### Sections (amended 2026-12-16)
+
+The graph carries a project's sections (ADR 0041), and a project's
+layout, `list` or `board`.
+
+- A section node names its project and its rank. A task names its section;
+  only a root task of that project is filed in it, as the database
+  requires. Sections past the cap of one project
+  (`Marskal.Sections.max_per_project/0`) are not made, and their root
+  tasks go to the backlog with a **Missing section** problem.
+- An archived section is not made: an empty column that never goes away
+  helps no one. Its tasks go to the backlog, with the section's name in
+  `extras`.
+- Re-import merges a section's name, and a project's layout, as fields.
+  A task's section merges with its location, as one group: a move
+  between sections in the source moves the task, unless the user moved it.
+  The source's order of sections is used only when they are made.
+- A section the user **removed** stays removed, unlike every other item:
+  removing is the only way a section goes away, and it already sent its
+  tasks to the backlog. A section whose project the import made again is
+  made again with it.
+- Todoist sections and its board view map here, so a Todoist task is no
+  longer marked Missing section for having one.
 
 ## Consequences
 

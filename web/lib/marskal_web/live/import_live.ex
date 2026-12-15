@@ -369,6 +369,9 @@ defmodule MarskalWeb.ImportLive do
                 <dt>Projects</dt><dd>{stat(@batch, "projects")}</dd>
               </div>
               <div>
+                <dt>{gettext("Sections")}</dt><dd>{stat(@batch, "sections")}</dd>
+              </div>
+              <div>
                 <dt>Tasks</dt><dd>{stat(@batch, "tasks")}</dd>
               </div>
               <div>
@@ -396,6 +399,9 @@ defmodule MarskalWeb.ImportLive do
               </div>
               <div>
                 <dt>Created projects</dt><dd>{created(@batch, "projects")}</dd>
+              </div>
+              <div>
+                <dt>{gettext("Created sections")}</dt><dd>{created(@batch, "sections")}</dd>
               </div>
               <div>
                 <dt>Created tasks</dt><dd>{created(@batch, "tasks")}</dd>
@@ -499,7 +505,9 @@ defmodule MarskalWeb.ImportLive do
   defp reading_label(_batch), do: "Reading the backup…"
 
   defp preview_note(%{source: "todoist"}) do
-    "Already-imported items are updated with what changed in Todoist, except where you changed the same thing here. Items you deleted here come back. Labels become tags. Sections and recurrence cannot be brought over yet; those tasks are tagged Import problems. Completed history is not included."
+    gettext(
+      "Already-imported items are updated with what changed in Todoist, except where you changed the same thing here. Items you deleted here come back, but sections you removed stay removed. Labels become tags, and sections stay sections. A repeat Marskal cannot read is tagged Import problems. Completed history is not included."
+    )
   end
 
   defp preview_note(_batch) do

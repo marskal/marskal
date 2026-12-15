@@ -8,9 +8,11 @@ defmodule Marskal.Imports.TodoistAdapter do
   "<name> tasks" inside the folder. A parent cycle is cut so the folders
   still form a tree. A Todoist due date is planned, and a deadline is
   due. A repeat in a form `Marskal.Imports.TodoistRecurrence` reads
-  becomes a rule on the planned date. The section, and a repeat it cannot
-  read, have no column: they stay in extras, and the task is marked for
-  the user to fix (`Marskal.Imports.Problems`). Labels become tags. Completed-task
+  becomes a rule on the planned date. Sections are sections (ADR 0041),
+  and a project shown as a board is a board; an archived section is not
+  made, and its tasks go to the backlog. A repeat it cannot read stays in
+  extras, and the task is marked for the user to fix
+  (`Marskal.Imports.Problems`). Labels become tags. Completed-task
   history is not in the snapshot. Titles are Markdown: their links move
   to the URL (`Marskal.Imports.TitleLinks`).
 
@@ -23,6 +25,7 @@ defmodule Marskal.Imports.TodoistAdapter do
   alias Marskal.Imports.Limits
   alias Marskal.Imports.Problems
   alias Marskal.Imports.ProjectNode
+  alias Marskal.Imports.SectionNode
   alias Marskal.Imports.TagNode
   alias Marskal.Imports.TaskNode
   alias Marskal.Imports.TitleLinks
@@ -48,6 +51,8 @@ defmodule Marskal.Imports.TodoistAdapter do
 
     inbox = inbox_ids(projects, snapshot["user"])
     section_names = section_names(sections)
+    section_nodes = section_nodes(sections)
+    placed = MapSet.new(section_nodes, & &1.source_id)
     {tag_nodes, label_ids} = tags(labels, items)
     {folder_nodes, project_nodes} = structure(folders, projects, items, inbox)
     project_ids = MapSet.new(project_nodes, & &1.source_id)
@@ -56,13 +61,15 @@ defmodule Marskal.Imports.TodoistAdapter do
       source: "todoist",
       folders: folder_nodes,
       projects: project_nodes,
+      sections: section_nodes,
       tags: tag_nodes,
       tasks:
         items
         |> Enum.reject(&deleted?/1)
         |> sort_by("child_order", "content")
-        |> Enum.flat_map(&task_node(&1, inbox, project_ids, section_names, label_ids))
+        |> Enum.flat_map(&task_node(&1, inbox, project_ids, {section_names, placed}, label_ids))
     }
+    |> Graph.fit_sections()
     |> Problems.mark("Todoist")
   end
 
@@ -178,6 +185,7 @@ defmodule Marskal.Imports.TodoistAdapter do
             notes: notes,
             url: url,
             folder_source_id: project_folder_id(id),
+            layout: layout(row),
             state: project_state(row),
             # First in its folder, above the sub-projects, as in Todoist.
             rank: -1,
@@ -193,6 +201,7 @@ defmodule Marskal.Imports.TodoistAdapter do
             notes: notes,
             url: url,
             folder_source_id: placed_folder(id, row, parents),
+            layout: layout(row),
             state: project_state(row),
             rank: order_rank(row["child_order"]),
             extras: project_extras(row)
@@ -209,6 +218,9 @@ defmodule Marskal.Imports.TodoistAdapter do
       parent_id -> project_folder_id(parent_id)
     end
   end
+
+  defp layout(%{"view_style" => "board"}), do: "board"
+  defp layout(_row), do: nil
 
   defp project_extras(row) do
     %{}
@@ -278,9 +290,11 @@ defmodule Marskal.Imports.TodoistAdapter do
     end
   end
 
-  defp task(row, inbox?, project_source_id, section_names, label_ids) do
+  defp task(row, inbox?, project_source_id, {section_names, placed}, label_ids) do
     parent = source_id("task", row["parent_id"])
-    section = section_names[string_id(row["section_id"])]
+    section_source_id = source_id("section", row["section_id"])
+    placed? = MapSet.member?(placed, section_source_id)
+    section = if not placed?, do: section_names[string_id(row["section_id"])]
     repeat = repeat(row["due"])
     recurrence = recurrence(repeat, row["due"])
     names = label_names(row)
@@ -294,6 +308,7 @@ defmodule Marskal.Imports.TodoistAdapter do
       inbox: inbox?,
       project_source_id: project_source_id,
       parent_source_id: parent,
+      section_source_id: if(placed?, do: section_source_id),
       flagged: row["priority"] == 4,
       state: if(done?(row), do: "done", else: "to_do"),
       planned: date_value(row["due"]),
@@ -311,8 +326,7 @@ defmodule Marskal.Imports.TodoistAdapter do
       problems:
         Enum.reject(
           [
-            repeat && is_nil(recurrence) && {:missing_recurrence, "Repeat", repeat},
-            section && {:missing_section, "Section", section}
+            repeat && is_nil(recurrence) && {:missing_recurrence, "Repeat", repeat}
           ],
           &(&1 in [nil, false])
         )
@@ -368,6 +382,29 @@ defmodule Marskal.Imports.TodoistAdapter do
       2 -> names ++ ["Priority 3"]
       _ -> names
     end
+  end
+
+  # A live section, in its project. An archived one is not made: its tasks
+  # go to the backlog, with the section's name in extras.
+  defp section_nodes(sections) do
+    sections
+    |> Enum.reject(&(deleted?(&1) or &1["is_archived"] == true))
+    |> Enum.flat_map(fn row ->
+      case {source_id("section", row["id"]), source_id("project", row["project_id"])} do
+        {id, project} when is_binary(id) and is_binary(project) ->
+          [
+            %SectionNode{
+              source_id: id,
+              name: blank(row["name"], "Untitled"),
+              project_source_id: project,
+              rank: order_rank(row["section_order"])
+            }
+          ]
+
+        _ ->
+          []
+      end
+    end)
   end
 
   defp section_names(sections) do

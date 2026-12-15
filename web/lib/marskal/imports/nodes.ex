@@ -18,6 +18,8 @@ defmodule Marskal.Imports.ProjectNode do
     :defer_until,
     :planned,
     :due,
+    # "list" or "board" (ADR 0041); nil keeps the default.
+    :layout,
     :resolved_at,
     # As on a task node: the project becomes the series' first occurrence.
     :recurrence,
@@ -41,6 +43,8 @@ defmodule Marskal.Imports.TaskNode do
     :inbox,
     :project_source_id,
     :parent_source_id,
+    # A section of the task's project, for a root task (ADR 0041).
+    :section_source_id,
     :state,
     :defer_until,
     :planned,
@@ -61,4 +65,11 @@ defmodule Marskal.Imports.TagNode do
   @moduledoc false
   # rank is the source's sibling order; siblings are created in that order.
   defstruct [:source_id, :name, :parent_source_id, :state, rank: 0, extras: %{}]
+end
+
+defmodule Marskal.Imports.SectionNode do
+  @moduledoc false
+  # A section of the project `project_source_id` (ADR 0041). rank is the
+  # source's order among that project's sections.
+  defstruct [:source_id, :name, :project_source_id, rank: 0, extras: %{}]
 end
