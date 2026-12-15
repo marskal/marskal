@@ -74,6 +74,17 @@ jobs:
           key: mix-${{ runner.os }}-${{ hashFiles('web/mix.lock', 'web/devenv.lock') }}
           restore-keys: mix-${{ runner.os }}-
 
+      # ex_cldr downloads each locale's data into priv/cldr when it compiles
+      # Marskal.Cldr, and priv/cldr is not committed. One dropped download
+      # fails the build, so the files are kept here. A new ex_cldr version
+      # (mix.lock) or locale list (cldr.ex) starts from the last set, and
+      # only what is missing is downloaded.
+      - uses: actions/cache@v6
+        with:
+          path: web/priv/cldr
+          key: cldr-${{ hashFiles('web/mix.lock', 'web/lib/marskal/cldr.ex') }}
+          restore-keys: cldr-
+
       # Dialyzer's PLTs (priv/plts, see mix.exs) hold Erlang's store path,
       # and Dialyxir trusts one whose name matches the Erlang version. A new
       # devenv.lock can keep the version and move the path, so a PLT is
