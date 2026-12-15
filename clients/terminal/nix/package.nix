@@ -8,14 +8,17 @@
 
   SQLite comes from nixpkgs: its cargo setup hook sets
   LIBSQLITE3_SYS_USE_PKG_CONFIG, which makes rusqlite link the system
-  library instead of building its `bundled` copy. Everything else native
-  is built from source by Cargo: TLS (rustls), and the keychain (zbus on
-  Linux, the Security framework on macOS, which the darwin stdenv's SDK
-  provides).
+  library instead of building its `bundled` copy. AWS-LC, the crypto
+  behind rustls, comes from nixpkgs the same way: the hook sets
+  AWS_LC_SYS_USE_SYSTEM, and aws-lc-sys then refuses to build its own
+  copy. Everything else native is built from source by Cargo: the rest of
+  TLS (rustls), and the keychain (zbus on Linux, the Security framework
+  on macOS, which the darwin stdenv's SDK provides).
 */
 {
   lib,
   rustPlatform,
+  aws-lc,
   pkg-config,
   sqlite,
 }:
@@ -46,7 +49,10 @@ rustPlatform.buildRustPackage {
   buildAndTestSubdir = "clients/terminal";
 
   nativeBuildInputs = [ pkg-config ];
-  buildInputs = [ sqlite ];
+  buildInputs = [
+    aws-lc
+    sqlite
+  ];
 
   meta = {
     description = "Marskal tasks from the terminal, for people and agents";
