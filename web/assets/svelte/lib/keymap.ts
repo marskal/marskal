@@ -110,6 +110,40 @@ export function binding(event: KeyboardEvent, map: Keymap): Action | Prefix | nu
   return vim[event.key] ?? null
 }
 
+/** What a key does on a board's card or a section heading (ADR 0041). */
+export type BoardAction = Action | "column-prev" | "column-next"
+
+/**
+ * The action a key press means on a board card or a section heading in
+ * `map`. Tab moves browser focus there, and does not indent. Alt-Left and
+ * Alt-Right (`H` and `L` Vim-style) move the card a column, or the heading
+ * among the sections; Alt-Up and Alt-Down (`K`, `J`) reorder.
+ */
+export function boardBinding(event: KeyboardEvent, map: Keymap): BoardAction | Prefix | null {
+  const cmd = command(event)
+  if (event.key === "Tab") return null
+  if (event.altKey && !cmd) {
+    if (event.key === "ArrowUp") return "sibling-up"
+    if (event.key === "ArrowDown") return "sibling-down"
+    if (event.key === "ArrowLeft") return "column-prev"
+    if (event.key === "ArrowRight") return "column-next"
+    return null
+  }
+  if (cmd || event.altKey) return null
+
+  const action = shared[event.key]
+  if (action) return action
+  if (map !== "vim") return null
+  if (event.key === "g" || event.key === "d") return event.key
+  if (event.key === "H") return "column-prev"
+  if (event.key === "L") return "column-next"
+  if (event.key === ">" || event.key === "<") return null
+  return vim[event.key] ?? null
+}
+
+/** `s` adds a section on a project page, outside a field (ADR 0041). */
+export const addSectionKey = (event: KeyboardEvent) => event.key === "s" && plain(event) && !typing(event.target)
+
 // The global keys, on any page.
 
 /** Go to (ADR 0033): Cmd-K anywhere, even in a field; `/` outside one. */
@@ -166,6 +200,13 @@ export function helpRows(): HelpRow[] {
     { action: t("New task below"), keys: ["n"], vim: ["o"] },
     { action: t("New task above"), keys: [], vim: ["O"] },
     { action: t("Edit in the inspector"), keys: [t("Enter")], vim: [] },
+    {
+      action: t("Move a card to the previous or next column"),
+      keys: [{ chord: ["Alt", "←"] }, { chord: ["Alt", "→"] }],
+      vim: ["H", "L"],
+    },
+    { action: t("Add a section"), keys: ["s"], vim: [] },
+    { action: t("Rename a focused section"), keys: [t("Enter")], vim: [] },
     { action: t("Go to the list"), keys: ["↓", t("Esc")], vim: ["j"] },
     { action: t("Go to the sidebar, from a top row"), keys: ["←"], vim: ["h"] },
     { action: t("Back from the sidebar"), keys: ["→"], vim: ["l"] },

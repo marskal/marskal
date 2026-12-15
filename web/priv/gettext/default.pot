@@ -11,6 +11,13 @@
 msgid ""
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "%{count} subtask"
+msgid_plural "%{count} subtasks"
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/marskal_web/date_fields.ex
 #, elixir-autogen, elixir-format
 msgid "%{day}, %{time}"
@@ -188,12 +195,22 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Add a section"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Add a tag…"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Add a task"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Add a task to %{name}"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -258,6 +275,16 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Back to Review"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Backlog"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Board"
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
@@ -389,6 +416,12 @@ msgid "Could not add task."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not add the section."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add the task."
@@ -441,6 +474,24 @@ msgstr ""
 #: lib/marskal_web/shell/nav_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that there."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not move the section."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not remove the section."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Could not rename the section."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -589,6 +640,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Done"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Done in the last 7 days. Show Done to see the rest."
 msgstr ""
 
 #: lib/marskal_web/live/import_live.ex
@@ -1048,9 +1104,19 @@ msgid "Last reviewed %{day}."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Layout"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Light"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "List"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1142,7 +1208,27 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Move a card to the previous or next column"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Move among siblings"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Moved to %{name}."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Moved to Done."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Moved to the backlog."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1201,6 +1287,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "New projects are reviewed"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "New subtask"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1592,7 +1683,17 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Rename a focused section"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Reopen"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Reopened."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1663,6 +1764,16 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Saving..."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Section name"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Section removed. Its tasks are in the backlog."
 msgstr ""
 
 #: lib/marskal_web/components/settings_components.ex
@@ -1922,6 +2033,11 @@ msgstr ""
 msgid "That project is not available."
 msgstr ""
 
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "That section is not available."
+msgstr ""
+
 #: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "That tag is not available."
@@ -1990,6 +2106,11 @@ msgstr ""
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Theme"
+msgstr ""
+
+#: lib/marskal_web/controllers/project_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "This project already has as many sections as it can."
 msgstr ""
 
 #: lib/marskal_web/shell/repeat_controller.ex

@@ -30,7 +30,7 @@
   import type { Snippet } from "svelte"
   import { tick, untrack } from "svelte"
   import type { Attachment } from "svelte/attachments"
-  import { SvelteMap, SvelteSet } from "svelte/reactivity"
+  import { SvelteMap } from "svelte/reactivity"
   import { endDraft, startDraft, type Draft, type DraftPlace } from "../../lib/draft.svelte"
   import { binding, focusNew, outlineOnly, sequences, sequenceWait, typing, type Action, type Keymap, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
@@ -38,6 +38,7 @@
   import { toast } from "../../lib/toast.svelte"
   import type { SharedProps } from "../../lib/types"
   import { uuidv7 } from "../../lib/uuidv7"
+  import { collapsed, toggleCollapsed } from "./collapsed.svelte"
   import { belowResolved, lingering, resolvedRow } from "./kept"
   import NewRow from "./NewRow.svelte"
   import {
@@ -71,6 +72,10 @@
     empty?: Snippet
     /** Bindable: how many rows are on screen, rows kept after resolving included. */
     count?: number
+    /** A project's section the list shows (null: the backlog), where new tasks go (ADR 0041). */
+    section?: string | null
+    /** Up from the first row or Down from the last: true if the page moved focus on. */
+    onedge?: (direction: "up" | "down") => boolean
   }
 
   let {
@@ -83,6 +88,8 @@
     pageSize = null,
     empty,
     count = $bindable(0),
+    section,
+    onedge,
   }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
@@ -194,30 +201,8 @@
     return () => window.removeEventListener("marskal:task-state", onState)
   })
 
-  // Collapsed rows are kept per browser.
-  const collapsedKey = "marskal:outline:collapsed"
-  const collapsed = new SvelteSet<string>(loadCollapsed())
-
-  function loadCollapsed(): string[] {
-    try {
-      const ids: unknown = JSON.parse(localStorage.getItem(collapsedKey) ?? "[]")
-      return Array.isArray(ids) ? ids.filter((value) => typeof value === "string") : []
-    } catch {
-      return []
-    }
-  }
-
-  function toggle(row: Row) {
-    if (collapsed.has(row.id)) collapsed.delete(row.id)
-    else collapsed.add(row.id)
-    try {
-      // Saved afresh from storage, so another list's rows are kept too.
-      const others = loadCollapsed().filter((other) => other !== row.id)
-      localStorage.setItem(collapsedKey, JSON.stringify(collapsed.has(row.id) ? [...others, row.id] : others))
-    } catch {
-      // Private windows may refuse storage; the outline still works.
-    }
-  }
+  // Collapsed rows are kept per browser (collapsed.svelte.ts).
+  const toggle = (row: Row) => toggleCollapsed(row.id)
 
   const shaped = $derived(shape(rows, mode))
   const visible = $derived(nested ? uncollapsed(shaped, collapsed) : shaped)
@@ -403,6 +388,8 @@
       if (target.dataset.inspectId) select(target.dataset.inspectId)
       return
     }
+    if (!target && name === "move-prev" && onedge?.("up")) return
+    if (!target && name === "move-next" && !shown.more && onedge?.("down")) return
     // Down at the last row loads the next page and steps into it. End
     // stays put: a long list does not load the rest to jump to the end.
     if (name === "move-next" && shown.more) {
@@ -554,7 +541,12 @@
 
   async function save(state: NewRowState, title: string) {
     const to = newPlace(state)
-    const result = await writes.create(state.draft.id, title, to, { project_id: place.project_id ?? null, inbox: place.inbox ?? false })
+    const filed = section === undefined ? {} : { section_id: section }
+    const result = await writes.create(state.draft.id, title, to && { ...to, ...filed }, {
+      project_id: place.project_id ?? null,
+      inbox: place.inbox ?? false,
+      ...filed,
+    })
     if (!result.ok) toast("error", Object.values(result.errors)[0] ?? t("Could not add the task."))
     return result.ok
   }
@@ -669,8 +661,9 @@
         }),
         dropTargetForElements({
           element,
-          // Not onto itself or into its own subtree.
-          canDrop: ({ source }) => typeof source.data.id === "string" && !within(rows, row.id, source.data.id),
+          // Not onto itself or into its own subtree, nor from another list.
+          canDrop: ({ source }) =>
+            typeof source.data.id === "string" && byId.has(source.data.id) && !within(rows, row.id, source.data.id),
           getData: ({ input, element }) =>
             attachInstruction(
               { id: row.id },

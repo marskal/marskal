@@ -102,6 +102,30 @@ closes the inspector and the phone navigation.
 - A folder's page and a tag's page list what is inside as the same outline,
   with the same keys.
 
+### Project boards and sections (2026-12-15)
+
+ADR 0041 adds a board layout and section headings to the project page.
+
+- On a board the focus stops are cards and column headings, so an empty
+  column is reached through its heading. Up, Down, Home, End (`k`, `j`,
+  `gg`, `G`) move within a column. Left and Right (`h`, `l`) collapse and
+  expand a card's subtasks, or go to the previous or next column; Left
+  from the first column goes to the sidebar.
+- Alt-Left and Alt-Right (`H`, `L`) move a card one column. Right of the
+  last section is Done; on a Done card, Alt-Left reopens it into its own
+  section. Alt-Up and Alt-Down (`K`, `J`) reorder within Backlog or a
+  section. Space, Delete, `f`, `n`, `o`, `O`, and Enter act on the card as
+  on a row; `n` below a card with its subtasks showing adds its first
+  subtask.
+- Tab moves browser focus on a board. It does not indent, and `>` and `<`
+  do nothing there.
+- On a focused section heading, in either layout: Enter renames it,
+  Delete, Backspace, or `dd` removes it, and Alt-Left and Alt-Right (`H`,
+  `L`) move it among the sections. In the list, Alt-Up and Alt-Down move
+  it too. Up and Down go on between a heading and the outlines around it.
+- `s` adds a section on any project page. In list layout each heading's
+  outline keeps the outline keys, `H` and `L` included.
+
 ## Consequences
 
 - A task that the key resolves stays on the list until the user leaves the
