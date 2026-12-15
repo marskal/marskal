@@ -68,6 +68,7 @@ defmodule MarskalWeb.TaskProps do
       crumb: parent && parent.title,
       inbox: task.inbox,
       project_id: task.project_id,
+      section_id: task.section_id,
       url: task.url,
       url_safe: Marskal.Url.safe?(task.url),
       notes_html: notes_html(task.notes),

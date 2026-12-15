@@ -15,6 +15,8 @@ export type Row = {
   crumb: string | null
   inbox: boolean
   project_id: string | null
+  /** The section a project's root task is filed in (ADR 0041). */
+  section_id: string | null
   url: string | null
   url_safe: boolean
   notes_html: string | null
@@ -38,11 +40,23 @@ export type Mode = "flat" | "outline" | "nested"
 /** A row as the list shows it: its depth, and whether it has subtasks. */
 export type Shown = { row: Row; depth: number; children: boolean }
 
-/** Where a task goes: under `parent_id`, right after `after_id` (nil: first). */
-export type Place = { parent_id: string | null; after_id: string | null }
+/**
+ * Where a task goes: under `parent_id`, right after `after_id` (nil:
+ * first). At the top of a project, first goes in `section_id` when it is
+ * given (nil: the backlog), and `state` reopens a Done card (ADR 0041).
+ */
+export type Place = { parent_id: string | null; after_id: string | null; section_id?: string | null; state?: "to_do" }
 
-/** A new task's place: as `Place`, or right before `before_id`. */
-export type NewPlace = { parent_id: string | null; after_id?: string | null; before_id?: string | null }
+/**
+ * A new task's place: as `Place`, or right before `before_id`. A root with
+ * neither goes last.
+ */
+export type NewPlace = {
+  parent_id: string | null
+  after_id?: string | null
+  before_id?: string | null
+  section_id?: string | null
+}
 
 /** A row for a task the client is adding, until the server's takes its place. */
 export function draftRow(id: string, title: string, parent_id: string | null, base: Partial<Row> = {}): Row {
@@ -54,6 +68,7 @@ export function draftRow(id: string, title: string, parent_id: string | null, ba
     crumb: null,
     inbox: false,
     project_id: null,
+    section_id: null,
     url: null,
     url_safe: false,
     notes_html: null,
@@ -168,9 +183,18 @@ function indexAfter(rows: Row[], parent_id: string | null, after_id: string | nu
  * `rows`, in outline order, with `id` and its subtree moved to `place`:
  * what the server will answer, shown before it does.
  */
-export function placeRow(rows: Row[], id: string, { parent_id, after_id }: Place): Row[] {
+export function placeRow(rows: Row[], id: string, { parent_id, after_id, section_id, state }: Place): Row[] {
   const moving = new Set(subtree(rows, id).map((row) => row.id))
-  const block = rows.filter((row) => moving.has(row.id)).map((row) => (row.id === id ? { ...row, parent_id } : row))
+  const after = after_id ? rows.find((row) => row.id === after_id) : undefined
+  // At the top of a project the section goes with the place; below, none.
+  const section = parent_id ? null : after ? after.section_id : section_id
+  const moved = (row: Row): Row => ({
+    ...row,
+    parent_id,
+    ...(section === undefined ? {} : { section_id: section }),
+    ...(state ? { state } : {}),
+  })
+  const block = rows.filter((row) => moving.has(row.id)).map((row) => (row.id === id ? moved(row) : row))
   const rest = rows.filter((row) => !moving.has(row.id))
   const index = indexAfter(rest, parent_id, after_id)
   return [...rest.slice(0, index), ...block, ...rest.slice(index)]
@@ -178,7 +202,7 @@ export function placeRow(rows: Row[], id: string, { parent_id, after_id }: Place
 
 /** `rows` with a new one at `place`; with no place given, last. */
 export function insertRow(rows: Row[], row: Row, place: NewPlace | null): Row[] {
-  if (!place) return [...rows, row]
+  if (!place || (!place.parent_id && !place.after_id && !place.before_id)) return [...rows, row]
   let index: number
   if (place.before_id) index = rows.findIndex((other) => other.id === place.before_id)
   else index = indexAfter(rows, place.parent_id, place.after_id)
@@ -210,5 +234,23 @@ export function siblingGroups(rows: Row[]): Map<string, Node[]> {
     }
   }
   walk(tree(rows))
+  return groups
+}
+
+/**
+ * `rows`, in outline order, by the section each root is filed in: `null`
+ * for the backlog, and for a section not in `sections`, such as one just
+ * removed. Subtasks go with their root (ADR 0041).
+ */
+export function bySection(rows: Row[], sections: string[]): Map<string | null, Row[]> {
+  const known = new Set(sections)
+  const groups = new Map<string | null, Row[]>([[null, []], ...sections.map((id): [string, Row[]] => [id, []])])
+  const of = new Map<string, string | null>()
+  for (const row of rows) {
+    const parent = row.parent_id ? of.get(row.parent_id) : undefined
+    const key = parent !== undefined ? parent : row.section_id && known.has(row.section_id) ? row.section_id : null
+    of.set(row.id, key)
+    groups.get(key)!.push(row)
+  }
   return groups
 }

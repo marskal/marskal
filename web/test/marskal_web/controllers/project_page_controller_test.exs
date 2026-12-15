@@ -5,7 +5,10 @@ defmodule MarskalWeb.ProjectPageControllerTest do
   import Phoenix.ChannelTest
   import Marskal.AccountsFixtures
 
+  import Ecto.Query, only: [from: 2]
+
   alias Marskal.Projects
+  alias Marskal.Sections
   alias Marskal.Tasks
 
   setup %{conn: conn} do
@@ -423,6 +426,223 @@ defmodule MarskalWeb.ProjectPageControllerTest do
       conn = post(recycle(conn), ~p"/projects/#{other.id}/reviewed", %{})
       assert json_response(conn, 200) == %{"to" => "/review"}
       assert get_session(conn, "phoenix_flash") == %{"info" => "Every project due is reviewed."}
+    end
+  end
+
+  describe "sections and the board (ADR 0041)" do
+    setup %{user: user, project: project} do
+      {:ok, doing} =
+        Sections.create_section(user, %{"name" => "Doing", "project_id" => project.id}, command())
+
+      %{doing: doing}
+    end
+
+    defp task(user, project, title, attrs \\ %{}) do
+      {:ok, task} =
+        Tasks.create_task(
+          user,
+          Map.merge(%{"title" => title, "project_id" => project.id}, attrs),
+          command()
+        )
+
+      task
+    end
+
+    test "the props carry the layout, the sections, and each task's section", %{
+      conn: conn,
+      user: user,
+      project: project,
+      doing: doing
+    } do
+      task(user, project, "Plan", %{"section_id" => doing.id})
+
+      props = conn |> get(~p"/projects/#{project.id}") |> inertia_props()
+
+      assert props.project.layout == :list
+      assert props.sections == [%{id: doing.id, name: "Doing"}]
+      assert [%{title: "Plan", section_id: section_id}] = props.tasks
+      assert section_id == doing.id
+      assert props.done == []
+    end
+
+    test "the layout switch patches the project", %{conn: conn, user: user, project: project} do
+      conn = post(conn, ~p"/projects/#{project.id}/layout", %{layout: "board"})
+      assert %{"project" => %{"layout" => "board"}} = json_response(conn, 200)
+      assert Projects.get_project(user, project.id).layout == :board
+
+      conn = post(recycle(conn), ~p"/projects/#{project.id}/layout", %{layout: "grid"})
+      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+    end
+
+    test "adds, renames, moves, and removes sections; a name used here is refused", %{
+      conn: conn,
+      user: user,
+      project: project,
+      doing: doing
+    } do
+      id = command()
+
+      conn =
+        post(conn, ~p"/projects/#{project.id}/sections", %{
+          section_id: id,
+          name: "Review",
+          command_id: command()
+        })
+
+      assert %{"sections" => [%{"name" => "Doing"}, %{"id" => ^id, "name" => "Review"}]} =
+               json_response(conn, 200)
+
+      conn = post(recycle(conn), ~p"/projects/#{project.id}/sections", %{name: "doing"})
+      assert %{"errors" => %{"message" => "is already used here"}} = json_response(conn, 422)
+
+      conn =
+        post(recycle(conn), ~p"/projects/#{project.id}/sections/#{id}/name", %{name: "Check"})
+
+      assert %{"sections" => [_, %{"name" => "Check"}]} = json_response(conn, 200)
+
+      conn =
+        post(recycle(conn), ~p"/projects/#{project.id}/sections/#{id}/place", %{after_id: nil})
+
+      assert %{"sections" => [%{"id" => ^id}, %{"name" => "Doing"}]} = json_response(conn, 200)
+
+      filed = task(user, project, "Filed", %{"section_id" => doing.id})
+      conn = delete(recycle(conn), ~p"/projects/#{project.id}/sections/#{doing.id}")
+      assert %{"sections" => [%{"id" => ^id}]} = json_response(conn, 200)
+      assert Tasks.get_task(user, filed.id).section_id == nil
+    end
+
+    test "a section of another project is not available here", %{conn: conn, user: user} do
+      {:ok, other} = Projects.create_project(user, %{"title" => "Other"}, command())
+
+      {:ok, theirs} =
+        Sections.create_section(user, %{"name" => "Theirs", "project_id" => other.id}, command())
+
+      {:ok, project} = Projects.create_project(user, %{"title" => "Here"}, command())
+
+      conn =
+        post(conn, ~p"/projects/#{project.id}/sections/#{theirs.id}/name", %{name: "Mine"})
+
+      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+    end
+
+    test "a task added to a section goes last there", %{
+      conn: conn,
+      project: project,
+      doing: doing
+    } do
+      id = command()
+
+      conn =
+        post(conn, ~p"/projects/#{project.id}/tasks", %{
+          task_id: id,
+          title: "Card",
+          section_id: doing.id,
+          command_id: command()
+        })
+
+      section_id = doing.id
+
+      assert %{"tasks" => [%{"id" => ^id, "section_id" => ^section_id}]} =
+               json_response(conn, 200)
+    end
+
+    test "a card moves to the top of a column, and back to the backlog, in one write", %{
+      conn: conn,
+      user: user,
+      project: project,
+      doing: doing
+    } do
+      first = task(user, project, "First", %{"section_id" => doing.id})
+      card = task(user, project, "Card")
+
+      conn =
+        post(conn, ~p"/projects/#{project.id}/tasks/#{card.id}/place", %{
+          parent_id: nil,
+          after_id: nil,
+          section_id: doing.id
+        })
+
+      card_id = card.id
+      first_id = first.id
+      section_id = doing.id
+
+      assert %{
+               "tasks" => [
+                 %{"id" => ^card_id, "section_id" => ^section_id},
+                 %{"id" => ^first_id}
+               ]
+             } = json_response(conn, 200)
+
+      conn =
+        post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{card.id}/place", %{
+          parent_id: nil,
+          after_id: nil,
+          section_id: nil
+        })
+
+      json_response(conn, 200)
+      assert Tasks.get_task(user, card.id).section_id == nil
+
+      conn =
+        post(recycle(conn), ~p"/projects/#{project.id}/tasks/#{card.id}/place", %{
+          parent_id: nil,
+          after_id: nil,
+          section_id: "nope"
+        })
+
+      assert %{"errors" => %{"place" => _}} = json_response(conn, 422)
+    end
+
+    test "a Done card dropped on a column reopens there, in one command", %{
+      conn: conn,
+      user: user,
+      project: project,
+      doing: doing
+    } do
+      card = task(user, project, "Card")
+      {:ok, _} = Tasks.complete_task(user, card.id, command())
+
+      conn =
+        post(conn, ~p"/projects/#{project.id}/tasks/#{card.id}/place", %{
+          parent_id: nil,
+          after_id: nil,
+          section_id: doing.id,
+          state: "to_do"
+        })
+
+      json_response(conn, 200)
+      reopened = Tasks.get_task(user, card.id)
+      assert {reopened.state, reopened.section_id} == {:to_do, doing.id}
+    end
+
+    test "completing keeps the section; the board's Done column shows the last 7 days", %{
+      conn: conn,
+      user: user,
+      project: project,
+      doing: doing
+    } do
+      {:ok, _} = Projects.update_project(user, project.id, %{layout: :board}, command())
+      recent = task(user, project, "Recent", %{"section_id" => doing.id})
+      old = task(user, project, "Old")
+      _sub = task(user, project, "Sub", %{"parent_id" => recent.id})
+
+      {:ok, _} = Tasks.complete_task(user, recent.id, command())
+      {:ok, _} = Tasks.complete_task(user, old.id, command())
+      assert Tasks.get_task(user, recent.id).section_id == doing.id
+
+      long_ago = DateTime.add(DateTime.utc_now(:second), -10, :day)
+
+      Marskal.Repo.update_all(
+        from(t in Marskal.Tasks.Task, where: t.id == ^old.id),
+        set: [resolved_at: long_ago]
+      )
+
+      props = conn |> get(~p"/projects/#{project.id}") |> inertia_props()
+      assert [%{title: "Recent"}, %{title: "Sub"}] = props.done
+
+      conn = put_req_cookie(conn, "marskal_visibility", "done")
+      props = conn |> get(~p"/projects/#{project.id}") |> inertia_props()
+      assert ["Recent", "Sub", "Old"] = Enum.map(props.done, & &1.title)
     end
   end
 

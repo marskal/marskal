@@ -135,6 +135,11 @@ defmodule MarskalWeb.Router do
     post "/projects/:id/tasks/:task_id/place", ProjectPageController, :place_task
     post "/projects/:id/state", ProjectPageController, :project_state
     post "/projects/:id/reviewed", ProjectPageController, :reviewed
+    post "/projects/:id/layout", ProjectPageController, :layout
+    post "/projects/:id/sections", ProjectPageController, :create_section
+    post "/projects/:id/sections/:section_id/name", ProjectPageController, :rename_section
+    post "/projects/:id/sections/:section_id/place", ProjectPageController, :move_section
+    delete "/projects/:id/sections/:section_id", ProjectPageController, :delete_section
   end
 
   # What the Inertia pages' task lists ask about their rows.

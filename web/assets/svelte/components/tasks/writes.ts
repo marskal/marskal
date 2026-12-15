@@ -48,7 +48,8 @@ export function taskWrites(base: string) {
      * the caller can give the title back.
      */
     async create(id: string, title: string, place: NewPlace | null, base_row: Partial<Row> = {}) {
-      const row = draftRow(id, title, place?.parent_id ?? null, base_row)
+      const filed = place?.section_id === undefined || place.parent_id ? {} : { section_id: place.section_id }
+      const row = draftRow(id, title, place?.parent_id ?? null, { ...base_row, ...filed })
       patchRows((rows) => insertRow(rows, row, place))
       const result = await write(`${base}/tasks`, {
         task_id: id,
@@ -57,6 +58,7 @@ export function taskWrites(base: string) {
         parent_id: place?.parent_id ?? null,
         after_id: place?.after_id ?? null,
         before_id: place?.before_id ?? null,
+        ...(place?.section_id === undefined ? {} : { section_id: place.section_id }),
       })
       if (!result.ok) patchRows((rows) => rows.filter((other) => other.id !== id))
       return result

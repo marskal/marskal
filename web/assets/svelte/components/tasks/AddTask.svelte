@@ -28,9 +28,11 @@
     autofocus?: boolean
     /** Called once the server has the task. */
     onadded?: (id: string) => void
+    /** The project's section a new task goes last in (null: the backlog, ADR 0041). */
+    section?: string | null
   }
 
-  let { id, label, writes, place, rowBase = {}, autofocus = false, onadded }: Props = $props()
+  let { id, label, writes, place, rowBase = {}, autofocus = false, onadded, section }: Props = $props()
 
   const inputId = $derived(`${id}-title`)
   const narrow = window.matchMedia("(max-width: 64rem)")
@@ -75,7 +77,8 @@
 
   // The field is cleared here; a refused add gives the title back.
   async function save(taskId: string, title: string) {
-    const result = await writes.create(taskId, title, null, rowBase)
+    const to = section === undefined ? null : { parent_id: null, section_id: section }
+    const result = await writes.create(taskId, title, to, rowBase)
     if (!result.ok) {
       text = title
       error = Object.values(result.errors)[0] ?? t("Could not add the task.")

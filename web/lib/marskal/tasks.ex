@@ -446,12 +446,18 @@ defmodule Marskal.Tasks do
   location), right after the sibling `after_id` (`nil` for first). At the
   top, the task stays in its location unless `after_id` names a task in
   another one. Its subtasks come along.
+
+  At the top of a project, `after_id` names the section too. With none,
+  the task goes first in its own section, or in `section_id:` when that
+  option is given (`nil` for the backlog, ADR 0041). `attrs:` patches the
+  task in the same command, as a board does when a Done card is dropped
+  on a column and reopens there.
   """
-  def place_task(%User{} = user, task_id, parent_id, after_id, command_id) do
+  def place_task(%User{} = user, task_id, parent_id, after_id, command_id, opts \\ []) do
     Changes.apply(user, command_id, "task", fn ->
       case get_task(user, task_id) do
         nil -> {:error, :not_found}
-        task -> place(user, command_id, task, parent_id, after_id)
+        task -> place(user, command_id, task, parent_id, after_id, opts)
       end
     end)
   end
@@ -582,13 +588,29 @@ defmodule Marskal.Tasks do
   defp parent(_user, %Task{parent_id: nil}), do: nil
   defp parent(user, %Task{parent_id: id}), do: get_task(user, id)
 
-  defp place(user, command_id, task, parent_id, after_id) do
+  defp place(user, command_id, task, parent_id, after_id, opts \\ []) do
     with {:ok, group} <- target_group(user, task, parent_id, after_id),
+         group = into_section(group, after_id, opts),
          {:ok, rank} <- Outline.rank_after(user, group, after_id, task.id) do
-      changeset = Task.place_changeset(task, Map.put(group, :rank, rank))
+      changeset =
+        task
+        |> then(&if(attrs = opts[:attrs], do: Task.update_changeset(&1, attrs), else: &1))
+        |> Task.place_changeset(Map.put(group, :rank, rank))
+
       write_with_subtree(user, command_id, changeset)
     end
   end
+
+  # First in a section of the project: the one the caller names.
+  defp into_section(%{parent_id: nil, project_id: project_id} = group, nil, opts)
+       when not is_nil(project_id) do
+    case Keyword.fetch(opts, :section_id) do
+      {:ok, section_id} -> %{group | section_id: section_id}
+      :error -> group
+    end
+  end
+
+  defp into_section(group, _after_id, _opts), do: group
 
   defp target_group(_user, task, nil, nil), do: {:ok, %{Outline.group(task) | parent_id: nil}}
 

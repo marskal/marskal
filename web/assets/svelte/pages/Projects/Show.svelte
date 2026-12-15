@@ -1,21 +1,34 @@
 <script lang="ts">
   // The project page: its folder, the review bar
   // when it is opened from the Review view (`?review=1`, ADR 0026), the
-  // heading with its counts, the URL and notes, the task outline, the add
-  // field, and the empty and resolved states.
+  // heading with its counts and the List / Board switch, the URL and notes,
+  // the tasks as a list (with a heading per section) or a board (ADR 0041),
+  // and the empty and resolved states. The key `s` adds a section.
   //
   // Props come from MarskalWeb.ProjectPageController.show/2, and are live:
   // Inertia reloads them when a change arrives from elsewhere. Writes are
   // JSON calls that answer with the fresh props (lib/live.ts).
   import { page, router } from "@inertiajs/svelte"
-  import { Archive, CircleCheckBig, Info, ListChecks, Square, SquareCheckBig, SquareOff } from "@lucide/svelte"
+  import {
+    Archive,
+    CircleCheckBig,
+    Columns3,
+    Info,
+    List,
+    ListChecks,
+    Square,
+    SquareCheckBig,
+    SquareOff,
+  } from "@lucide/svelte"
+  import Board from "../../components/board/Board.svelte"
+  import ProjectList from "../../components/board/ProjectList.svelte"
+  import { sectionWrites as makeSectionWrites, type Section } from "../../components/board/sections"
   import EmptyState from "../../components/EmptyState.svelte"
   import Notes from "../../components/Notes.svelte"
-  import AddTask from "../../components/tasks/AddTask.svelte"
   import type { Row, State } from "../../components/tasks/rows"
-  import TaskList from "../../components/tasks/TaskList.svelte"
   import { taskWrites } from "../../components/tasks/writes"
-  import { write } from "../../lib/live"
+  import { addSectionKey } from "../../lib/keymap"
+  import { reloadLive, write } from "../../lib/live"
   import { inspect, paths } from "../../lib/shell"
   import { nt, t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
@@ -23,11 +36,13 @@
   import UrlLink from "../../shell/inspector/UrlLink.svelte"
 
   type Counts = { to_do: number; done: number; dropped: number; total: number }
+  type Layout = "list" | "board"
   type Props = {
     project: {
       id: string
       title: string
       state: State
+      layout: Layout
       url: string | null
       url_safe: boolean
       notes_html: string | null
@@ -36,13 +51,18 @@
     } | null
     counts: Counts
     tasks: Row[]
+    sections: Section[]
+    /** The board's Done column (ADR 0041); a list has none. */
+    done: Row[]
   }
 
-  let { project, counts, tasks }: Props = $props()
+  let { project, counts, tasks, sections, done }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
   const base = $derived(project ? `/projects/${project.id}` : "")
   const writes = $derived(taskWrites(base))
+  const sectionWrites = $derived(makeSectionWrites(base))
+  const board = $derived(project?.layout === "board")
   const place = $derived({ project_id: project?.id ?? null, inbox: false })
 
   // `?review=1` is the project opened from the Review view (ADR 0026).
@@ -54,6 +74,26 @@
   $effect(() => {
     if (project === null) window.location.assign(paths.open())
   })
+
+  let view: { addSection: () => void } | undefined = $state()
+
+  // `s` adds a section, on either layout.
+  function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || document.querySelector("dialog[open]") || !addSectionKey(event)) return
+    if (!view) return
+    event.preventDefault()
+    view.addSection()
+  }
+
+  async function setLayout(layout: Layout) {
+    if (!project || project.layout === layout) return
+    router.replaceProp("project", (old: NonNullable<Props["project"]>) => ({ ...old, layout }))
+    const result = await write(`${base}/layout`, { layout })
+    if (!result.ok) {
+      toast("error", result.errors.message ?? t("Could not update project."))
+      reloadLive()
+    }
+  }
 
   async function setProjectState(state: State) {
     if (!project) return
@@ -119,6 +159,8 @@
   }
 </script>
 
+<svelte:window {onkeydown} />
+
 {#if project}
   {#if project.folder}
     <p class="lede">
@@ -173,6 +215,16 @@
         </span>
       </span>
     </div>
+    <div id="project-layout" class="layout-switch" role="group" aria-label={t("Layout")}>
+      <button type="button" id="project-layout-list" aria-pressed={!board} onclick={() => setLayout("list")}>
+        <List class="icon" aria-hidden="true" />
+        <span class="layout-switch__name">{t("List")}</span>
+      </button>
+      <button type="button" id="project-layout-board" aria-pressed={board} onclick={() => setLayout("board")}>
+        <Columns3 class="icon" aria-hidden="true" />
+        <span class="layout-switch__name">{t("Board")}</span>
+      </button>
+    </div>
     {#if !inspected}
       <button type="button" class="page-heading__details" onclick={() => inspect("project", project.id)}>
         <Info class="icon" />
@@ -187,10 +239,11 @@
   {#if project.notes_html}<Notes html={project.notes_html} class="lede notes" />{/if}
 
   {#key project.id}
-    <TaskList id="project-tasks" {tasks} mode="outline" {writes} {place} />
-
-    <!-- Below the list, as a new task goes last in the project. -->
-    <AddTask id="new-project-task" label={t("Add a task")} {writes} {place} rowBase={{ project_id: project.id }} />
+    {#if board}
+      <Board bind:this={view} projectId={project.id} {tasks} {done} {sections} {writes} {sectionWrites} {place} />
+    {:else}
+      <ProjectList bind:this={view} projectId={project.id} {tasks} {sections} {writes} {sectionWrites} {place} />
+    {/if}
   {/key}
 
   {#if !open && project.state !== "to_do"}
@@ -212,7 +265,7 @@
         <button type="button" onclick={() => setProjectState("dropped")}>{t("Drop project")}</button>
       {/snippet}
     </EmptyState>
-  {:else if !open}
+  {:else if !open && !board && sections.length === 0}
     <EmptyState id="project-empty" title={t("No tasks yet")}>
       {#snippet icon()}<ListChecks class="icon" />{/snippet}
       {t("What is the next thing to do? Add it above.")}
@@ -221,6 +274,50 @@
 {/if}
 
 <style>
+  /* A board takes the width there is; it scrolls inside itself. */
+  :global(.app-main:has(#project-board)) {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .layout-switch {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-self: center;
+    gap: 0.1rem;
+    padding: 0.15rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .layout-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .layout-switch button:hover {
+    color: var(--text);
+  }
+
+  .layout-switch button[aria-pressed="true"] {
+    background: var(--accent-tint-strong);
+    color: var(--accent);
+  }
+
+  @media (max-width: 48rem) {
+    .layout-switch__name {
+      display: none;
+    }
+  }
+
   .review-bar {
     display: flex;
     flex-wrap: wrap;

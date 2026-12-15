@@ -19,11 +19,12 @@ defmodule MarskalWeb.TaskWrites do
   alias Marskal.Tasks
   alias MarskalWeb.Shell
 
-  @place_keys ~w(parent_id after_id before_id)
+  @place_keys ~w(parent_id after_id before_id section_id)
 
   @doc """
   Adds a task: `title`, the client's `task_id` and `command_id`, and where
-  in the outline (`parent_id`, then `after_id` or `before_id`). `attrs` is
+  in the outline (`parent_id`, then `after_id` or `before_id`, and a
+  project's `section_id`, ADR 0041). `attrs` is
   where the page files it, such as `%{"project_id" => id}`, and wins over
   the client's. `opts` go to `Marskal.Tasks.create_task/4`, such as
   `place: :last`, except `insert:`, a function that saves the task in
@@ -72,10 +73,36 @@ defmodule MarskalWeb.TaskWrites do
   Moves a task under `parent_id`, right after `after_id` (either nil), as
   a drop, an indent or outdent, or a move among siblings does. Its
   subtasks come along (ADR 0009).
+
+  On a board (ADR 0041), `section_id` (nil: the backlog) is the column a
+  card goes first in, and `state: "to_do"` reopens a Done card dropped on
+  a column, in the same command.
   """
   def place(conn, task_id, params, fresh) do
     user = conn.assigns.current_scope.user
 
+    opts =
+      [
+        section_id: Map.fetch(params, "section_id"),
+        attrs: if(params["state"] == "to_do", do: {:ok, %{state: :to_do}}, else: :error)
+      ]
+      |> Enum.flat_map(fn
+        {key, {:ok, value}} -> [{key, blank_nil(value)}]
+        {_key, :error} -> []
+      end)
+
+    case Keyword.get(opts, :section_id) do
+      nil ->
+        place(conn, user, task_id, params, opts, fresh)
+
+      id ->
+        if Ecto.UUID.cast(id) == :error,
+          do: refuse_place(conn),
+          else: place(conn, user, task_id, params, opts, fresh)
+    end
+  end
+
+  defp place(conn, user, task_id, params, opts, fresh) do
     conn
     |> Shell.with_origin(fn ->
       Tasks.place_task(
@@ -83,14 +110,17 @@ defmodule MarskalWeb.TaskWrites do
         task_id,
         blank_nil(params["parent_id"]),
         blank_nil(params["after_id"]),
-        Ecto.UUID.generate(version: 7)
+        Ecto.UUID.generate(version: 7),
+        opts
       )
     end)
     |> case do
       {:ok, _task} -> json(conn, fresh.())
-      {:error, _} -> refuse(conn, %{place: gettext("Could not move that task there.")})
+      {:error, _} -> refuse_place(conn)
     end
   end
+
+  defp refuse_place(conn), do: refuse(conn, %{place: gettext("Could not move that task there.")})
 
   defp update(conn, task_id, attrs, fresh) do
     user = conn.assigns.current_scope.user
