@@ -21,6 +21,9 @@
   import { page, router } from "@inertiajs/svelte"
   import { tick } from "svelte"
   import type { Attachment } from "svelte/attachments"
+  import { Columns3 } from "@lucide/svelte"
+  import AddForm from "../AddForm.svelte"
+  import { openAdder } from "../../lib/adder.svelte"
   import type { DraftPlace } from "../../lib/draft.svelte"
   import { boardBinding, sequences, sequenceWait, typing, type BoardAction, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
@@ -33,7 +36,6 @@
   import { belowResolved, resolvedRow } from "../tasks/kept"
   import { bySection, shape, subtree, uncollapsed, type NewPlace, type Row, type Shown } from "../tasks/rows"
   import type { TaskWrites } from "../tasks/writes"
-  import AddSection from "./AddSection.svelte"
   import Card from "./Card.svelte"
   import SectionHeading from "./SectionHeading.svelte"
   import type { Section, SectionWrites } from "./sections"
@@ -119,9 +121,8 @@
   }
 
   /** Opens the new section's name field: the key `s`. */
-  let adder: AddSection | undefined = $state()
   export function addSection() {
-    adder?.start()
+    openAdder("add-section")
   }
 
   // --- Selection --------------------------------------------------------------
@@ -669,7 +670,14 @@
   {#each columns as column (column.key)}
     {#if column.kind === "done"}
       <div class="board-column board-column--add">
-        <AddSection bind:this={adder} id="add-section" onadd={(name) => sectionWrites.add(name)} />
+        <AddForm
+          id="add-section"
+          name="name"
+          label={t("Add a section")}
+          failed={t("Could not add the section.")}
+          icon={Columns3}
+          onadd={(name) => sectionWrites.add(name)}
+        />
       </div>
     {/if}
     <section

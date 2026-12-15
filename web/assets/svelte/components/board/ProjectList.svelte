@@ -10,6 +10,9 @@
   // Alt-Down; `H`, `L` Vim-style) move it among the sections, and Delete,
   // Backspace, or `dd` removes it, with no confirmation.
   import { page } from "@inertiajs/svelte"
+  import { Heading } from "@lucide/svelte"
+  import AddForm from "../AddForm.svelte"
+  import { openAdder } from "../../lib/adder.svelte"
   import type { DraftPlace } from "../../lib/draft.svelte"
   import { boardBinding, sequences, sequenceWait, typing, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
@@ -19,7 +22,6 @@
   import { bySection, type Row } from "../tasks/rows"
   import TaskList from "../tasks/TaskList.svelte"
   import type { TaskWrites } from "../tasks/writes"
-  import AddSection from "./AddSection.svelte"
   import SectionHeading from "./SectionHeading.svelte"
   import type { Section, SectionWrites } from "./sections"
 
@@ -45,12 +47,11 @@
   const narrow = window.matchMedia("(max-width: 64rem)")
 
   let root: HTMLElement | undefined = $state()
-  let adder: AddSection | undefined = $state()
   let editing: string | null = $state(null)
 
   /** Opens the new section's name field: the key `s`. */
   export function addSection() {
-    adder?.start()
+    openAdder("add-section")
   }
 
   // --- Moving focus across headings -------------------------------------------
@@ -157,7 +158,14 @@
   <!-- Below the list, as a new task goes last in the project. -->
   <AddTask id="new-project-task" label={t("Add a task")} {writes} {place} {rowBase} />
   <div class="add-section-row">
-    <AddSection bind:this={adder} id="add-section" onadd={(name) => sectionWrites.add(name)} />
+    <AddForm
+          id="add-section"
+          name="name"
+          label={t("Add a section")}
+          failed={t("Could not add the section.")}
+          icon={Heading}
+          onadd={(name) => sectionWrites.add(name)}
+        />
   </div>
 {:else}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -206,7 +214,14 @@
     {/each}
 
     <div class="add-section-row">
-      <AddSection bind:this={adder} id="add-section" onadd={(name) => sectionWrites.add(name)} />
+      <AddForm
+          id="add-section"
+          name="name"
+          label={t("Add a section")}
+          failed={t("Could not add the section.")}
+          icon={Heading}
+          onadd={(name) => sectionWrites.add(name)}
+        />
     </div>
   </div>
 {/if}
