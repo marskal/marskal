@@ -1,13 +1,13 @@
 //! Moving JSON field values in and out of SQLite.
 
-use rusqlite::types::{ToSqlOutput, Value as Sql, ValueRef};
+use rusqlite::types::{Value as Sql, ValueRef};
 use serde_json::Value;
 
 use crate::entity::{Column, Kind};
 
 /// A JSON value as the column stores it.
-pub(crate) fn to_sql(value: &Value) -> ToSqlOutput<'static> {
-    ToSqlOutput::Owned(match value {
+pub(crate) fn to_sql(value: &Value) -> Sql {
+    match value {
         Value::Null => Sql::Null,
         Value::Bool(b) => Sql::Integer(i64::from(*b)),
         Value::Number(n) => match n.as_i64() {
@@ -16,7 +16,7 @@ pub(crate) fn to_sql(value: &Value) -> ToSqlOutput<'static> {
         },
         Value::String(s) => Sql::Text(s.clone()),
         other => Sql::Text(other.to_string()),
-    })
+    }
 }
 
 /// A stored value as JSON, by the column's kind.
