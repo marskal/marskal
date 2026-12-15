@@ -19,7 +19,7 @@ defmodule Marskal.Imports.Merge do
       ~w(url),
       ~w(flagged),
       ~w(state),
-      ~w(inbox project_id),
+      ~w(inbox project_id section_id),
       ~w(parent_id),
       ~w(defer_until deferred_indefinitely),
       ~w(planned_at),
@@ -30,6 +30,7 @@ defmodule Marskal.Imports.Merge do
       ~w(notes),
       ~w(url),
       ~w(flagged),
+      ~w(layout),
       ~w(state),
       ~w(project_folder_id),
       ~w(defer_until deferred_indefinitely),
@@ -37,6 +38,7 @@ defmodule Marskal.Imports.Merge do
       ~w(due_at)
     ],
     folder: [~w(name), ~w(parent_id), ~w(state)],
+    section: [~w(name)],
     tag: [~w(name), ~w(parent_id), ~w(state)]
   }
 
@@ -44,6 +46,7 @@ defmodule Marskal.Imports.Merge do
     task: Marskal.Tasks.Task,
     project: Marskal.Projects.Project,
     folder: Marskal.ProjectFolders.ProjectFolder,
+    section: Marskal.Sections.Section,
     tag: Marskal.Tags.Tag
   }
 

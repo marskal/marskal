@@ -11,6 +11,8 @@ defmodule Marskal.Imports.ReimportTest do
   alias Marskal.Projects
   alias Marskal.Recurrence
   alias Marskal.Recurrence.Series
+  alias Marskal.Sections
+  alias Marskal.Sections.Section
   alias Marskal.Tags
   alias Marskal.Tasks
   alias Marskal.Tasks.Task
@@ -130,6 +132,8 @@ defmodule Marskal.Imports.ReimportTest do
     assert fresh.project_id != launch.project_id
     assert task!(user, "t2").project_id == fresh.project_id
     assert task!(user, "t2").discarded_at == nil
+    assert section!(user, "s1").project_id == fresh.project_id
+    assert task!(user, "t2").section_id == section!(user, "s1").id
   end
 
   test "a project and folder update too", %{user: user} do
@@ -314,6 +318,85 @@ defmodule Marskal.Imports.ReimportTest do
     end
   end
 
+  describe "sections" do
+    test "a task is filed in its section, and a board stays a board", %{user: user} do
+      section = section!(user, "s1")
+      assert section.name == "Now"
+      assert task!(user, "t2").section_id == section.id
+      assert task!(user, "t4").section_id == nil
+
+      launch = Repo.get_by!(ImportItem, user_id: user.id, source_id: "project:p1")
+      assert Projects.get_project(user, launch.project_id).layout == :list
+
+      {:ok, _} = apply!(user, edit_projects(TodoistSnapshot.small(), %{"view_style" => "board"}))
+      assert Projects.get_project(user, launch.project_id).layout == :board
+    end
+
+    test "a section the source renamed is renamed", %{user: user} do
+      {:ok, again} = apply!(user, edit_sections(TodoistSnapshot.small(), %{"name" => "Today"}))
+
+      assert section!(user, "s1").name == "Today"
+      assert again.stats["updated"]["sections"] == 1
+    end
+
+    test "a section the user removed stays removed", %{user: user} do
+      section = section!(user, "s1")
+      {:ok, _} = Sections.delete_section(user, section.id, uuid())
+
+      {:ok, again} = apply!(user, TodoistSnapshot.small())
+
+      assert section!(user, "s1").discarded_at
+      assert task!(user, "t2").section_id == nil
+      assert again.stats["created"]["sections"] == 0
+    end
+
+    test "a task the source moved to another section moves", %{user: user} do
+      snapshot = with_section(TodoistSnapshot.small(), "s2", "Next", "p1")
+      {:ok, _} = apply!(user, snapshot)
+
+      {:ok, _} = apply!(user, edit_items(snapshot, %{"t2" => %{"section_id" => "s2"}}))
+      assert task!(user, "t2").section_id == section!(user, "s2").id
+    end
+
+    test "the user's section wins over the source's", %{user: user} do
+      snapshot = with_section(TodoistSnapshot.small(), "s2", "Next", "p1")
+      {:ok, _} = apply!(user, snapshot)
+      {:ok, _} = Tasks.patch_task(user, task!(user, "t2").id, %{"section_id" => nil}, uuid())
+
+      {:ok, again} = apply!(user, edit_items(snapshot, %{"t2" => %{"section_id" => "s2"}}))
+      assert task!(user, "t2").section_id == nil
+      assert again.stats["kept"] == 1
+    end
+
+    test "a task the source moved into another project's section goes there", %{user: user} do
+      snapshot = with_section(TodoistSnapshot.small(), "s3", "Inbox zero", "p2")
+      {:ok, _} = apply!(user, snapshot)
+
+      {:ok, _} =
+        apply!(
+          user,
+          edit_items(snapshot, %{"t4" => %{"project_id" => "p2", "section_id" => "s3"}})
+        )
+
+      section = section!(user, "s3")
+      assert task!(user, "t4").project_id == section.project_id
+      assert task!(user, "t4").section_id == section.id
+    end
+
+    test "an item imported before sections takes its section", %{user: user} do
+      copy = task!(user, "t2")
+      Repo.update_all(from(t in Task, where: t.id == ^copy.id), set: [section_id: nil])
+      item = Repo.get_by!(ImportItem, user_id: user.id, source_id: "task:t2")
+
+      item
+      |> ImportItem.changeset(%{fields: Map.delete(item.fields, "section_id")})
+      |> Repo.update!()
+
+      {:ok, _} = apply!(user, TodoistSnapshot.small())
+      assert task!(user, "t2").section_id == section!(user, "s1").id
+    end
+  end
+
   describe "repeats" do
     test "a repeat the importer reads makes the task a series' first occurrence", %{user: user} do
       milk = task!(user, "t1")
@@ -393,6 +476,22 @@ defmodule Marskal.Imports.ReimportTest do
       |> Repo.insert()
 
     batch |> then(&Parser.call/1) |> Applier.call()
+  end
+
+  defp edit_projects(snapshot, edit),
+    do: Map.update!(snapshot, "projects", &edit_rows(&1, %{"p1" => edit}))
+
+  defp edit_sections(snapshot, edit),
+    do: Map.update!(snapshot, "sections", &edit_rows(&1, %{"s1" => edit}))
+
+  defp with_section(snapshot, id, name, project_id) do
+    row = %{"id" => id, "name" => name, "project_id" => project_id, "section_order" => 2}
+    Map.update!(snapshot, "sections", &(&1 ++ [row]))
+  end
+
+  defp section!(user, id) do
+    item = Repo.get_by!(ImportItem, user_id: user.id, source_id: "section:" <> id)
+    Repo.get!(Section, item.section_id)
   end
 
   defp edit_items(snapshot, edits), do: Map.update!(snapshot, "items", &edit_rows(&1, edits))

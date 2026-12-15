@@ -7,7 +7,7 @@ defmodule Marskal.ImportItem do
 
   schema "import_items" do
     field :source, :string
-    field :kind, Ecto.Enum, values: [:folder, :project, :task, :tag]
+    field :kind, Ecto.Enum, values: [:folder, :project, :section, :task, :tag]
     field :source_id, :string
     field :extras, :map, default: %{}
     # What the source said last, per merged field (Marskal.Imports.Merge).
@@ -17,6 +17,7 @@ defmodule Marskal.ImportItem do
     belongs_to :user, Marskal.Accounts.User
     belongs_to :project_folder, Marskal.ProjectFolders.ProjectFolder
     belongs_to :project, Marskal.Projects.Project
+    belongs_to :section, Marskal.Sections.Section
     belongs_to :task, Marskal.Tasks.Task
     belongs_to :tag, Marskal.Tags.Tag
 
@@ -35,6 +36,7 @@ defmodule Marskal.ImportItem do
       :fields,
       :project_folder_id,
       :project_id,
+      :section_id,
       :task_id,
       :tag_id
     ])
