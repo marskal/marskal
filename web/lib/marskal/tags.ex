@@ -571,19 +571,19 @@ defmodule Marskal.Tags do
       Changes.cascade(user, command_id, type, link.id, fn -> discard_link(link) end)
     end
 
-    discard_tag_view(user, command_id, tag)
+    discard_tag_perspective(user, command_id, tag)
     discard(tag)
   end
 
-  # A tag's own view goes with it (ADR 0044).
-  defp discard_tag_view(user, command_id, tag) do
-    case Marskal.Views.tag_view(user, tag) do
+  # A tag's own perspective goes with it (ADR 0044).
+  defp discard_tag_perspective(user, command_id, tag) do
+    case Marskal.Perspectives.tag_perspective(user, tag) do
       nil ->
         :ok
 
-      view ->
-        Changes.cascade(user, command_id, "view", view.id, fn ->
-          Marskal.Views.discard_view(user, command_id, view)
+      perspective ->
+        Changes.cascade(user, command_id, "perspective", perspective.id, fn ->
+          Marskal.Perspectives.discard_perspective(user, command_id, perspective)
         end)
     end
   end
@@ -619,7 +619,7 @@ defmodule Marskal.Tags do
       merge_child(user, command_id, target, child)
     end
 
-    Marskal.Views.merge_tag_view(user, command_id, duplicate, target)
+    Marskal.Perspectives.merge_tag_perspective(user, command_id, duplicate, target)
     discard(duplicate, target.id)
   end
 

@@ -1,7 +1,7 @@
-defmodule Marskal.Views.Rule do
+defmodule Marskal.Perspectives.Rule do
   @moduledoc """
-  A view's rule (ADR 0044): a small JSON expression over a task's read
-  values. It decides which tasks a view shows, never where they sit.
+  A perspective's rule (ADR 0044): a small JSON expression over a task's read
+  values. It decides which tasks a perspective shows, never where they sit.
 
   v1 has one operator:
 
@@ -9,7 +9,7 @@ defmodule Marskal.Views.Rule do
 
   It matches a task whose effective tags (ADR 0005) include that tag or
   one of its descendants. More operators come one at a time, each with
-  vectors in `core/fixtures/view_rules.json`, which `core/rules` runs too.
+  vectors in `core/fixtures/perspective_rules.json`, which `core/rules` runs too.
 
   Everything here is a pure function of the rule, except `where/3`, which
   builds a query, and `resolve/2`, which takes a lookup.

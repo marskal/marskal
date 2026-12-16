@@ -1,6 +1,6 @@
-defmodule Marskal.Views.Section do
+defmodule Marskal.Perspectives.Section do
   @moduledoc """
-  A named, ordered column on a view's board (ADR 0044). It behaves as a
+  A named, ordered column on a perspective's board (ADR 0044). It behaves as a
   project's section does (ADR 0041); a placement files a card in one.
   """
 
@@ -10,13 +10,13 @@ defmodule Marskal.Views.Section do
   @primary_key {:id, Ecto.UUID, autogenerate: false, read_after_writes: true}
   @foreign_key_type Ecto.UUID
 
-  schema "view_sections" do
+  schema "perspective_sections" do
     field :name, :string
     field :rank, :string
     field :discarded_at, :utc_datetime
 
     belongs_to :user, Marskal.Accounts.User
-    belongs_to :view, Marskal.Views.View
+    belongs_to :perspective, Marskal.Perspectives.Perspective
 
     timestamps(type: :utc_datetime)
   end
@@ -25,23 +25,23 @@ defmodule Marskal.Views.Section do
   The fields a client may write, by op (ADR 0019). Any other field rejects
   the command. A patch of `discarded_at` is a delete.
   """
-  def client_fields(:insert), do: ~w(name view_id rank)
+  def client_fields(:insert), do: ~w(name perspective_id rank)
   def client_fields(:patch), do: ~w(name rank discarded_at)
 
-  @doc "A new section. `Marskal.Views` gives it a rank when none is given."
+  @doc "A new section. `Marskal.Perspectives` gives it a rank when none is given."
   def create_changeset(section, user, attrs) do
     section
-    |> cast(attrs, [:id, :name, :view_id, :rank])
+    |> cast(attrs, [:id, :name, :perspective_id, :rank])
     |> common()
-    |> validate_required([:view_id])
+    |> validate_required([:perspective_id])
     |> put_change(:user_id, user.id)
-    |> foreign_key_constraint(:view_id,
+    |> foreign_key_constraint(:perspective_id,
       name: :view_sections_view_id_fkey,
       message: "must belong to you"
     )
   end
 
-  @doc "Any of name and rank. A section stays in its view."
+  @doc "Any of name and rank. A section stays in its perspective."
   def update_changeset(section, attrs) do
     section
     |> cast(attrs, [:name, :rank])

@@ -1,9 +1,9 @@
-defmodule Marskal.Views.View do
+defmodule Marskal.Perspectives.Perspective do
   @moduledoc """
   A stored rule plus a layout (ADR 0044). The rule decides which tasks
-  the view shows; on a board, the view's sections and placements decide
-  where each card sits. A tag's own view has no name, and the tag points
-  at it through `tags.view_id`.
+  the perspective shows; on a board, the perspective's sections and placements decide
+  where each card sits. A tag's own perspective has no name, and the tag points
+  at it through `tags.perspective_id`.
   """
 
   use Ecto.Schema
@@ -15,7 +15,7 @@ defmodule Marskal.Views.View do
   @primary_key {:id, Ecto.UUID, autogenerate: false, read_after_writes: true}
   @foreign_key_type Ecto.UUID
 
-  schema "views" do
+  schema "perspectives" do
     field :name, :string
     field :rule, :map
     field :layout, :string, default: "list"
@@ -38,25 +38,25 @@ defmodule Marskal.Views.View do
   def name_max, do: @name_max
 
   @doc """
-  A new view. The rule must already be parsed (`Marskal.Views.Rule`);
-  `Marskal.Views` gives the view a rank when none is given.
+  A new perspective. The rule must already be parsed (`Marskal.Perspectives.Rule`);
+  `Marskal.Perspectives` gives the perspective a rank when none is given.
   """
-  def create_changeset(view, user, attrs) do
-    view
+  def create_changeset(perspective, user, attrs) do
+    perspective
     |> cast(attrs, [:id, :name, :rule, :layout, :rank])
     |> common()
     |> put_change(:user_id, user.id)
   end
 
   @doc "Any of name, rule, layout, and rank."
-  def update_changeset(view, attrs) do
-    view
+  def update_changeset(perspective, attrs) do
+    perspective
     |> cast(attrs, [:name, :rule, :layout, :rank])
     |> common()
     |> validate_required([:rank])
   end
 
-  def discard_changeset(view), do: Marskal.Dates.discard(view)
+  def discard_changeset(perspective), do: Marskal.Dates.discard(perspective)
 
   defp common(changeset) do
     changeset

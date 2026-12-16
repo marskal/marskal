@@ -449,8 +449,9 @@ defmodule Marskal.SectionsTest do
     end
 
     test "entities apply in the order the replica uses" do
-      assert Sync.entity_types() == ~w(user_preferences recurrence_series project_folder project
-               section view view_section tag task task_tag project_tag view_placement)
+      assert Sync.entity_types() ==
+               ~w(user_preferences recurrence_series project_folder project
+               section perspective perspective_section tag task task_tag project_tag perspective_placement)
     end
   end
 

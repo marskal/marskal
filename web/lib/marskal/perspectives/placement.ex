@@ -1,7 +1,7 @@
-defmodule Marskal.Views.Placement do
+defmodule Marskal.Perspectives.Placement do
   @moduledoc """
-  Where a card sits on a view's board (ADR 0044): its section, or the
-  backlog for none, and its rank in the view. One row per (view, task),
+  Where a card sits on a perspective's board (ADR 0044): its section, or the
+  backlog for none, and its rank in the perspective. One row per (perspective, task),
   written the first time the card is moved, never because a task matches.
   A placement whose task stops matching is kept and used again if it
   matches again.
@@ -17,14 +17,14 @@ defmodule Marskal.Views.Placement do
   @primary_key {:id, Ecto.UUID, autogenerate: false}
   @foreign_key_type Ecto.UUID
 
-  schema "view_placements" do
+  schema "perspective_placements" do
     field :rank, :string
     field :discarded_at, :utc_datetime
 
     belongs_to :user, Marskal.Accounts.User
-    belongs_to :view, Marskal.Views.View
+    belongs_to :perspective, Marskal.Perspectives.Perspective
     belongs_to :task, Marskal.Tasks.Task
-    belongs_to :section, Marskal.Views.Section
+    belongs_to :section, Marskal.Perspectives.Section
 
     timestamps(type: :utc_datetime)
   end
@@ -33,25 +33,28 @@ defmodule Marskal.Views.Placement do
   The fields a client may write, by op (ADR 0019). Any other field rejects
   the command.
   """
-  def client_fields(:insert), do: ~w(view_id task_id section_id rank)
+  def client_fields(:insert), do: ~w(perspective_id task_id section_id rank)
   def client_fields(:patch), do: ~w(section_id rank)
 
-  @doc "The placement id for a view and a task: v5 of the pair."
-  def id(view_id, task_id) do
-    Marskal.Uuid.v5(@namespace, "#{String.downcase(view_id)}|#{String.downcase(task_id)}")
+  @doc "The placement id for a perspective and a task: v5 of the pair."
+  def id(perspective_id, task_id) do
+    Marskal.Uuid.v5(@namespace, "#{String.downcase(perspective_id)}|#{String.downcase(task_id)}")
   end
 
   @doc "A new placement, with the pair's id."
   def create_changeset(user, attrs) do
     %__MODULE__{}
-    |> cast(attrs, [:view_id, :task_id, :section_id, :rank])
-    |> validate_required([:view_id, :task_id, :rank])
+    |> cast(attrs, [:perspective_id, :task_id, :section_id, :rank])
+    |> validate_required([:perspective_id, :task_id, :rank])
     |> validate_rank()
     |> put_change(:user_id, user.id)
     |> then(fn changeset ->
-      view_id = get_field(changeset, :view_id)
+      perspective_id = get_field(changeset, :perspective_id)
       task_id = get_field(changeset, :task_id)
-      if view_id && task_id, do: put_change(changeset, :id, id(view_id, task_id)), else: changeset
+
+      if perspective_id && task_id,
+        do: put_change(changeset, :id, id(perspective_id, task_id)),
+        else: changeset
     end)
   end
 

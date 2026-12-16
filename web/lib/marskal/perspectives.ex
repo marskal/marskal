@@ -1,60 +1,60 @@
-defmodule Marskal.Views do
+defmodule Marskal.Perspectives do
   @moduledoc """
-  Views, their sections, and placements (ADR 0044).
+  Perspectives, their sections, and placements (ADR 0044).
 
-  A view is a stored rule plus a layout. The rule decides which tasks it
-  shows (`Marskal.Views.Rule`); on a board, the view's sections and the
+  A perspective is a stored rule plus a layout. The rule decides which tasks it
+  shows (`Marskal.Perspectives.Rule`); on a board, the perspective's sections and the
   placements of moved cards decide where each card sits. A tag board is a
-  view a tag points at through `tags.view_id`; the views themselves name
+  perspective a tag points at through `tags.perspective_id`; the perspectives themselves name
   tags only inside their rule.
   """
 
   import Ecto.Query
   alias Marskal.Accounts.User
   alias Marskal.Changes
+  alias Marskal.Perspectives.Perspective
+  alias Marskal.Perspectives.Placement
+  alias Marskal.Perspectives.Rule
+  alias Marskal.Perspectives.Section
   alias Marskal.Rank
   alias Marskal.Repo
   alias Marskal.Tags
   alias Marskal.Tags.Tag
   alias Marskal.Tasks
   alias Marskal.Tasks.Task
-  alias Marskal.Views.Placement
-  alias Marskal.Views.Rule
-  alias Marskal.Views.Section
-  alias Marskal.Views.View
 
   @max_sections 50
 
-  @doc "The most live sections one view may have."
+  @doc "The most live sections one perspective may have."
   def max_sections, do: @max_sections
 
-  ## Views
+  ## Perspectives
 
-  @doc "A live view the user owns."
-  def get_view(%User{} = user, id) do
-    case Repo.get_owned(View, user, id) do
-      %View{discarded_at: nil} = view -> view
+  @doc "A live perspective the user owns."
+  def get_perspective(%User{} = user, id) do
+    case Repo.get_owned(Perspective, user, id) do
+      %Perspective{discarded_at: nil} = perspective -> perspective
       _ -> nil
     end
   end
 
-  @doc "The tag's own view, while both are live."
-  def tag_view(_user, %Tag{view_id: nil}), do: nil
-  def tag_view(%User{} = user, %Tag{view_id: id}), do: get_view(user, id)
+  @doc "The tag's own perspective, while both are live."
+  def tag_perspective(_user, %Tag{perspective_id: nil}), do: nil
+  def tag_perspective(%User{} = user, %Tag{perspective_id: id}), do: get_perspective(user, id)
 
   @doc """
-  A new view, last among the user's unless it is given a rank. The rule
+  A new perspective, last among the user's unless it is given a rank. The rule
   must parse, and every id it names must be one of the user's live tags,
   or one merged into a live tag.
   """
-  def create_view(%User{} = user, attrs, command_id) when is_map(attrs) do
-    Changes.apply(user, command_id, "view", fn -> insert_view(user, attrs) end)
+  def create_perspective(%User{} = user, attrs, command_id) when is_map(attrs) do
+    Changes.apply(user, command_id, "perspective", fn -> insert_perspective(user, attrs) end)
   end
 
-  defp insert_view(user, attrs) do
+  defp insert_perspective(user, attrs) do
     changeset =
-      %View{}
-      |> View.create_changeset(user, attrs)
+      %Perspective{}
+      |> Perspective.create_changeset(user, attrs)
       |> validate_rule(user)
       |> put_new_rank(user)
 
@@ -70,67 +70,67 @@ defmodule Marskal.Views do
   end
 
   @doc """
-  Patch any of name, rule, layout, and rank. A tag's own view keeps its
+  Patch any of name, rule, layout, and rank. A tag's own perspective keeps its
   rule.
   """
-  def update_view(%User{} = user, id, attrs, command_id) when is_map(attrs) do
-    Changes.apply(user, command_id, "view", fn ->
-      case get_view(user, id) do
+  def update_perspective(%User{} = user, id, attrs, command_id) when is_map(attrs) do
+    Changes.apply(user, command_id, "perspective", fn ->
+      case get_perspective(user, id) do
         nil ->
           {:error, :not_found}
 
-        view ->
-          view
-          |> View.update_changeset(attrs)
+        perspective ->
+          perspective
+          |> Perspective.update_changeset(attrs)
           |> validate_rule(user)
-          |> keep_tag_rule(user, view)
+          |> keep_tag_rule(user, perspective)
           |> Changes.commit()
       end
     end)
   end
 
   @doc """
-  Discards the view, its sections, and its placements, and unlinks a tag
+  Discards the perspective, its sections, and its placements, and unlinks a tag
   that points at it. Each row gets its own change under a command id
   derived from this one.
   """
-  def delete_view(%User{} = user, id, command_id) do
-    Changes.apply(user, command_id, "view", fn ->
-      case get_view(user, id) do
+  def delete_perspective(%User{} = user, id, command_id) do
+    Changes.apply(user, command_id, "perspective", fn ->
+      case get_perspective(user, id) do
         nil -> {:error, :not_found}
-        view -> discard_view(user, command_id, view)
+        perspective -> discard_perspective(user, command_id, perspective)
       end
     end)
   end
 
   @doc false
   # For `Marskal.Tags`, inside a command of its own.
-  def discard_view(user, command_id, %View{} = view) do
-    for tag <- Repo.all(from t in Tag, where: t.view_id == ^view.id) do
+  def discard_perspective(user, command_id, %Perspective{} = perspective) do
+    for tag <- Repo.all(from t in Tag, where: t.perspective_id == ^perspective.id) do
       Changes.cascade(user, command_id, "tag", tag.id, fn ->
-        changeset = Ecto.Changeset.change(tag, view_id: nil)
+        changeset = Ecto.Changeset.change(tag, perspective_id: nil)
         {:ok, Repo.update!(changeset), changeset}
       end)
     end
 
-    for placement <- live(Placement, view.id) do
-      Changes.cascade(user, command_id, "view_placement", placement.id, fn ->
+    for placement <- live(Placement, perspective.id) do
+      Changes.cascade(user, command_id, "perspective_placement", placement.id, fn ->
         discard(placement, &Placement.discard_changeset/1)
       end)
     end
 
-    for section <- live(Section, view.id) do
-      Changes.cascade(user, command_id, "view_section", section.id, fn ->
+    for section <- live(Section, perspective.id) do
+      Changes.cascade(user, command_id, "perspective_section", section.id, fn ->
         discard(section, &Section.discard_changeset/1)
       end)
     end
 
-    discard(view, &View.discard_changeset/1)
+    discard(perspective, &Perspective.discard_changeset/1)
   end
 
-  defp live(schema, view_id) do
+  defp live(schema, perspective_id) do
     schema
-    |> where([r], r.view_id == ^view_id and is_nil(r.discarded_at))
+    |> where([r], r.perspective_id == ^perspective_id and is_nil(r.discarded_at))
     |> order_by([r], asc: r.id)
     |> Repo.all()
   end
@@ -142,60 +142,61 @@ defmodule Marskal.Views do
 
   @doc """
   Draws a tag as a list or a board. The first time, this creates the
-  tag's own view, with the rule `{"tag": id}`, and points the tag at it,
-  in one command. After that it patches the view's layout.
+  tag's own perspective, with the rule `{"tag": id}`, and points the tag at it,
+  in one command. After that it patches the perspective's layout.
   """
   def set_tag_layout(%User{} = user, tag_id, layout, command_id) do
     case Tags.get_tag(user, tag_id) do
       nil -> {:error, :not_found}
-      tag -> set_layout(user, tag, tag_view(user, tag), layout, command_id)
+      tag -> set_layout(user, tag, tag_perspective(user, tag), layout, command_id)
     end
   end
 
-  defp set_layout(user, _tag, %View{} = view, layout, command_id),
-    do: update_view(user, view.id, %{layout: layout}, command_id)
+  defp set_layout(user, _tag, %Perspective{} = perspective, layout, command_id),
+    do: update_perspective(user, perspective.id, %{layout: layout}, command_id)
 
   defp set_layout(user, tag, nil, layout, command_id) do
-    Changes.apply(user, command_id, "view", fn ->
-      create_tag_view(user, tag, layout, command_id)
+    Changes.apply(user, command_id, "perspective", fn ->
+      create_tag_perspective(user, tag, layout, command_id)
     end)
   end
 
-  defp create_tag_view(user, tag, layout, command_id) do
-    with {:ok, view, changeset} <- insert_view(user, %{rule: %{"tag" => tag.id}, layout: layout}) do
+  defp create_tag_perspective(user, tag, layout, command_id) do
+    with {:ok, perspective, changeset} <-
+           insert_perspective(user, %{rule: %{"tag" => tag.id}, layout: layout}) do
       Changes.cascade(user, command_id, "tag", tag.id, fn ->
-        tag |> Ecto.Changeset.change(view_id: view.id) |> Changes.commit()
+        tag |> Ecto.Changeset.change(perspective_id: perspective.id) |> Changes.commit()
       end)
 
-      {:ok, view, changeset}
+      {:ok, perspective, changeset}
     end
   end
 
   @doc """
-  The view a tag's view is moved to when `duplicate` is merged into
-  `target` (ADR 0044): the target takes the duplicate's view when it has
+  The perspective a tag's perspective is moved to when `duplicate` is merged into
+  `target` (ADR 0044): the target takes the duplicate's perspective when it has
   none; when both have one, the duplicate's is discarded. Called from
   `Marskal.Tags` inside the merge's command.
   """
-  def merge_tag_view(user, command_id, %Tag{} = duplicate, %Tag{} = target) do
-    case {tag_view(user, duplicate), tag_view(user, target)} do
+  def merge_tag_perspective(user, command_id, %Tag{} = duplicate, %Tag{} = target) do
+    case {tag_perspective(user, duplicate), tag_perspective(user, target)} do
       {nil, _} ->
         :ok
 
-      {view, nil} ->
+      {perspective, nil} ->
         Changes.cascade(user, command_id, "tag", duplicate.id, fn ->
-          duplicate |> Ecto.Changeset.change(view_id: nil) |> Changes.commit()
+          duplicate |> Ecto.Changeset.change(perspective_id: nil) |> Changes.commit()
         end)
 
         Changes.cascade(user, command_id, "tag", target.id, fn ->
-          target |> Ecto.Changeset.change(view_id: view.id) |> Changes.commit()
+          target |> Ecto.Changeset.change(perspective_id: perspective.id) |> Changes.commit()
         end)
 
         :ok
 
-      {view, _kept} ->
-        Changes.cascade(user, command_id, "view", view.id, fn ->
-          discard_view(user, command_id, view)
+      {perspective, _kept} ->
+        Changes.cascade(user, command_id, "perspective", perspective.id, fn ->
+          discard_perspective(user, command_id, perspective)
         end)
 
         :ok
@@ -230,9 +231,11 @@ defmodule Marskal.Views do
   defp rule_error(:not_owned), do: "must name your own tags"
   defp rule_error(_reason), do: "is invalid"
 
-  defp keep_tag_rule(changeset, user, view) do
+  defp keep_tag_rule(changeset, user, perspective) do
     if Ecto.Changeset.changed?(changeset, :rule) and
-         Repo.exists?(from t in Tag, where: t.view_id == ^view.id and t.user_id == ^user.id),
+         Repo.exists?(
+           from t in Tag, where: t.perspective_id == ^perspective.id and t.user_id == ^user.id
+         ),
        do: Ecto.Changeset.add_error(changeset, :rule, "cannot change on a tag's board"),
        else: changeset
   end
@@ -244,7 +247,7 @@ defmodule Marskal.Views do
       changeset
     else
       last =
-        View
+        Perspective
         |> where([v], v.user_id == ^user.id and is_nil(v.discarded_at))
         |> select([v], max(v.rank))
         |> Repo.one()
@@ -256,11 +259,11 @@ defmodule Marskal.Views do
   ## Reading
 
   @doc """
-  The user's tasks the view's rule matches, live and of any state, oldest
+  The user's tasks the perspective's rule matches, live and of any state, oldest
   first. The rule is resolved through merged tags first. Visibility
   (state, deferred, unavailable) is the caller's.
   """
-  def matching_query(%User{} = user, %View{rule: rule}, tree \\ nil) do
+  def matching_query(%User{} = user, %Perspective{rule: rule}, tree \\ nil) do
     tree = tree || Tags.tree(user)
     rule = Rule.resolve(rule, &resolved_tag_id(user, &1))
 
@@ -277,16 +280,16 @@ defmodule Marskal.Views do
     end
   end
 
-  @doc "The view's live placements, keyed by task id."
-  def placements(%View{} = view) do
-    view.id |> then(&live(Placement, &1)) |> Map.new(&{&1.task_id, &1})
+  @doc "The perspective's live placements, keyed by task id."
+  def placements(%Perspective{} = perspective) do
+    perspective.id |> then(&live(Placement, &1)) |> Map.new(&{&1.task_id, &1})
   end
 
   ## Sections
 
-  @doc "A view's live sections, in order."
-  def list_sections(%View{} = view) do
-    view.id |> live_sections() |> order_by([s], asc: s.rank, asc: s.id) |> Repo.all()
+  @doc "A perspective's live sections, in order."
+  def list_sections(%Perspective{} = perspective) do
+    perspective.id |> live_sections() |> order_by([s], asc: s.rank, asc: s.id) |> Repo.all()
   end
 
   @doc "A live section the user owns."
@@ -298,20 +301,20 @@ defmodule Marskal.Views do
   end
 
   @doc """
-  A new section in a live view, last unless it is given a rank. A view
+  A new section in a live perspective, last unless it is given a rank. A perspective
   holds at most `max_sections/0` live sections. With `unique_name: true`
-  a name already used in the view is refused, as the web form does; sync
+  a name already used in the perspective is refused, as the web form does; sync
   allows it (ADR 0041).
   """
   def create_section(%User{} = user, attrs, command_id, opts \\ []) when is_map(attrs) do
-    Changes.apply(user, command_id, "view_section", fn ->
+    Changes.apply(user, command_id, "perspective_section", fn ->
       changeset = Section.create_changeset(%Section{}, user, attrs)
 
-      with {:ok, view} <- locked_view(user, changeset),
-           :ok <- room_for_one(view) do
+      with {:ok, perspective} <- locked_view(user, changeset),
+           :ok <- room_for_one(perspective) do
         changeset
-        |> put_new_section_rank(view.id)
-        |> unique_section_name(view.id, opts)
+        |> put_new_section_rank(perspective.id)
+        |> unique_section_name(perspective.id, opts)
         |> insert()
       end
     end)
@@ -319,7 +322,7 @@ defmodule Marskal.Views do
 
   @doc "Patch the name, the rank, or both. `unique_name:` is as for `create_section/4`."
   def update_section(%User{} = user, id, attrs, command_id, opts \\ []) when is_map(attrs) do
-    Changes.apply(user, command_id, "view_section", fn ->
+    Changes.apply(user, command_id, "perspective_section", fn ->
       case get_section(user, id) do
         nil ->
           {:error, :not_found}
@@ -327,18 +330,18 @@ defmodule Marskal.Views do
         section ->
           section
           |> Section.update_changeset(attrs)
-          |> unique_section_name(section.view_id, opts)
+          |> unique_section_name(section.perspective_id, opts)
           |> Changes.commit()
       end
     end)
   end
 
   @doc """
-  Moves the section right after `after_id`, another section of its view,
+  Moves the section right after `after_id`, another section of its perspective,
   or first for `nil`.
   """
   def move_section(%User{} = user, id, after_id, command_id) do
-    Changes.apply(user, command_id, "view_section", fn ->
+    Changes.apply(user, command_id, "perspective_section", fn ->
       with %Section{} = section <- get_section(user, id) || {:error, :not_found},
            {:ok, rank} <- section_rank_after(section, after_id) do
         section |> Section.update_changeset(%{rank: rank}) |> Changes.commit()
@@ -351,7 +354,7 @@ defmodule Marskal.Views do
   of the backlog, in their order; its other placements leave it too.
   """
   def delete_section(%User{} = user, id, command_id) do
-    Changes.apply(user, command_id, "view_section", fn ->
+    Changes.apply(user, command_id, "perspective_section", fn ->
       case get_section(user, id) do
         nil -> {:error, :not_found}
         section -> discard_section(user, command_id, section)
@@ -373,12 +376,15 @@ defmodule Marskal.Views do
     {to_do, resolved} = Enum.split_with(placements, &(elem(&1, 1) == :to_do))
 
     ranks =
-      Stream.iterate(Rank.between(last_rank(section.view_id, nil), nil), &Rank.between(&1, nil))
+      Stream.iterate(
+        Rank.between(last_rank(section.perspective_id, nil), nil),
+        &Rank.between(&1, nil)
+      )
 
     (Enum.zip(Enum.map(to_do, &elem(&1, 0)), ranks) ++
        for({placement, _state} <- resolved, do: {placement, placement.rank}))
     |> Enum.each(fn {placement, rank} ->
-      Changes.cascade(user, command_id, "view_placement", placement.id, fn ->
+      Changes.cascade(user, command_id, "perspective_placement", placement.id, fn ->
         placement
         |> Placement.update_changeset(%{section_id: nil, rank: rank})
         |> Changes.commit()
@@ -388,43 +394,44 @@ defmodule Marskal.Views do
     discard(section, &Section.discard_changeset/1)
   end
 
-  defp live_sections(view_id) do
-    where(Section, [s], s.view_id == ^view_id and is_nil(s.discarded_at))
+  defp live_sections(perspective_id) do
+    where(Section, [s], s.perspective_id == ^perspective_id and is_nil(s.discarded_at))
   end
 
-  # The view is locked, so two sections added at once cannot both take the
+  # The perspective is locked, so two sections added at once cannot both take the
   # last place under the cap.
   defp locked_view(_user, %Ecto.Changeset{valid?: false} = changeset), do: {:error, changeset}
 
   defp locked_view(user, changeset) do
-    view_id = Ecto.Changeset.get_field(changeset, :view_id)
+    perspective_id = Ecto.Changeset.get_field(changeset, :perspective_id)
 
-    with %View{} = view <- get_view(user, view_id),
-         %View{} = locked <- Repo.one(from v in View, where: v.id == ^view.id, lock: "FOR UPDATE") do
+    with %Perspective{} = perspective <- get_perspective(user, perspective_id),
+         %Perspective{} = locked <-
+           Repo.one(from v in Perspective, where: v.id == ^perspective.id, lock: "FOR UPDATE") do
       {:ok, locked}
     else
-      nil -> {:error, Ecto.Changeset.add_error(changeset, :view_id, "must belong to you")}
+      nil -> {:error, Ecto.Changeset.add_error(changeset, :perspective_id, "must belong to you")}
     end
   end
 
-  defp room_for_one(view) do
-    if Repo.aggregate(live_sections(view.id), :count) < @max_sections,
+  defp room_for_one(perspective) do
+    if Repo.aggregate(live_sections(perspective.id), :count) < @max_sections,
       do: :ok,
       else: {:error, :too_many_sections}
   end
 
-  defp put_new_section_rank(changeset, view_id) do
+  defp put_new_section_rank(changeset, perspective_id) do
     if Ecto.Changeset.get_field(changeset, :rank) do
       changeset
     else
-      last = view_id |> live_sections() |> select([s], max(s.rank)) |> Repo.one()
+      last = perspective_id |> live_sections() |> select([s], max(s.rank)) |> Repo.one()
       Ecto.Changeset.put_change(changeset, :rank, Rank.between(last, nil))
     end
   end
 
   defp section_rank_after(section, nil) do
     first =
-      section.view_id
+      section.perspective_id
       |> live_sections()
       |> where([s], s.id != ^section.id)
       |> select([s], min(s.rank))
@@ -434,7 +441,7 @@ defmodule Marskal.Views do
   end
 
   defp section_rank_after(section, after_id) do
-    siblings = section.view_id |> live_sections() |> where([s], s.id != ^section.id)
+    siblings = section.perspective_id |> live_sections() |> where([s], s.id != ^section.id)
 
     with {:ok, after_id} <- Ecto.UUID.cast(after_id),
          %Section{rank: rank} <- Repo.one(where(siblings, [s], s.id == ^after_id)) do
@@ -445,18 +452,19 @@ defmodule Marskal.Views do
     end
   end
 
-  defp unique_section_name(changeset, view_id, opts) do
+  defp unique_section_name(changeset, perspective_id, opts) do
     name = Ecto.Changeset.get_change(changeset, :name)
 
-    if opts[:unique_name] && is_binary(name) && section_name_used?(view_id, name, changeset) do
+    if opts[:unique_name] && is_binary(name) &&
+         section_name_used?(perspective_id, name, changeset) do
       Ecto.Changeset.add_error(changeset, :name, "is already used here")
     else
       changeset
     end
   end
 
-  defp section_name_used?(view_id, name, changeset) do
-    view_id
+  defp section_name_used?(perspective_id, name, changeset) do
+    perspective_id
     |> live_sections()
     |> where([s], fragment("lower(?) = lower(?)", s.name, ^name))
     |> then(fn query ->
@@ -474,12 +482,12 @@ defmodule Marskal.Views do
   Files a card: writes its placement in `section_id` (nil for the backlog)
   at `rank`, creating the row the first time. The id is v5 of the pair.
   """
-  def place(%User{} = user, view_id, task_id, section_id, rank, command_id) do
-    id = Placement.id(view_id, task_id)
+  def place(%User{} = user, perspective_id, task_id, section_id, rank, command_id) do
+    id = Placement.id(perspective_id, task_id)
 
-    Changes.apply(user, command_id, "view_placement", fn ->
+    Changes.apply(user, command_id, "perspective_placement", fn ->
       write_placement(user, id, %{
-        "view_id" => view_id,
+        "perspective_id" => perspective_id,
         "task_id" => task_id,
         "section_id" => section_id,
         "rank" => rank
@@ -491,22 +499,22 @@ defmodule Marskal.Views do
   Moves a card right after the placed card of `after_task_id` in the same
   column, or first in the column for `nil`.
   """
-  def move_card(%User{} = user, view_id, task_id, section_id, after_task_id, command_id) do
-    with {:ok, rank} <- card_rank_after(view_id, section_id, task_id, after_task_id) do
-      place(user, view_id, task_id, section_id, rank, command_id)
+  def move_card(%User{} = user, perspective_id, task_id, section_id, after_task_id, command_id) do
+    with {:ok, rank} <- card_rank_after(perspective_id, section_id, task_id, after_task_id) do
+      place(user, perspective_id, task_id, section_id, rank, command_id)
     end
   end
 
   @doc "A client's placement insert (ADR 0019): the id must be v5 of its pair."
   def insert_client_placement(%User{} = user, attrs, command_id) do
-    with {:ok, view_id} <- Ecto.UUID.cast(attrs["view_id"]),
+    with {:ok, perspective_id} <- Ecto.UUID.cast(attrs["perspective_id"]),
          {:ok, task_id} <- Ecto.UUID.cast(attrs["task_id"]),
-         true <- Placement.id(view_id, task_id) == attrs["id"] || {:error, :invalid_id} do
-      Changes.apply(user, command_id, "view_placement", fn ->
+         true <- Placement.id(perspective_id, task_id) == attrs["id"] || {:error, :invalid_id} do
+      Changes.apply(user, command_id, "perspective_placement", fn ->
         write_placement(
           user,
           attrs["id"],
-          Map.merge(attrs, %{"view_id" => view_id, "task_id" => task_id})
+          Map.merge(attrs, %{"perspective_id" => perspective_id, "task_id" => task_id})
         )
       end)
     else
@@ -517,14 +525,14 @@ defmodule Marskal.Views do
 
   @doc "A client's placement patch: section, rank, or both."
   def patch_client_placement(%User{} = user, id, fields, command_id) do
-    Changes.apply(user, command_id, "view_placement", fn ->
+    Changes.apply(user, command_id, "perspective_placement", fn ->
       case Repo.get_owned(Placement, user, id) do
         %Placement{discarded_at: nil} = placement ->
           write_placement(
             user,
             placement.id,
             Map.merge(fields, %{
-              "view_id" => placement.view_id,
+              "perspective_id" => placement.perspective_id,
               "task_id" => placement.task_id
             })
           )
@@ -536,9 +544,10 @@ defmodule Marskal.Views do
   end
 
   defp write_placement(user, id, attrs) do
-    with %View{} = view <- get_view(user, attrs["view_id"]) || {:error, :not_found},
+    with %Perspective{} = perspective <-
+           get_perspective(user, attrs["perspective_id"]) || {:error, :not_found},
          %Task{} <- Tasks.get_task(user, attrs["task_id"]) || {:error, :not_found},
-         :ok <- live_section(view, Map.get(attrs, "section_id")) do
+         :ok <- live_section(perspective, Map.get(attrs, "section_id")) do
       case Repo.get(Placement, id) do
         nil ->
           user |> Placement.create_changeset(attrs) |> insert()
@@ -554,12 +563,12 @@ defmodule Marskal.Views do
     end
   end
 
-  # A placement may be filed only in a live section of its own view.
+  # A placement may be filed only in a live section of its own perspective.
   defp live_section(_view, nil), do: :ok
 
-  defp live_section(view, section_id) do
+  defp live_section(perspective, section_id) do
     with {:ok, id} <- Ecto.UUID.cast(section_id),
-         true <- Repo.exists?(where(live_sections(view.id), [s], s.id == ^id)) do
+         true <- Repo.exists?(where(live_sections(perspective.id), [s], s.id == ^id)) do
       :ok
     else
       _ -> {:error, :invalid}
@@ -568,21 +577,21 @@ defmodule Marskal.Views do
 
   # The highest rank among a column's live placements: a section, or the
   # backlog for nil.
-  defp last_rank(view_id, section_id) do
-    view_id |> column(section_id) |> select([p], max(p.rank)) |> Repo.one()
+  defp last_rank(perspective_id, section_id) do
+    perspective_id |> column(section_id) |> select([p], max(p.rank)) |> Repo.one()
   end
 
-  defp column(view_id, section_id) do
-    query = where(Placement, [p], p.view_id == ^view_id and is_nil(p.discarded_at))
+  defp column(perspective_id, section_id) do
+    query = where(Placement, [p], p.perspective_id == ^perspective_id and is_nil(p.discarded_at))
 
     if section_id,
       do: where(query, [p], p.section_id == ^section_id),
       else: where(query, [p], is_nil(p.section_id))
   end
 
-  defp card_rank_after(view_id, section_id, task_id, nil) do
+  defp card_rank_after(perspective_id, section_id, task_id, nil) do
     first =
-      view_id
+      perspective_id
       |> column(section_id)
       |> where([p], p.task_id != ^task_id)
       |> select([p], min(p.rank))
@@ -591,8 +600,8 @@ defmodule Marskal.Views do
     {:ok, Rank.between(nil, first)}
   end
 
-  defp card_rank_after(view_id, section_id, task_id, after_task_id) do
-    siblings = view_id |> column(section_id) |> where([p], p.task_id != ^task_id)
+  defp card_rank_after(perspective_id, section_id, task_id, after_task_id) do
+    siblings = perspective_id |> column(section_id) |> where([p], p.task_id != ^task_id)
 
     case Repo.one(where(siblings, [p], p.task_id == ^after_task_id)) do
       %Placement{rank: rank} ->
@@ -606,16 +615,16 @@ defmodule Marskal.Views do
 
   @doc """
   Copies each live placement of `source` to `copy`, a new occurrence
-  (ADR 0044): same view and section, right after the source in its
-  column. A placement whose view or section is gone is not copied, and
+  (ADR 0044): same perspective and section, right after the source in its
+  column. A placement whose perspective or section is gone is not copied, and
   the copy goes to the backlog when only its section is gone. The copies'
   command ids derive from `command_id`, so a replay names the same rows.
   """
   def copy_placements(%User{} = user, %Task{} = source, %Task{} = copy, command_id) do
     placements =
       from(p in Placement,
-        join: v in View,
-        on: v.id == p.view_id,
+        join: v in Perspective,
+        on: v.id == p.perspective_id,
         where: p.task_id == ^source.id and is_nil(p.discarded_at) and is_nil(v.discarded_at),
         order_by: [asc: p.id]
       )
@@ -623,21 +632,21 @@ defmodule Marskal.Views do
 
     for placement <- placements do
       section_id = live_section_id(placement)
-      id = Placement.id(placement.view_id, copy.id)
+      id = Placement.id(placement.perspective_id, copy.id)
 
       rank =
         if section_id == placement.section_id do
           {:ok, rank} =
-            card_rank_after(placement.view_id, section_id, copy.id, source.id)
+            card_rank_after(placement.perspective_id, section_id, copy.id, source.id)
 
           rank
         else
-          Rank.between(last_rank(placement.view_id, nil), nil)
+          Rank.between(last_rank(placement.perspective_id, nil), nil)
         end
 
-      Changes.cascade(user, command_id, "view_placement", id, fn ->
+      Changes.cascade(user, command_id, "perspective_placement", id, fn ->
         write_placement(user, id, %{
-          "view_id" => placement.view_id,
+          "perspective_id" => placement.perspective_id,
           "task_id" => copy.id,
           "section_id" => section_id,
           "rank" => rank
@@ -650,7 +659,7 @@ defmodule Marskal.Views do
 
   defp live_section_id(%Placement{section_id: nil}), do: nil
 
-  defp live_section_id(%Placement{section_id: id, view_id: view_id}) do
-    if Repo.exists?(where(live_sections(view_id), [s], s.id == ^id)), do: id
+  defp live_section_id(%Placement{section_id: id, perspective_id: perspective_id}) do
+    if Repo.exists?(where(live_sections(perspective_id), [s], s.id == ^id)), do: id
   end
 end

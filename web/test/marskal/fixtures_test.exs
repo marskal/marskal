@@ -9,13 +9,13 @@ defmodule Marskal.FixturesTest do
 
   alias Marskal.GoTo
   alias Marskal.PathSearch
+  alias Marskal.Perspectives.Placement
+  alias Marskal.Perspectives.Rule
   alias Marskal.Rank
   alias Marskal.Tags.Link
   alias Marskal.Tags.Search
   alias Marskal.Tags.Tag
   alias Marskal.Tags.Tree
-  alias Marskal.Views.Placement
-  alias Marskal.Views.Rule
 
   @fixtures Path.expand("../../../core/fixtures", __DIR__)
 
@@ -153,11 +153,12 @@ defmodule Marskal.FixturesTest do
     |> Enum.sort_by(&{is_nil(&1.rank), &1.rank, &1.id})
   end
 
-  test "view_rules.json" do
-    vectors = read("view_rules.json")
+  test "perspective_rules.json" do
+    vectors = read("perspective_rules.json")
 
-    for %{"view_id" => view_id, "task_id" => task_id, "id" => id} <- vectors["placement_ids"] do
-      assert Placement.id(view_id, task_id) == id
+    for %{"perspective_id" => perspective_id, "task_id" => task_id, "id" => id} <-
+          vectors["placement_ids"] do
+      assert Placement.id(perspective_id, task_id) == id
     end
 
     for %{"rule" => rule, "result" => result, "why" => why} <- vectors["parse"] do

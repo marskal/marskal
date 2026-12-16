@@ -10,6 +10,9 @@ defmodule Marskal.Changes do
   """
 
   alias Marskal.Changes.Change
+  alias Marskal.Perspectives.Perspective
+  alias Marskal.Perspectives.Placement
+  alias Marskal.Perspectives.Section, as: PerspectiveSection
   alias Marskal.ProjectFolders.ProjectFolder
   alias Marskal.Projects.Project
   alias Marskal.Recurrence.Series
@@ -19,9 +22,6 @@ defmodule Marskal.Changes do
   alias Marskal.Tags.Tag
   alias Marskal.Tags.TaskTag
   alias Marskal.Tasks.Task
-  alias Marskal.Views.Placement
-  alias Marskal.Views.Section, as: ViewSection
-  alias Marskal.Views.View
 
   @origin {__MODULE__, :origin}
 
@@ -202,9 +202,14 @@ defmodule Marskal.Changes do
   defp fetch(user, "tag", id), do: Repo.get_by(Tag, id: id, user_id: user.id)
   defp fetch(user, "task_tag", id), do: Repo.get_by(TaskTag, id: id, user_id: user.id)
   defp fetch(user, "project_tag", id), do: Repo.get_by(ProjectTag, id: id, user_id: user.id)
-  defp fetch(user, "view", id), do: Repo.get_by(View, id: id, user_id: user.id)
-  defp fetch(user, "view_section", id), do: Repo.get_by(ViewSection, id: id, user_id: user.id)
-  defp fetch(user, "view_placement", id), do: Repo.get_by(Placement, id: id, user_id: user.id)
+  defp fetch(user, "perspective", id), do: Repo.get_by(Perspective, id: id, user_id: user.id)
+
+  defp fetch(user, "perspective_section", id),
+    do: Repo.get_by(PerspectiveSection, id: id, user_id: user.id)
+
+  defp fetch(user, "perspective_placement", id),
+    do: Repo.get_by(Placement, id: id, user_id: user.id)
+
   defp fetch(_user, _type, _id), do: nil
 
   defp validate_command_id(command_id) do

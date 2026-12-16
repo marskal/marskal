@@ -510,7 +510,7 @@ defmodule Marskal.Recurrence do
 
     {:ok, task} = Tasks.create_task(user, attrs, command_id, generated: true)
     copy_tags(user, latest, task, command_id)
-    Marskal.Views.copy_placements(user, latest, task, command_id)
+    Marskal.Perspectives.copy_placements(user, latest, task, command_id)
     anchor_at = Map.fetch!(latest, Series.anchor_field(series))
     copy = {task.id, anchor_at, slot}
     copy_tasks(user, Tasks.Outline.children(latest), %{parent_id: task.id}, copy, command_id)
@@ -638,7 +638,7 @@ defmodule Marskal.Recurrence do
 
       {:ok, task} = Tasks.create_task(user, attrs, task_command)
       copy_tags(user, source, task, task_command)
-      Marskal.Views.copy_placements(user, source, task, task_command)
+      Marskal.Perspectives.copy_placements(user, source, task, task_command)
       copy_tasks(user, Tasks.Outline.children(source), %{parent_id: task.id}, copy, command_id)
     end
   end
