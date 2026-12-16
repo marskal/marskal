@@ -537,6 +537,7 @@ fn run(cli: Cli, output: &Output) -> Result<()> {
                 flagged: args.flag,
                 location: args.place.location(&context.store)?,
                 parent_id,
+                section_id: None,
                 defer_until: when(&args.defer, DateField::Defer)?,
                 deferred_indefinitely: args.defer_indefinitely,
                 planned_at: when(&args.planned, DateField::Planned)?,

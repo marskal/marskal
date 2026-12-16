@@ -5,7 +5,7 @@
 use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
 
@@ -13,12 +13,12 @@ use crate::clock::stamp;
 use crate::entity::Entity;
 use crate::error::{Error, Result};
 use crate::local;
-use crate::model::{TaskState, UserPreferences};
+use crate::model::{Layout, TaskState, UserPreferences};
 use crate::push::{Command, Op, enqueue};
 use crate::store::{Store, meta};
 use crate::world::load;
 use marskal_rules::ids::{LinkKind, link_id};
-use marskal_rules::{review, url};
+use marskal_rules::{rank, review, url};
 
 /// Where a task lives: the inbox, no project, or a project (ADR 0017).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +51,9 @@ pub struct NewTask {
     pub location: Option<Location>,
     /// A subtask lives where its parent does, whatever `location` says.
     pub parent_id: Option<Uuid>,
+    /// A section of the project in `location`, for a top-level task; `None`
+    /// is the backlog (ADR 0041).
+    pub section_id: Option<Uuid>,
     pub defer_until: Option<Timestamp>,
     pub deferred_indefinitely: bool,
     pub planned_at: Option<Timestamp>,
@@ -95,6 +98,9 @@ pub struct NewProject {
 /// yet: the server's default, `P1W`.
 const DEFAULT_REVIEW_INTERVAL: &str = "P7D";
 
+/// The most live sections one project may have, as on the server.
+const MAX_SECTIONS: i64 = 50;
+
 impl Store {
     /// Applies a command here and queues it for the server.
     pub fn submit(&mut self, command: Command) -> Result<()> {
@@ -132,9 +138,25 @@ impl Store {
                 fields.insert("parent_id".into(), parent.to_string().into());
             }
 
+            let section = match new.section_id {
+                Some(section) if new.parent_id.is_none() && project_id.is_some() => {
+                    let section = section.to_string();
+                    fields.insert("section_id".into(), section.clone().into());
+                    Some(section)
+                }
+                Some(_) => return Err(not_a_root()),
+                None => None,
+            };
+
             let parent = new.parent_id.map(|p| p.to_string());
-            let rank =
-                local::default_rank(tx, parent.as_deref(), inbox, project_id.as_deref(), None)?;
+            let rank = local::default_rank(
+                tx,
+                parent.as_deref(),
+                inbox,
+                project_id.as_deref(),
+                section.as_deref(),
+                None,
+            )?;
             fields.insert("rank".into(), rank.into());
 
             if let Some(notes) = &new.notes {
@@ -214,9 +236,15 @@ impl Store {
     /// its location for `None`.
     pub fn set_parent(&mut self, id: Uuid, parent_id: Option<Uuid>) -> Result<()> {
         self.write(|tx, now| {
+            let place = local::outline_place(tx, &id.to_string())?;
             let (inbox, project_id) = match parent_id {
                 Some(parent) => local::location_of(tx, &parent.to_string())?,
-                None => local::location_of(tx, &id.to_string())?,
+                None => (place.inbox, place.project_id),
+            };
+            // A top-level task keeps its section; a subtask has none.
+            let section = match parent_id {
+                Some(_) => None,
+                None => place.section_id,
             };
             let parent = parent_id.map(|p| p.to_string());
             let rank = local::default_rank(
@@ -224,6 +252,7 @@ impl Store {
                 parent.as_deref(),
                 inbox,
                 project_id.as_deref(),
+                section.as_deref(),
                 Some(&id.to_string()),
             )?;
             let fields = object(json!({ "parent_id": parent, "rank": rank }));
@@ -243,6 +272,7 @@ impl Store {
                 Some(&above),
                 place.inbox,
                 place.project_id.as_deref(),
+                None,
                 Some(&id.to_string()),
             )?;
             let fields = object(json!({ "parent_id": above, "rank": rank }));
@@ -251,7 +281,8 @@ impl Store {
     }
 
     /// Moves a subtask out of its parent, to just after it, as the web
-    /// app's outdent does. Its subtasks come along.
+    /// app's outdent does. At the top of a project it takes the parent's
+    /// section (ADR 0041). Its subtasks come along.
     pub fn outdent_task(&mut self, id: Uuid) -> Result<()> {
         self.write(|tx, now| {
             let place = local::outline_place(tx, &id.to_string())?;
@@ -260,8 +291,99 @@ impl Store {
                 .ok_or_else(|| Error::Invalid("the task is not a subtask".into()))?;
             let parent = local::outline_place(tx, &parent)?;
             let rank = local::rank_after(tx, &parent)?;
-            let fields = object(json!({ "parent_id": parent.parent_id, "rank": rank }));
+            let mut fields = object(json!({ "parent_id": parent.parent_id, "rank": rank }));
+            if let Some(section) = parent.section_id {
+                fields.insert("section_id".into(), section.into());
+            }
             run(tx, now, Entity::Task, id, Op::Patch, fields)
+        })
+    }
+
+    /// Files a top-level task of a project in one of its sections, or in
+    /// the backlog for `None`, last there. On a board this moves the card
+    /// to another column; it is one patch of the section and the rank
+    /// (ADR 0041).
+    pub fn file_task(&mut self, id: Uuid, section_id: Option<Uuid>) -> Result<()> {
+        self.write(|tx, now| {
+            let place = local::outline_place(tx, &id.to_string())?;
+            if place.parent_id.is_some() || place.project_id.is_none() {
+                return Err(not_a_root());
+            }
+            let section = section_id.map(|s| s.to_string());
+            let rank = local::default_rank(
+                tx,
+                None,
+                place.inbox,
+                place.project_id.as_deref(),
+                section.as_deref(),
+                Some(&id.to_string()),
+            )?;
+            let fields = object(json!({ "section_id": section, "rank": rank }));
+            run(tx, now, Entity::Task, id, Op::Patch, fields)
+        })
+    }
+
+    /// Adds a section to a project, last. Returns its id. Two sections may
+    /// share a name (ADR 0041).
+    pub fn add_section(&mut self, project_id: Uuid, name: &str) -> Result<Uuid> {
+        let name = section_name(name)?;
+        let id = new_id();
+
+        self.write(|tx, now| {
+            project_exists(tx, project_id)?;
+            let count: i64 = tx.query_row(
+                "SELECT count(*) FROM sections WHERE project_id = ?1 AND discarded_at IS NULL",
+                [project_id.to_string()],
+                |row| row.get(0),
+            )?;
+            if count >= MAX_SECTIONS {
+                return Err(Error::Invalid(
+                    "this project already has as many sections as it can".into(),
+                ));
+            }
+            let fields = object(json!({
+                "project_id": project_id.to_string(),
+                "name": name,
+            }));
+            run(tx, now, Entity::Section, id, Op::Insert, fields)
+        })?;
+
+        Ok(id)
+    }
+
+    pub fn rename_section(&mut self, id: Uuid, name: &str) -> Result<()> {
+        let name = section_name(name)?;
+        self.write(|tx, now| {
+            let fields = object(json!({ "name": name }));
+            run(tx, now, Entity::Section, id, Op::Patch, fields)
+        })
+    }
+
+    /// Moves a section right after `after_id`, another section of its
+    /// project, or first for `None`.
+    pub fn move_section(&mut self, id: Uuid, after_id: Option<Uuid>) -> Result<()> {
+        self.write(|tx, now| {
+            let rank = section_rank_after(tx, id, after_id)?;
+            let fields = object(json!({ "rank": rank }));
+            run(tx, now, Entity::Section, id, Op::Patch, fields)
+        })
+    }
+
+    /// Removes a section. Its To-Do tasks go to the end of the backlog, in
+    /// their order, and its Done and Dropped tasks leave it too. No task is
+    /// deleted (ADR 0041).
+    pub fn delete_section(&mut self, id: Uuid) -> Result<()> {
+        self.write(|tx, now| {
+            let fields = object(json!({ "discarded_at": stamp(now) }));
+            run(tx, now, Entity::Section, id, Op::Patch, fields)
+        })
+    }
+
+    /// Draws a project as a list or as a board (ADR 0041).
+    pub fn set_project_layout(&mut self, id: Uuid, layout: Layout) -> Result<()> {
+        self.write(|tx, now| {
+            let fields = object(json!({ "layout": layout.as_str() }));
+            run(tx, now, Entity::Project, id, Op::Patch, fields)
         })
     }
 
@@ -581,6 +703,87 @@ fn review_interval(text: &str) -> Result<String> {
 
 fn never() -> Error {
     Error::Invalid("a project set to Never has no review".into())
+}
+
+fn not_a_root() -> Error {
+    Error::Invalid("only a top-level task of a project goes in a section".into())
+}
+
+/// A section's name, trimmed: 1 to 200 characters (ADR 0041).
+fn section_name(name: &str) -> Result<String> {
+    let name = name.trim();
+    match name.chars().count() {
+        0 => Err(Error::Invalid("a section needs a name".into())),
+        1..=200 => Ok(name.to_string()),
+        _ => Err(Error::Invalid(
+            "a section's name can be at most 200 characters".into(),
+        )),
+    }
+}
+
+fn project_exists(conn: &Connection, id: Uuid) -> Result<()> {
+    conn.query_row(
+        "SELECT 1 FROM projects WHERE id = ?1 AND discarded_at IS NULL",
+        [id.to_string()],
+        |_| Ok(()),
+    )
+    .optional()?
+    .ok_or_else(|| Error::NotFound {
+        entity: "project",
+        id: id.to_string(),
+    })
+}
+
+// A rank right after `after_id` among the section's project's live
+// sections, or before the first for `None`.
+fn section_rank_after(conn: &Connection, id: Uuid, after_id: Option<Uuid>) -> Result<String> {
+    let id = id.to_string();
+    let project_id: String = conn
+        .query_row(
+            "SELECT project_id FROM sections WHERE id = ?1 AND discarded_at IS NULL",
+            [&id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| Error::NotFound {
+            entity: "section",
+            id: id.clone(),
+        })?;
+
+    let (before, after) = match after_id {
+        None => {
+            let first: Option<String> = conn.query_row(
+                "SELECT min(rank) FROM sections
+                 WHERE project_id = ?1 AND id != ?2 AND discarded_at IS NULL",
+                params![project_id, id],
+                |row| row.get(0),
+            )?;
+            (None, first)
+        }
+        Some(after_id) => {
+            let rank: Option<String> = conn
+                .query_row(
+                    "SELECT rank FROM sections
+                     WHERE id = ?1 AND project_id = ?2 AND id != ?3 AND discarded_at IS NULL",
+                    params![after_id.to_string(), project_id, id],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .ok_or_else(|| {
+                    Error::Invalid("a section moves only among its project's sections".into())
+                })?;
+            let next: Option<String> = conn.query_row(
+                "SELECT min(rank) FROM sections
+                 WHERE project_id = ?1 AND id != ?2 AND discarded_at IS NULL AND rank > ?3",
+                params![project_id, id, rank],
+                |row| row.get(0),
+            )?;
+            (rank, next)
+        }
+    };
+
+    rank::between(before.as_deref(), after.as_deref())
+        .ok_or_else(|| Error::Invalid("section ranks are out of order".into()))
 }
 
 fn next_review_on(from: Date, interval: &str) -> Result<Date> {

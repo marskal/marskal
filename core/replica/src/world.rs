@@ -13,7 +13,9 @@ use uuid::Uuid;
 
 use crate::entity::Entity;
 use crate::error::{Error, Result};
-use crate::model::{Folder, FolderState, Link, Project, Series, Tag, TagState, Task, TaskState};
+use crate::model::{
+    Folder, FolderState, Link, Project, Section, Series, Tag, TagState, Task, TaskState,
+};
 use crate::value::from_sql;
 use marskal_rules::path_search;
 
@@ -25,7 +27,8 @@ pub enum TaskFilter {
     Open { unavailable: bool },
     /// Open tasks in the inbox, in outline order.
     Inbox,
-    /// A project's open tasks, in outline order.
+    /// A project's open tasks, in outline order: the backlog's, then each
+    /// section's in order (ADR 0041).
     Project(Uuid),
     /// Open tasks in no project and out of the inbox, in outline order.
     NoProject,
@@ -110,6 +113,7 @@ pub struct EffectiveDates {
 pub struct World {
     pub tasks: Vec<Task>,
     pub projects: Vec<Project>,
+    pub sections: Vec<Section>,
     pub folders: Vec<Folder>,
     pub tags: Vec<Tag>,
     pub series: Vec<Series>,
@@ -127,6 +131,8 @@ impl World {
     pub(crate) fn load(conn: &Connection, now: Timestamp) -> Result<World> {
         let tasks: Vec<Task> = load(conn, Entity::Task)?;
         let projects: Vec<Project> = load(conn, Entity::Project)?;
+        let mut sections: Vec<Section> = load(conn, Entity::Section)?;
+        sections.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.id.cmp(&b.id)));
         let folders: Vec<Folder> = load(conn, Entity::ProjectFolder)?;
         let tags: Vec<Tag> = load(conn, Entity::Tag)?;
         let series: Vec<Series> = load(conn, Entity::RecurrenceSeries)?;
@@ -149,6 +155,7 @@ impl World {
             children,
             tasks,
             projects,
+            sections,
             folders,
             tags,
             series,
@@ -166,6 +173,26 @@ impl World {
 
     pub fn project(&self, id: Uuid) -> Option<&Project> {
         self.project_index.get(&id).map(|&i| &self.projects[i])
+    }
+
+    /// A project's live sections, in order (ADR 0041).
+    pub fn sections(&self, project_id: Uuid) -> Vec<&Section> {
+        self.sections
+            .iter()
+            .filter(|section| section.project_id == project_id)
+            .collect()
+    }
+
+    pub fn section(&self, id: Uuid) -> Option<&Section> {
+        self.sections.iter().find(|section| section.id == id)
+    }
+
+    /// The live section a task is filed in. A task left in a removed
+    /// section, as a sync race can leave one, is in the backlog.
+    pub fn section_of(&self, task: &Task) -> Option<&Section> {
+        task.section_id
+            .and_then(|id| self.section(id))
+            .filter(|section| Some(section.project_id) == task.project_id)
     }
 
     /// A live recurrence series.
@@ -323,9 +350,7 @@ impl World {
                     && (unavailable || (view.available && !view.deferred))
             }),
             TaskFilter::Inbox => self.outline(|task| task.inbox && task.parent_id.is_none()),
-            TaskFilter::Project(id) => self.outline(|task| {
-                task.project_id == Some(id) && !task.inbox && task.parent_id.is_none()
-            }),
+            TaskFilter::Project(id) => self.project_outline(id),
             TaskFilter::NoProject => self.outline(|task| {
                 task.project_id.is_none() && !task.inbox && task.parent_id.is_none()
             }),
@@ -564,6 +589,41 @@ impl World {
     fn outline(&self, root: impl Fn(&Task) -> bool) -> Vec<TaskView> {
         let mut roots: Vec<&Task> = self.tasks.iter().filter(|task| root(task)).collect();
         sort_by_rank(&mut roots);
+
+        let mut views = Vec::new();
+        let mut seen = HashSet::new();
+        for task in roots {
+            self.walk(task, &mut views, &mut seen);
+        }
+        views
+    }
+
+    // A project's roots go backlog first, then section by section; each
+    // section is a sibling group of its own (ADR 0041).
+    fn project_outline(&self, id: Uuid) -> Vec<TaskView> {
+        let position: HashMap<Uuid, usize> = self
+            .sections(id)
+            .iter()
+            .enumerate()
+            .map(|(i, section)| (section.id, i + 1))
+            .collect();
+        let column = |task: &Task| {
+            self.section_of(task)
+                .and_then(|section| position.get(&section.id).copied())
+                .unwrap_or(0)
+        };
+
+        let mut roots: Vec<&Task> = self
+            .tasks
+            .iter()
+            .filter(|task| task.project_id == Some(id) && !task.inbox && task.parent_id.is_none())
+            .collect();
+        roots.sort_by(|a, b| {
+            column(a)
+                .cmp(&column(b))
+                .then(a.rank.cmp(&b.rank))
+                .then(a.id.cmp(&b.id))
+        });
 
         let mut views = Vec::new();
         let mut seen = HashSet::new();

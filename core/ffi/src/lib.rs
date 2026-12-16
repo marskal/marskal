@@ -599,6 +599,7 @@ impl Store {
                 flagged: new.flagged,
                 location: new.location.map(Into::into),
                 parent_id: new.parent_id,
+                section_id: None,
                 defer_until: match new.deferred {
                     Some(Defer::Until { at }) => Some(at),
                     _ => None,

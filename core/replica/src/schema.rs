@@ -224,6 +224,26 @@ ALTER TABLE projects ADD COLUMN last_reviewed_at TEXT;
 ALTER TABLE user_preferences ADD COLUMN default_review_interval TEXT DEFAULT 'P7D';
 INSERT OR REPLACE INTO meta (key, value) VALUES ('needs_snapshot', '1');
 "#,
+    // ADR 0041. A project's sections, the section a root task is filed in,
+    // and the project's layout. Rows pulled before this have none, so the
+    // next pull is a snapshot.
+    r#"
+CREATE TABLE sections (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  rank TEXT,
+  discarded_at TEXT,
+  inserted_at TEXT,
+  updated_at TEXT
+);
+
+CREATE INDEX sections_project_id ON sections (project_id);
+
+ALTER TABLE tasks ADD COLUMN section_id TEXT;
+ALTER TABLE projects ADD COLUMN layout TEXT NOT NULL DEFAULT 'list';
+INSERT OR REPLACE INTO meta (key, value) VALUES ('needs_snapshot', '1');
+"#,
 ];
 
 /// Brings the database to the latest schema. `user_version` counts the
