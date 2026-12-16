@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 Builds on [ADR 0041](0041-project-boards.md), which left tag boards for
 later, and [ADR 0005](0005-soft-gtd-nested-tags.md) for tag matching.
@@ -141,7 +141,8 @@ Dropped when the toggle is on — with these differences:
   views.
 - **Untagging keeps the placement.** A placement whose task stops
   matching is dormant: hidden, kept, and used again if the task matches
-  again. It is discarded only with its view or its task. Removing a section
+  again. It is discarded with its view. A discarded task keeps its
+  placements, as it keeps its tag links; no read sees them. Removing a section
   sends its placements to the end of the backlog, in order, as ADR 0041
   does for a project.
 - **Adding a card** creates the task with what makes it match: on a tag's

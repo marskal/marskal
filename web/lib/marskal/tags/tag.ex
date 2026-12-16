@@ -19,6 +19,7 @@ defmodule Marskal.Tags.Tag do
     belongs_to :user, Marskal.Accounts.User
     belongs_to :parent, __MODULE__
     belongs_to :merged_into, __MODULE__
+    belongs_to :view, Marskal.Views.View
 
     timestamps(type: :utc_datetime)
   end
@@ -28,7 +29,7 @@ defmodule Marskal.Tags.Tag do
   the command. A patch of `discarded_at` is a delete.
   """
   def client_fields(:insert), do: ~w(name parent_id state)
-  def client_fields(:patch), do: ~w(name parent_id state discarded_at)
+  def client_fields(:patch), do: ~w(name parent_id state view_id discarded_at)
 
   def states, do: @states
 
@@ -59,14 +60,17 @@ defmodule Marskal.Tags.Tag do
   Any subset of name, parent_id, state, and rank. A move without a rank
   takes one at the end of its new siblings; `Marskal.Tags` refreshes
   descendants' paths. Clients do not write the rank (`client_fields/1`).
+  `view_id` points the tag at its own view (ADR 0044): a live view of the
+  user's that no other tag points at.
   """
   def update_changeset(tag, user, attrs, rank_for) do
     changeset =
       tag
-      |> cast(attrs, [:name, :parent_id, :state, :rank])
+      |> cast(attrs, [:name, :parent_id, :state, :rank, :view_id])
       |> normalize_name()
       |> validate_required([:name, :state])
       |> validate_length(:name, max: @name_max)
+      |> validate_view(user)
 
     changeset =
       if changed?(changeset, :parent_id) do
@@ -103,6 +107,20 @@ defmodule Marskal.Tags.Tag do
       name: :tags_user_id_parent_id_name_index,
       message: "is already used here"
     )
+  end
+
+  defp validate_view(changeset, user) do
+    changeset
+    |> validate_change(:view_id, fn :view_id, view_id ->
+      live? =
+        Marskal.Repo.exists?(
+          from v in Marskal.Views.View,
+            where: v.id == ^view_id and v.user_id == ^user.id and is_nil(v.discarded_at)
+        )
+
+      if live?, do: [], else: [view_id: "must belong to you"]
+    end)
+    |> unique_constraint(:view_id, name: :tags_view_id_key, message: "is already a tag's view")
   end
 
   defp validate_parent(%Ecto.Changeset{valid?: false} = changeset, _user, _self_id),

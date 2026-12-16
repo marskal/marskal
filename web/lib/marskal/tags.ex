@@ -571,7 +571,21 @@ defmodule Marskal.Tags do
       Changes.cascade(user, command_id, type, link.id, fn -> discard_link(link) end)
     end
 
+    discard_tag_view(user, command_id, tag)
     discard(tag)
+  end
+
+  # A tag's own view goes with it (ADR 0044).
+  defp discard_tag_view(user, command_id, tag) do
+    case Marskal.Views.tag_view(user, tag) do
+      nil ->
+        :ok
+
+      view ->
+        Changes.cascade(user, command_id, "view", view.id, fn ->
+          Marskal.Views.discard_view(user, command_id, view)
+        end)
+    end
   end
 
   defp discard(tag, merged_into_id \\ nil) do
@@ -605,6 +619,7 @@ defmodule Marskal.Tags do
       merge_child(user, command_id, target, child)
     end
 
+    Marskal.Views.merge_tag_view(user, command_id, duplicate, target)
     discard(duplicate, target.id)
   end
 
@@ -647,8 +662,8 @@ defmodule Marskal.Tags do
   defp get_owner(user, :task, id), do: Tasks.get_task(user, id)
   defp get_owner(user, :project, id), do: Projects.get_project(user, id)
 
-  # A tag folded into another stands for the one it went into (ADR 0014).
-  defp resolve_tag(user, id) do
+  @doc "The live tag an id stands for: itself, or the one it was merged into (ADR 0014)."
+  def resolve_tag(%User{} = user, id) do
     case Repo.get_owned(Tag, user, id) do
       %Tag{discarded_at: nil} = tag -> tag
       %Tag{merged_into_id: into} when not is_nil(into) -> resolve_tag(user, into)

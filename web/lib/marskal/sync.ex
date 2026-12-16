@@ -32,8 +32,12 @@ defmodule Marskal.Sync do
         resolved_at discarded_at inserted_at updated_at)a},
     {"section", Marskal.Sections.Section,
      ~w(id project_id name rank discarded_at inserted_at updated_at)a},
+    {"view", Marskal.Views.View,
+     ~w(id name rule layout rank discarded_at inserted_at updated_at)a},
+    {"view_section", Marskal.Views.Section,
+     ~w(id view_id name rank discarded_at inserted_at updated_at)a},
     {"tag", Marskal.Tags.Tag,
-     ~w(id name parent_id state rank merged_into_id discarded_at inserted_at updated_at)a},
+     ~w(id name parent_id state rank merged_into_id view_id discarded_at inserted_at updated_at)a},
     {"task", Marskal.Tasks.Task,
      ~w(id title notes url flagged state inbox project_id parent_id section_id rank defer_until
         deferred_indefinitely planned_at due_at series_id occurrence_for resolved_at discarded_at
@@ -41,7 +45,9 @@ defmodule Marskal.Sync do
     {"task_tag", Marskal.Tags.TaskTag,
      ~w(id task_id tag_id discarded_at inserted_at updated_at)a},
     {"project_tag", Marskal.Tags.ProjectTag,
-     ~w(id project_id tag_id discarded_at inserted_at updated_at)a}
+     ~w(id project_id tag_id discarded_at inserted_at updated_at)a},
+    {"view_placement", Marskal.Views.Placement,
+     ~w(id view_id task_id section_id rank discarded_at inserted_at updated_at)a}
   ]
 
   @doc """

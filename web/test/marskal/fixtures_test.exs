@@ -14,6 +14,8 @@ defmodule Marskal.FixturesTest do
   alias Marskal.Tags.Search
   alias Marskal.Tags.Tag
   alias Marskal.Tags.Tree
+  alias Marskal.Views.Placement
+  alias Marskal.Views.Rule
 
   @fixtures Path.expand("../../../core/fixtures", __DIR__)
 
@@ -149,6 +151,44 @@ defmodule Marskal.FixturesTest do
       }
     end)
     |> Enum.sort_by(&{is_nil(&1.rank), &1.rank, &1.id})
+  end
+
+  test "view_rules.json" do
+    vectors = read("view_rules.json")
+
+    for %{"view_id" => view_id, "task_id" => task_id, "id" => id} <- vectors["placement_ids"] do
+      assert Placement.id(view_id, task_id) == id
+    end
+
+    for %{"rule" => rule, "result" => result, "why" => why} <- vectors["parse"] do
+      outcome =
+        case Rule.parse(rule) do
+          {:ok, _rule} -> "ok"
+          {:error, reason} -> Atom.to_string(reason)
+        end
+
+      assert outcome == result, why
+    end
+
+    %{"tags" => rows, "merged" => merged, "cases" => cases} = vectors["rules"]
+
+    tree =
+      Tree.new(
+        for row <- rows,
+            do: %Tag{
+              id: row["id"],
+              name: row["name"],
+              parent_id: row["parent_id"],
+              state: :active
+            }
+      )
+
+    resolve = fn id -> if Tree.get(tree, id), do: id, else: merged[id] end
+
+    for %{"rule" => rule, "tag_ids" => tag_ids, "match" => match, "why" => why} <- cases do
+      {:ok, rule} = Rule.parse(rule)
+      assert Rule.matches?(Rule.resolve(rule, resolve), %{tag_ids: tag_ids}, tree) == match, why
+    end
   end
 
   defp read(name), do: @fixtures |> Path.join(name) |> File.read!() |> Jason.decode!()

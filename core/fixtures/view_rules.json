@@ -1,0 +1,49 @@
+{
+  "placement_ids": [
+    {
+      "id": "15c718fd-fad1-50cf-b8a2-d2186935576b",
+      "task_id": "0193a0a0-0000-7000-8000-0000000000aa",
+      "view_id": "0193a0a0-0000-7000-8000-000000000001"
+    },
+    {
+      "id": "35e53b54-cab3-5024-93d2-715d529281e0",
+      "task_id": "0193a0a0-2222-7000-8000-0000000000BB",
+      "view_id": "0193A0A0-1111-7000-8000-000000000002"
+    },
+    {
+      "id": "edaf16d0-3176-5a53-ba33-6a075f03dec3",
+      "task_id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "view_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "parse": [
+    {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001"}, "result": "ok", "why": "a tag"},
+    {"rule": {"tag": "0193A0A0-0000-7000-8000-000000000001"}, "result": "ok", "why": "upper case is lowercased"},
+    {"rule": {"due_before": "+7d"}, "result": "unknown_operator", "why": "an operator this version does not know"},
+    {"rule": {}, "result": "invalid_rule", "why": "no operator"},
+    {"rule": {"tag": "nope"}, "result": "invalid_rule", "why": "not a uuid"},
+    {"rule": {"tag": 1}, "result": "invalid_rule", "why": "not a string"},
+    {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001", "flagged": true}, "result": "invalid_rule", "why": "two operators in one object"},
+    {"rule": ["tag"], "result": "invalid_rule", "why": "not an object"}
+  ],
+  "rules": {
+    "tags": [
+      {"id": "0193a0a0-0000-7000-8000-000000000001", "parent_id": null, "name": "Person"},
+      {"id": "0193a0a0-0000-7000-8000-000000000002", "parent_id": "0193a0a0-0000-7000-8000-000000000001", "name": "Family"},
+      {"id": "0193a0a0-0000-7000-8000-000000000003", "parent_id": "0193a0a0-0000-7000-8000-000000000002", "name": "Kid"},
+      {"id": "0193a0a0-0000-7000-8000-000000000004", "parent_id": null, "name": "Errands"}
+    ],
+    "merged": {
+      "0193a0a0-0000-7000-8000-000000000005": "0193a0a0-0000-7000-8000-000000000001"
+    },
+    "cases": [
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000001"], "match": true, "why": "the tag itself"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000003"], "match": true, "why": "a grandchild"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000002"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000001"], "match": false, "why": "a parent is not in a child's subtree"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000004", "0193a0a0-0000-7000-8000-000000000002"], "match": true, "why": "any one effective tag"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000001"}, "tag_ids": [], "match": false, "why": "untagged"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000005"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000002"], "match": true, "why": "a merged tag stands for the one it went into"},
+      {"rule": {"tag": "0193a0a0-0000-7000-8000-000000000006"}, "tag_ids": ["0193a0a0-0000-7000-8000-000000000006"], "match": false, "why": "a tag that is gone matches nothing"}
+    ]
+  }
+}

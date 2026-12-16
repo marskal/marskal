@@ -32,6 +32,9 @@ defmodule Marskal.Sync.Push do
   alias Marskal.Tags.TaskTag
   alias Marskal.Tasks
   alias Marskal.Tasks.Task
+  alias Marskal.Views
+  alias Marskal.Views.Placement
+  alias Marskal.Views.View
 
   @max_commands 1000
 
@@ -44,7 +47,10 @@ defmodule Marskal.Sync.Push do
     "section" => Section,
     "tag" => Tag,
     "task_tag" => TaskTag,
-    "project_tag" => ProjectTag
+    "project_tag" => ProjectTag,
+    "view" => View,
+    "view_section" => Views.Section,
+    "view_placement" => Placement
   }
 
   def max_commands, do: @max_commands
@@ -229,6 +235,14 @@ defmodule Marskal.Sync.Push do
   defp insert(user, "tag", attrs, command),
     do: Tags.insert_client_tag(user, attrs, command.id)
 
+  defp insert(user, "view", attrs, command), do: Views.create_view(user, attrs, command.id)
+
+  defp insert(user, "view_section", attrs, command),
+    do: Views.create_section(user, attrs, command.id)
+
+  defp insert(user, "view_placement", attrs, command),
+    do: Views.insert_client_placement(user, attrs, command.id)
+
   defp insert(user, "task_tag", attrs, command),
     do: link(user, :task, attrs["task_id"], attrs["tag_id"], :tag, command)
 
@@ -255,6 +269,15 @@ defmodule Marskal.Sync.Push do
 
   defp patch(user, "tag", id, fields, command),
     do: Tags.patch_client_tag(user, id, fields, command.id)
+
+  defp patch(user, "view", id, fields, command),
+    do: Views.update_view(user, id, fields, command.id)
+
+  defp patch(user, "view_section", id, fields, command),
+    do: Views.update_section(user, id, fields, command.id)
+
+  defp patch(user, "view_placement", id, fields, command),
+    do: Views.patch_client_placement(user, id, fields, command.id)
 
   defp patch(user, kind_tag, id, %{"discarded_at" => discarded_at}, command)
        when kind_tag in ["task_tag", "project_tag"] do
@@ -285,6 +308,11 @@ defmodule Marskal.Sync.Push do
     do: Sections.delete_section(user, id, command_id)
 
   defp delete(user, "tag", id, command_id), do: Tags.delete_tag(user, id, command_id)
+
+  defp delete(user, "view", id, command_id), do: Views.delete_view(user, id, command_id)
+
+  defp delete(user, "view_section", id, command_id),
+    do: Views.delete_section(user, id, command_id)
 
   # A link's id is v5 of its pair (ADR 0005). One that does not match the
   # pair it names would split the row across devices.
