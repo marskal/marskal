@@ -120,6 +120,14 @@ not the other way round.
 As in ADR 0041 — Backlog, the view's live sections by `rank`, Done, then
 Dropped when the toggle is on — with these differences:
 
+- **Sub-tags are included.** The rule matches the tag's subtree, so a
+  board for `Person` holds the tasks tagged `Person › Wife` and
+  `Person › Family › Kid` as well as those tagged `Person` itself, all
+  as cards on one board. A task tagged both `Person` and `Person › Wife`
+  is one card, with one placement: the board is the view's, not the
+  tag's. In v1 the cards do not show which sub-tag brought them in,
+  beyond the tags a card already shows. Grouping by sub-tag comes later
+  ([Sub-tag groups, later](#sub-tag-groups-later)).
 - **Which tasks are cards.** A matching task is a card unless one of its
   ancestor tasks is also a card; then it shows inside that card, in
   outline order, with the card's other subtasks. A matching subtask whose
@@ -261,6 +269,28 @@ What this ADR leaves room for, and does not build:
   see (ADR 0003).
 
 None of these needs a change to the three tables.
+
+### Sub-tag groups, later
+
+A tag's board may later split into groups stacked vertically, one per
+child tag, the way the tag outline groups its tasks (ADR 0005): first the
+tag's own cards, then a group for each child tag in `rank` order, each
+group crossing every column. The sections stay the columns; the groups
+are rows across them.
+
+- A group is derived from the tag tree, not stored. It is a display
+  setting on the view, a `views.groups` column added then (default
+  none), not part of the rule, so the same cards are on the board either way.
+- A card's placement does not change with grouping: its column and its
+  rank are still the view's, and a group shows the cards in that rank.
+- A task under two child tags shows in both groups, as it does in the tag
+  outline. Moving it between columns in one group moves it in both,
+  because there is one placement.
+- Moving a card from one group to another would mean retagging it. That
+  is not a move; dragging across groups is refused, or comes as its own
+  decision.
+- The setting generalizes to user-defined views: group by child tag, by
+  project, or by folder, each derived from read values.
 
 ### Alternatives considered
 
