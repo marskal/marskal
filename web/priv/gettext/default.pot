@@ -292,6 +292,11 @@ msgstr ""
 msgid "Board"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Bring your tasks in from Todoist, from an OmniFocus backup, or from a Trello board."
+msgstr ""
+
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "Calendar"
@@ -311,6 +316,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Cancel new task"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Cards you imported before are updated with what changed in Trello, except where you changed the same thing here. Cards you deleted here come back, but sections you removed stay removed. Lists become sections, checklists become subtasks, and labels become tags."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/security.ex
@@ -1008,6 +1018,11 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "In Trello, open the board's menu, choose Print, export, and share, and then Export as JSON. Trello shows the board as text in a new tab: save that page as a file, and choose the file here. Each board becomes a project drawn as a board, with its lists as sections."
+msgstr ""
+
 #: lib/marskal_web/agenda_email.ex
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/inbox_page_controller.ex
@@ -1670,6 +1685,11 @@ msgstr ""
 msgid "Put on hold"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reading the Trello board…"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Register"
@@ -2188,6 +2208,16 @@ msgstr ""
 msgid "Top level"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trello board"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Trello board file (.json)"
+msgstr ""
+
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Trying to reconnect. Until then, changes you make here can't be saved."
@@ -2239,6 +2269,16 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Updated"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Upload a Trello board"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Upload and preview"
 msgstr ""
 
 #: lib/marskal_web/review_intervals.ex
@@ -2375,6 +2415,11 @@ msgstr ""
 #: lib/marskal_web/live/user_live/settings.ex
 #, elixir-autogen, elixir-format
 msgid "You"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup or a Trello board."
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex

@@ -1,0 +1,4 @@
+component: Web
+kind: Added
+body: You can import a Trello board from its JSON export. The board becomes a project drawn as a board, its lists become sections, and its checklists become subtasks.
+time: 2026-12-16T00:30:00.000000+01:00
