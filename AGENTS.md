@@ -24,6 +24,7 @@ This file is **short and actionable**. Rationale and history live in
 | ViewComponent + `@scope` CSS | [0012](docs/adr/0012-viewcomponent-scoped-css.md) |
 | Web stack (Phoenix, at the port) | [0016](docs/adr/0016-elixir-phoenix-web.md) |
 | Web UI (Inertia, Svelte) | [0043](docs/adr/0043-inertia-svelte-web-ui.md) |
+| Views, tag boards | [0044](docs/adr/0044-views-and-tag-boards.md) |
 | Inbox as a location | [0017](docs/adr/0017-inbox-location.md) |
 | Import framework | [0013](docs/adr/0013-import-framework.md) |
 | Sync, offline clients | [0014](docs/adr/0014-offline-sync.md) |
@@ -66,6 +67,7 @@ This file is **short and actionable**. Rationale and history live in
 | **Project folder** | Nestable container for projects; **name** only + **Active/Dropped**; **share unit** later — ADR 0003, 0009 |
 | **Section** | A named stage in one project, ordered; a project's root task may be filed in one. Not a state; only the project page reads it — ADR 0041 |
 | **Backlog** | A project's To-Do root tasks with no section; the first column of a board. Not stored — ADR 0041 |
+| **View** | A stored **rule** (JSON over a task's read values) plus a layout; on a board, its own sections and **placements** (view, task, section, rank). A tag's board is a view; project boards are not — ADR 0044 |
 | **Tag** | Nested label on tasks/projects; project tags **inherit** to tasks (ADR 0005) |
 | **Waiting / Someday** | User **tag** conventions (not schema lists) — Phase 2+ |
 | **Series / occurrence** | Recurrence rule vs single instance (regular or on-completion mode) |
