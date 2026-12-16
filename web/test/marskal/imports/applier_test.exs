@@ -418,6 +418,73 @@ defmodule Marskal.Imports.ApplierTest do
     refute Repo.get_by(Project, user_id: other.id, title: "Launch website")
   end
 
+  describe "trello" do
+    test "a board becomes a project drawn as a board, with its lists as sections", %{
+      user: user
+    } do
+      batch = preview!(user, TrelloBoard.json(), "kitchen.json")
+      assert batch.status == :previewed
+      assert batch.source == "trello"
+      assert batch.stats["sections"] == 3
+      assert batch.stats["tasks"] == 13
+
+      assert {:ok, applied} = Applier.call(batch)
+      assert applied.stats["created"]["sections"] == 3
+
+      project = Repo.get_by!(Project, user_id: user.id, title: "Kitchen")
+      assert project.layout == :board
+
+      sections =
+        user |> Marskal.Sections.list_sections(project.id) |> Map.new(&{&1.name, &1.id})
+
+      assert sections |> Map.keys() |> Enum.sort() == ["Doing", "Done", "Ideas"]
+
+      ideas =
+        from(t in Task,
+          where: t.section_id == ^sections["Ideas"],
+          order_by: t.rank,
+          select: t.title
+        )
+        |> Repo.all()
+
+      assert ideas == ["Measure walls", "Pick tiles"]
+
+      tiles = Repo.get_by!(Task, user_id: user.id, title: "Pick tiles")
+      assert tiles.project_id == project.id
+      assert tiles.url == "https://tiles.marskal.example/catalogue"
+      assert tiles.due_at == ~U[2027-01-10 16:00:00Z]
+      assert tiles.defer_until == ~U[2027-01-03 08:00:00Z]
+
+      assert Enum.sort(Enum.map(tags_of(user, tiles), & &1.name)) == ["Green", "Urgent"]
+
+      shop = Repo.get_by!(Task, user_id: user.id, title: "Visit the shop")
+      assert shop.parent_id == tiles.id
+      assert shop.state == :done
+      assert shop.section_id == nil
+
+      cabinets = Repo.get_by!(Task, user_id: user.id, title: "Order cabinets")
+      assert cabinets.state == :done
+      assert cabinets.resolved_at == ~U[2026-12-05 15:30:00Z]
+
+      paint = Repo.get_by!(Task, user_id: user.id, title: "Paint the ceiling green")
+      assert paint.state == :dropped
+      assert paint.section_id == nil
+
+      again = preview!(user, TrelloBoard.json(), "kitchen.json")
+      changes = Repo.aggregate(Change, :count)
+      assert {:ok, again} = Applier.call(again)
+      assert Enum.all?(again.stats["created"], fn {_kind, n} -> n == 0 end)
+      assert Repo.aggregate(Change, :count) == changes
+    end
+  end
+
+  defp tags_of(user, task) do
+    user
+    |> Tags.effective_tags([task], Tags.tree(user))
+    |> Map.get(task.id, [])
+    |> Enum.map(& &1.tag)
+  end
+
   defp preview!(user, bytes, filename) do
     {:ok, batch} =
       %ImportBatch{}

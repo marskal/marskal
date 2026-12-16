@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections)
+Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections); amended 2026-12-16 (Trello)
 
 The framework stands and is ported to Elixir ([ADR 0016](0016-elixir-phoenix-web.md)):
 `Imports.Graph`, `Imports.OmnifocusAdapter`, and Oban jobs in place of Active
@@ -190,6 +190,35 @@ layout, `list` or `board`.
   made again with it.
 - Todoist sections and its board view map here, so a Todoist task is no
   longer marked Missing section for having one.
+
+### Trello (amended 2026-12-16)
+
+Trello exports one board at a time, as JSON from the board menu. That
+file is the source: it holds the lists, cards, checklists, labels, and
+the latest actions, comments among them. CSV export is paid-only and
+leaves things out, and the API would need an app registration for a
+one-off move. The upload accepts it beside the OmniFocus backup, and
+`Marskal.Imports.TrelloAdapter` recognizes it by its contents.
+
+- The board is a project with the board layout, and its open lists are
+  its sections, in board order. An archived board is Dropped.
+- A card is a root task in its list's section. A card marked complete
+  is Done, and an archived card is Dropped, resolved when the actions say
+  so, else at its last activity. A card in an archived list is Dropped,
+  in the backlog (see Sections). A template card is deferred indefinitely.
+- Due is Due, and start is Defer.
+- Checklists are subtasks. A card with one checklist has its items right
+  below it; a card with several has a subtask per checklist, holding its
+  items. A checked item is Done, and an item's due date is Due.
+- The first web link attached is the URL. The description, the other
+  attachments as links, and the comments, oldest first with author and
+  day, are the notes. Uploaded files stay on Trello.
+- Labels are tags. A label with no name is named after its color
+  ("Green", "Dark green"); one no card uses is left out, since every board
+  starts with six of them. Labels with the same name are one tag.
+- Members, custom fields, and the Trello links stay in `extras`.
+- Each board is its own file and its own project. Trello ids are unique
+  across boards, so their items never collide.
 
 ## Consequences
 
