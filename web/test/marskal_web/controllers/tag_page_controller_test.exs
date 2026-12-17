@@ -223,5 +223,182 @@ defmodule MarskalWeb.TagPageControllerTest do
     end
   end
 
+  describe "the board (ADR 0044)" do
+    alias Marskal.Perspectives
+
+    defp board(conn, user, tag) do
+      conn = post(conn, ~p"/tags/#{tag.id}/layout", %{layout: "board"})
+      json_response(conn, 200)
+      perspective = Perspectives.tag_perspective(user, Tags.get_tag(user, tag.id))
+      {recycle(conn), perspective}
+    end
+
+    defp section(user, perspective, name) do
+      {:ok, section} =
+        Perspectives.create_section(
+          user,
+          %{name: name, perspective_id: perspective.id},
+          command()
+        )
+
+      section
+    end
+
+    test "a list has no sections and no Done column; the switch makes the board",
+         %{conn: conn, user: user, tag: tag} do
+      props = conn |> get(~p"/tags/#{tag.id}") |> inertia_props()
+      assert {props.tag.layout, props.sections, props.done} == {"list", [], []}
+
+      conn = post(conn, ~p"/tags/#{tag.id}/layout", %{layout: "board"})
+      assert %{"tag" => %{"layout" => "board"}, "sections" => []} = json_response(conn, 200)
+      assert %{layout: "board"} = Perspectives.tag_perspective(user, Tags.get_tag(user, tag.id))
+
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/layout", %{layout: "grid"})
+      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+    end
+
+    test "cards come with their subtasks, sub-tags included, each in its placement's column",
+         %{conn: conn, user: user, tag: tag} do
+      {conn, perspective} = board(conn, user, tag)
+      doing = section(user, perspective, "Doing")
+      garden = child_tag(user, tag, "Garden")
+
+      sweep = tagged_task(user, tag, "Sweep")
+      mow = tagged_task(user, garden, "Mow")
+
+      {:ok, _edge} =
+        Tasks.create_task(user, %{"title" => "Edge", "parent_id" => mow.id}, command())
+
+      {:ok, _} = Perspectives.move_card(user, perspective.id, mow.id, doing.id, nil, command())
+
+      props = conn |> get(~p"/tags/#{tag.id}") |> inertia_props()
+      doing_id = doing.id
+      mow_id = mow.id
+      sweep_id = sweep.id
+
+      assert [
+               %{id: ^mow_id, section_id: ^doing_id},
+               %{title: "Edge", parent_id: ^mow_id},
+               %{id: ^sweep_id, section_id: nil}
+             ] = props.tasks
+
+      assert props.sections == [%{id: doing.id, name: "Doing"}]
+    end
+
+    test "sections are added, renamed, moved, and removed; a list has none to change",
+         %{conn: conn, user: user, tag: tag} do
+      conn = post(conn, ~p"/tags/#{tag.id}/sections", %{name: "Now"})
+      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+
+      {conn, _perspective} = board(recycle(conn), user, tag)
+      id = command()
+
+      conn =
+        post(conn, ~p"/tags/#{tag.id}/sections", %{
+          section_id: id,
+          name: "Now",
+          command_id: command()
+        })
+
+      assert %{"sections" => [%{"id" => ^id, "name" => "Now"}]} = json_response(conn, 200)
+
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/sections", %{name: "now"})
+      assert %{"errors" => %{"message" => "is already used here"}} = json_response(conn, 422)
+
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/sections", %{name: "Later"})
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/sections/#{id}/name", %{name: "Soon"})
+
+      assert %{"sections" => [%{"name" => "Soon"}, %{"name" => "Later"} = later]} =
+               json_response(conn, 200)
+
+      conn =
+        post(recycle(conn), ~p"/tags/#{tag.id}/sections/#{id}/place", %{after_id: later["id"]})
+
+      assert %{"sections" => [%{"name" => "Later"}, %{"id" => ^id}]} = json_response(conn, 200)
+
+      conn = delete(recycle(conn), ~p"/tags/#{tag.id}/sections/#{id}")
+      assert %{"sections" => [%{"name" => "Later"}]} = json_response(conn, 200)
+    end
+
+    test "a card moves between columns; a Done one dropped on a column reopens there",
+         %{conn: conn, user: user, tag: tag} do
+      {conn, perspective} = board(conn, user, tag)
+      doing = section(user, perspective, "Doing")
+      [a, b] = for title <- ~w(A B), do: tagged_task(user, tag, title)
+
+      conn =
+        post(conn, ~p"/tags/#{tag.id}/tasks/#{b.id}/place", %{after_id: nil, section_id: doing.id})
+
+      doing_id = doing.id
+      b_id = b.id
+
+      assert %{"tasks" => [%{"id" => ^b_id, "section_id" => ^doing_id}, _]} =
+               json_response(conn, 200)
+
+      # After A, an unplaced card: A is filed first, so B lands right after it.
+      conn =
+        post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{b.id}/place", %{
+          after_id: a.id,
+          section_id: nil
+        })
+
+      assert [a.id, b.id] == Enum.map(json_response(conn, 200)["tasks"], & &1["id"])
+      assert map_size(Perspectives.placements(perspective)) == 2
+
+      {:ok, _} = Tasks.complete_task(user, a.id, command())
+
+      conn =
+        post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{a.id}/place", %{
+          after_id: nil,
+          section_id: doing.id,
+          state: "to_do"
+        })
+
+      json_response(conn, 200)
+      assert Tasks.get_task(user, a.id).state == :to_do
+      assert Perspectives.placements(perspective)[a.id].section_id == doing.id
+
+      conn = post(recycle(conn), ~p"/tags/#{tag.id}/tasks/#{a.id}/place", %{section_id: "nope"})
+      assert %{"errors" => %{"message" => _}} = json_response(conn, 422)
+    end
+
+    test "a new card goes where it was added", %{conn: conn, user: user, tag: tag} do
+      {conn, perspective} = board(conn, user, tag)
+      doing = section(user, perspective, "Doing")
+      first = tagged_task(user, tag, "First")
+
+      add = fn conn, attrs ->
+        id = command()
+        params = Map.merge(%{task_id: id, title: "New", command_id: command()}, attrs)
+        conn = post(conn, ~p"/tags/#{tag.id}/tasks", params)
+        json_response(conn, 200)
+        {recycle(conn), id}
+      end
+
+      {conn, backlog} = add.(conn, %{section_id: nil})
+      {conn, in_section} = add.(conn, %{section_id: doing.id})
+      {_conn, before} = add.(conn, %{before_id: first.id, section_id: nil})
+
+      placements = Perspectives.placements(perspective)
+      refute Map.has_key?(placements, backlog)
+      assert placements[in_section].section_id == doing.id
+      assert placements[before].section_id == nil
+      refute Map.has_key?(placements, first.id)
+
+      assert Enum.all?([backlog, in_section, before], &Tasks.get_task(user, &1))
+    end
+
+    test "the Done column holds the last 7 days' Done cards", %{conn: conn, user: user, tag: tag} do
+      {conn, _perspective} = board(conn, user, tag)
+      done = tagged_task(user, tag, "Done")
+      {:ok, _} = Tasks.complete_task(user, done.id, command())
+      _open = tagged_task(user, tag, "Open")
+
+      props = conn |> get(~p"/tags/#{tag.id}") |> inertia_props()
+      assert [%{title: "Done"}] = props.done
+      assert [%{title: "Open"}] = props.tasks
+    end
+  end
+
   defp command, do: Ecto.UUID.generate(version: 7)
 end

@@ -1,3 +1,5 @@
+    if (!tag || tag.layout === layout) return
+    // Not shown before the answer: the tasks come in another shape for each.
 <script lang="ts">
   // The tag page: the tags above, the heading, the
   // state note and actions, the tag's own tasks with the add field below
@@ -11,18 +13,26 @@
   //
   // A task resolved here stays in its groups until the user leaves the
   // page, and so does a group it would empty (MarskalWeb.TaskList).
+  //
+  // Drawn as a board (ADR 0044), the tag's tasks are cards instead, in the
+  // board's `sections` and its `done` column, and the key `s` adds a
+  // section. The tags inside stay below.
   import { Link, page, router } from "@inertiajs/svelte"
   import { Info, Tag } from "@lucide/svelte"
   import { untrack } from "svelte"
   import { SvelteMap } from "svelte/reactivity"
   import AddForm from "../../components/AddForm.svelte"
+  import Board from "../../components/board/Board.svelte"
+  import LayoutSwitch from "../../components/board/LayoutSwitch.svelte"
+  import { sectionWrites as makeSectionWrites, type Layout, type Section } from "../../components/board/sections"
   import PageOutline from "../../components/PageOutline.svelte"
   import AddTask from "../../components/tasks/AddTask.svelte"
   import { belowResolved, lingering, resolvedRow } from "../../components/tasks/kept"
   import { keepResolved, type Row, type RowTag, type State } from "../../components/tasks/rows"
   import TaskList from "../../components/tasks/TaskList.svelte"
   import { taskWrites, type TaskWrites } from "../../components/tasks/writes"
-  import { write } from "../../lib/live"
+  import { addSectionKey } from "../../lib/keymap"
+  import { reloadLive, write } from "../../lib/live"
   import { inspect, paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
@@ -39,19 +49,29 @@
       path: string[]
       state: TagState
       tree_state: TagState
+      layout: Layout
       ancestors: { id: string; name: string }[]
       children: NavRow[]
     } | null
     tasks: TagRow[]
+    /** The board's sections and Done column; a list has neither. */
+    sections: Section[]
+    done: Row[]
   }
   type Group = { id: string; name: string; rows: TagRow[]; children: Group[] }
 
-  let { current, tag, tasks }: Props = $props()
+  let { current, tag, tasks, sections, done }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
   const base = $derived(tag ? `/tags/${tag.id}` : "")
   const inspected = $derived(shared.inspector?.type === "tag" && shared.inspector.id === tag?.id)
   const place = $derived({ inbox: false, tag_ids: tag ? [tag.id] : [] })
+  const board = $derived(tag?.layout === "board")
+  const boardWrites = $derived(taskWrites(base))
+  const sectionWrites = $derived(makeSectionWrites(base))
+  const tagRow = $derived(
+    tag ? ({ tags: [{ id: tag.id, path: tag.path, state: tag.state, inherited: false }] } as Partial<Row>) : {},
+  )
 
   // A tag deleted or merged away elsewhere: the live reload goes to the home
   // view, which says so (MarskalWeb.TagPageController). One the tree no
@@ -153,6 +173,28 @@
     return prune(root)
   })
 
+  // --- Board ------------------------------------------------------------
+
+  let boardView: { addSection: () => void } | undefined = $state()
+
+  async function setLayout(layout: Layout) {
+    if (!tag || tag.layout === layout) return
+    router.replaceProp("tag", (old: NonNullable<Props["tag"]>) => ({ ...old, layout }))
+    const result = await write(`${base}/layout`, { layout })
+    if (!result.ok) {
+      toast("error", result.errors.message ?? t("Could not update tag."))
+      reloadLive()
+    }
+  }
+
+  // `s` adds a section to the board.
+  function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || document.querySelector("dialog[open]") || !addSectionKey(event)) return
+    if (!board || !boardView) return
+    event.preventDefault()
+    boardView.addSection()
+  }
+
   // --- Tag writes ---------------------------------------------------------
 
   async function setState(state: TagState) {
@@ -197,6 +239,8 @@
   </section>
 {/snippet}
 
+<svelte:window {onkeydown} />
+
 {#if tag}
   {#if tag.ancestors.length > 0}
     <p class="lede tag-ancestors">
@@ -211,6 +255,7 @@
     <div class="page-heading__main">
       <h1>{tag.name}</h1>
     </div>
+    <LayoutSwitch id="tag-layout" layout={tag.layout} onchange={setLayout} />
     {#if !inspected}
       <button type="button" class="page-heading__details" onclick={() => inspect("tag", tag.id)}>
         <Info class="icon" />
@@ -233,7 +278,22 @@
   </p>
 
   {#key tag.id}
-    {#if groups}{@render outlineNode(groups, tag.id)}{/if}
+    {#if board}
+      <Board
+        bind:this={boardView}
+        boardId="tag-board"
+        newTaskId="new-tag-task"
+        rowBase={tagRow}
+        {tasks}
+        {done}
+        {sections}
+        writes={boardWrites}
+        {sectionWrites}
+        {place}
+      />
+    {:else if groups}
+      {@render outlineNode(groups, tag.id)}
+    {/if}
 
     <h2>{t("Tags inside")}</h2>
     <PageOutline

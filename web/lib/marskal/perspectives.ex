@@ -497,13 +497,190 @@ defmodule Marskal.Perspectives do
   end
 
   @doc """
-  Moves a card right after the placed card of `after_task_id` in the same
-  column, or first in the column for `nil`.
+  Moves a card in `section_id` (nil: the backlog) to `at`: `{:after,
+  task_id}`, `{:before, task_id}`, `:first`, or `:last`. A task id alone is
+  `{:after, id}`, and nil is `:first`.
+
+  In the backlog, the cards with no placement come after the placed ones,
+  oldest first, so they have no rank to go between (ADR 0044). A card put
+  among them, or last, first files the To-Do ones ahead of where it goes,
+  in that order, in the same command: it lands where it was put, and the
+  cards before it stay where they were.
   """
-  def move_card(%User{} = user, perspective_id, task_id, section_id, after_task_id, command_id) do
-    with {:ok, rank} <- card_rank_after(perspective_id, section_id, task_id, after_task_id) do
-      place(user, perspective_id, task_id, section_id, rank, command_id)
+  def move_card(%User{} = user, perspective_id, task_id, section_id, at, command_id) do
+    id = Placement.id(perspective_id, task_id)
+
+    Changes.apply(user, command_id, "perspective_placement", fn ->
+      with %Perspective{} = perspective <-
+             get_perspective(user, perspective_id) || {:error, :not_found},
+           :ok <- live_section(perspective, section_id),
+           {:ok, rank} <-
+             card_rank(user, perspective, section_id, task_id, position(at), command_id) do
+        write_placement(user, id, %{
+          "perspective_id" => perspective.id,
+          "task_id" => task_id,
+          "section_id" => section_id,
+          "rank" => rank
+        })
+      end
+    end)
+  end
+
+  defp position(nil), do: :first
+  defp position(id) when is_binary(id), do: {:after, id}
+  defp position(at), do: at
+
+  defp card_rank(_user, perspective, section_id, task_id, :first, _command_id),
+    do: card_rank_after(perspective.id, section_id, task_id, nil)
+
+  defp card_rank(user, perspective, nil, task_id, :last, command_id),
+    do: file_unplaced(user, perspective, task_id, :all, command_id)
+
+  defp card_rank(_user, perspective, section_id, task_id, :last, _command_id) do
+    last = perspective.id |> column(section_id) |> where([p], p.task_id != ^task_id)
+    {:ok, Rank.between(Repo.one(select(last, [p], max(p.rank))), nil)}
+  end
+
+  defp card_rank(user, perspective, section_id, task_id, {:after, anchor}, command_id) do
+    case card_rank_after(perspective.id, section_id, task_id, anchor) do
+      {:error, :not_a_sibling} when is_nil(section_id) ->
+        file_unplaced(user, perspective, task_id, {:through, anchor}, command_id)
+
+      rank ->
+        rank
     end
+  end
+
+  defp card_rank(user, perspective, section_id, task_id, {:before, anchor}, command_id) do
+    siblings = perspective.id |> column(section_id) |> where([p], p.task_id != ^task_id)
+
+    case Repo.one(where(siblings, [p], p.task_id == ^anchor)) do
+      %Placement{rank: rank} ->
+        previous = siblings |> where([p], p.rank < ^rank) |> select([p], max(p.rank))
+        {:ok, Rank.between(Repo.one(previous), rank)}
+
+      nil when is_nil(section_id) ->
+        file_unplaced(user, perspective, task_id, {:until, anchor}, command_id)
+
+      nil ->
+        {:error, :not_a_sibling}
+    end
+  end
+
+  # Files the backlog's unplaced To-Do cards, oldest first, up to `bound`
+  # (`:all`, `{:through, id}`, or `{:until, id}`), after its placed ones,
+  # leaving out the card being moved. Answers the rank right after them.
+  defp file_unplaced(user, perspective, task_id, bound, command_id) do
+    with {:ok, ahead} <- ahead(unplaced(user, perspective, task_id), bound) do
+      start = last_rank(perspective.id, nil)
+
+      last =
+        Enum.reduce(ahead, start, fn task, previous ->
+          rank = Rank.between(previous, nil)
+          file_in_backlog(user, perspective, task, rank, command_id)
+          rank
+        end)
+
+      {:ok, Rank.between(last, nil)}
+    end
+  end
+
+  defp file_in_backlog(user, perspective, task, rank, command_id) do
+    id = Placement.id(perspective.id, task.id)
+
+    Changes.cascade(user, command_id, "perspective_placement", id, fn ->
+      write_placement(user, id, %{
+        "perspective_id" => perspective.id,
+        "task_id" => task.id,
+        "section_id" => nil,
+        "rank" => rank
+      })
+    end)
+  end
+
+  defp ahead(tasks, :all), do: {:ok, tasks}
+
+  defp ahead(tasks, {bound, id}) do
+    case Enum.find_index(tasks, &(&1.id == id)) do
+      nil -> {:error, :not_a_sibling}
+      index when bound == :through -> {:ok, Enum.take(tasks, index + 1)}
+      index -> {:ok, Enum.take(tasks, index)}
+    end
+  end
+
+  # The To-Do tasks the rule matches with no placement, oldest first.
+  defp unplaced(user, perspective, task_id) do
+    placed =
+      from p in Placement,
+        where: p.perspective_id == ^perspective.id and is_nil(p.discarded_at),
+        select: p.task_id
+
+    user
+    |> matching_query(perspective)
+    |> where([t], t.state == :to_do and t.id != ^task_id and t.id not in subquery(placed))
+    |> Repo.all()
+  end
+
+  ## The board
+
+  @doc """
+  A board's cards and what they hold (ADR 0044). `show:` is as in
+  `Marskal.Tasks.list_open/2`, and applies to the cards and to what is
+  below them. A task the rule matches is a card unless it is below
+  another one, which then holds it with its other subtasks.
+
+  Returns `%{cards: [task], below: [task], placements: %{task_id =>
+  placement}}`. `cards` are in board order: the placed ones by rank, then
+  the rest oldest first. `below` is every task inside a card.
+  """
+  def board(%User{} = user, %Perspective{} = perspective, show) do
+    shown = fn query ->
+      query
+      |> Tasks.where_shown(user, show)
+      |> Repo.all()
+      |> then(&Tasks.without_deferred(user, &1, show))
+    end
+
+    matching = user |> matching_query(perspective) |> then(shown)
+    below = below(user, Enum.map(matching, & &1.id), shown)
+    inside = MapSet.new(below, & &1.id)
+    placements = placements(perspective)
+
+    cards =
+      matching
+      |> Enum.reject(&MapSet.member?(inside, &1.id))
+      |> Enum.sort_by(&board_order(&1, placements))
+
+    %{cards: cards, below: below, placements: placements}
+  end
+
+  defp board_order(task, placements) do
+    case placements[task.id] do
+      %Placement{rank: rank} -> {0, rank, task.id}
+      nil -> {1, DateTime.to_unix(task.inserted_at, :microsecond), task.id}
+    end
+  end
+
+  defp below(_user, [], _shown), do: []
+
+  defp below(user, ids, shown) do
+    children =
+      from t in Task,
+        where: t.user_id == ^user.id and t.parent_id in ^ids,
+        select: %{id: t.id}
+
+    deeper =
+      from t in Task,
+        join: b in "board_below",
+        on: t.parent_id == b.id,
+        select: %{id: t.id}
+
+    below_ids =
+      from(b in "board_below", select: type(b.id, Ecto.UUID))
+      |> recursive_ctes(true)
+      |> with_cte("board_below", as: ^union(children, ^deeper))
+
+    shown.(where(Task, [t], t.id in subquery(below_ids)))
   end
 
   @doc "A client's placement insert (ADR 0019): the id must be v5 of its pair."

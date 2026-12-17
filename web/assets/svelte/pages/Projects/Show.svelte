@@ -12,17 +12,16 @@
   import {
     Archive,
     CircleCheckBig,
-    Columns3,
     Info,
-    List,
     ListChecks,
     Square,
     SquareCheckBig,
     SquareOff,
   } from "@lucide/svelte"
   import Board from "../../components/board/Board.svelte"
+  import LayoutSwitch from "../../components/board/LayoutSwitch.svelte"
   import ProjectList from "../../components/board/ProjectList.svelte"
-  import { sectionWrites as makeSectionWrites, type Section } from "../../components/board/sections"
+  import { sectionWrites as makeSectionWrites, type Layout, type Section } from "../../components/board/sections"
   import EmptyState from "../../components/EmptyState.svelte"
   import Notes from "../../components/Notes.svelte"
   import type { Row, State } from "../../components/tasks/rows"
@@ -36,7 +35,6 @@
   import UrlLink from "../../shell/inspector/UrlLink.svelte"
 
   type Counts = { to_do: number; done: number; dropped: number; total: number }
-  type Layout = "list" | "board"
   type Props = {
     project: {
       id: string
@@ -215,16 +213,7 @@
         </span>
       </span>
     </div>
-    <div id="project-layout" class="layout-switch" role="group" aria-label={t("Layout")}>
-      <button type="button" id="project-layout-list" aria-pressed={!board} onclick={() => setLayout("list")}>
-        <List class="icon" aria-hidden="true" />
-        <span class="layout-switch__name">{t("List")}</span>
-      </button>
-      <button type="button" id="project-layout-board" aria-pressed={board} onclick={() => setLayout("board")}>
-        <Columns3 class="icon" aria-hidden="true" />
-        <span class="layout-switch__name">{t("Board")}</span>
-      </button>
-    </div>
+    <LayoutSwitch id="project-layout" layout={project.layout} onchange={setLayout} />
     {#if !inspected}
       <button type="button" class="page-heading__details" onclick={() => inspect("project", project.id)}>
         <Info class="icon" />
@@ -240,7 +229,12 @@
 
   {#key project.id}
     {#if board}
-      <Board bind:this={view} projectId={project.id} {tasks} {done} {sections} {writes} {sectionWrites} {place} />
+      <Board
+        bind:this={view}
+        boardId="project-board"
+        newTaskId="new-project-task"
+        rowBase={{ project_id: project.id }}
+        {tasks} {done} {sections} {writes} {sectionWrites} {place} />
     {:else}
       <ProjectList bind:this={view} projectId={project.id} {tasks} {sections} {writes} {sectionWrites} {place} />
     {/if}
@@ -274,50 +268,6 @@
 {/if}
 
 <style>
-  /* A board takes the width there is; it scrolls inside itself. */
-  :global(.app-main:has(#project-board)) {
-    max-width: none;
-    min-width: 0;
-  }
-
-  .layout-switch {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-self: center;
-    gap: 0.1rem;
-    padding: 0.15rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-  }
-
-  .layout-switch button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .layout-switch button:hover {
-    color: var(--text);
-  }
-
-  .layout-switch button[aria-pressed="true"] {
-    background: var(--accent-tint-strong);
-    color: var(--accent);
-  }
-
-  @media (max-width: 48rem) {
-    .layout-switch__name {
-      display: none;
-    }
-  }
-
   .review-bar {
     display: flex;
     flex-wrap: wrap;

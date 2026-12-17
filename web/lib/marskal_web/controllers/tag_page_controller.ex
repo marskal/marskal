@@ -15,22 +15,31 @@ defmodule MarskalWeb.TagPageController do
     the outline it shows under, the root's own included; a task shows
     under every one it carries. The page groups them by the tag rows.
 
-  Both are live. Task writes go through `MarskalWeb.TaskWrites`; a new
-  task goes to No project, already tagged.
+  On a board (ADR 0044), `tasks` are instead the cards and what they
+  hold, in board order, each card's `section_id` its placement's;
+  `sections` are the board's, and `done` its Done column
+  (`MarskalWeb.BoardProps`). A list has neither.
+
+  All are live. Task writes go through `MarskalWeb.TaskWrites`; a new
+  task goes to No project, already tagged. On a board, a new card is
+  placed where it was added, and a move writes its placement.
   """
 
   use MarskalWeb, :controller
 
   import Inertia.Controller
 
+  alias Marskal.Perspectives
   alias Marskal.Tags
   alias Marskal.Tags.Tag
   alias Marskal.Tags.Tree
+  alias Marskal.Tasks
   alias MarskalWeb.Shell
   alias MarskalWeb.Shell.NavProps
   alias MarskalWeb.TaskWrites
 
-  @task_events ~w(task project tag recurrence_series user_preferences)
+  @task_events ~w(task project tag recurrence_series user_preferences perspective
+                   perspective_section perspective_placement)
 
   def show(conn, %{"id" => id}) do
     with_tag(conn, id, fn user, tag ->
@@ -42,11 +51,25 @@ defmodule MarskalWeb.TagPageController do
       |> assign_prop(:current, %{nav: "tag", id: tag.id})
       |> assign_prop(
         :tag,
-        inertia_live(fn -> tag_props(user, tag.id, show) end, on: ["tag"], channel: channel)
+        inertia_live(fn -> tag_props(user, tag.id, show) end,
+          on: ["tag", "perspective"],
+          channel: channel
+        )
       )
       |> assign_prop(
         :tasks,
         inertia_live(fn -> task_props(user, tag.id, show) end, on: @task_events, channel: channel)
+      )
+      |> assign_prop(
+        :sections,
+        inertia_live(fn -> section_props(user, tag.id) end,
+          on: ["tag", "perspective", "perspective_section"],
+          channel: channel
+        )
+      )
+      |> assign_prop(
+        :done,
+        inertia_live(fn -> done_props(user, tag.id, show) end, on: @task_events, channel: channel)
       )
       |> render_inertia("Tags/Show")
     end)
@@ -54,12 +77,59 @@ defmodule MarskalWeb.TagPageController do
 
   # --- Task writes (MarskalWeb.TaskWrites), answered with fresh props ---
 
-  # Not to the inbox: it goes to No project, already tagged.
+  # Not to the inbox: it goes to No project, already tagged. On a board, a
+  # new card is placed where it was added: after or before a card, or last
+  # in a section. From the backlog's add field it needs no placement, as
+  # the newest card there.
   def create_task(conn, %{"id" => id} = params) do
     with_tag(conn, id, fn user, tag ->
-      insert = &Tags.create_tagged_task(&1, tag.id, &2, &3)
+      insert =
+        case board(user, tag) do
+          nil -> &Tags.create_tagged_task(&1, tag.id, &2, &3)
+          perspective -> &create_card(&1, tag, perspective, &2, &3)
+        end
+
       TaskWrites.create(conn, params, %{}, fn -> fresh(conn, user, tag.id) end, insert: insert)
     end)
+  end
+
+  defp create_card(user, tag, _perspective, %{"parent_id" => _} = attrs, command_id),
+    do: Tags.create_tagged_task(user, tag.id, attrs, command_id)
+
+  defp create_card(user, tag, perspective, attrs, command_id) do
+    {place, attrs} = Map.split(attrs, ~w(after_id before_id section_id))
+
+    with {:ok, task} <- Tags.create_tagged_task(user, tag.id, attrs, command_id) do
+      case card_position(place) do
+        nil ->
+          :ok
+
+        at ->
+          # Its own command, named after the add's, so a replay names it too.
+          Perspectives.move_card(
+            user,
+            perspective.id,
+            task.id,
+            place["section_id"],
+            at,
+            Marskal.Uuid.v5(command_id, "perspective_placement|#{task.id}")
+          )
+      end
+
+      {:ok, task}
+    end
+  end
+
+  defp card_position(%{"after_id" => id}), do: anchored(:after, id)
+  defp card_position(%{"before_id" => id}), do: anchored(:before, id)
+  defp card_position(%{"section_id" => id}) when is_binary(id), do: :last
+  defp card_position(_place), do: nil
+
+  defp anchored(side, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> {side, id}
+      :error -> nil
+    end
   end
 
   def task_state(conn, %{"id" => id, "task_id" => task_id, "state" => state}) do
@@ -72,6 +142,153 @@ defmodule MarskalWeb.TagPageController do
     with_tag(conn, id, fn user, tag ->
       TaskWrites.flag(conn, task_id, flagged, fn -> fresh(conn, user, tag.id) end)
     end)
+  end
+
+  # A card moved on the board: its placement, after `after_id` in
+  # `section_id` (nil: the backlog). `state: "to_do"` reopens a Done card
+  # dropped on a column first, as its own command, so each change reaches
+  # the pages that listen for it.
+  def place_task(conn, %{"id" => id, "task_id" => task_id} = params) do
+    with_board(conn, id, &place_card(conn, &1, &2, &3, task_id, params))
+  end
+
+  defp place_card(conn, user, tag, perspective, task_id, params) do
+    case Shell.with_origin(conn, fn -> move(user, perspective, task_id, params) end) do
+      {:ok, _} -> json(conn, fresh(conn, user, tag.id))
+      _ -> Shell.refuse(conn, %{message: gettext("Could not move that task there.")})
+    end
+  end
+
+  defp move(user, perspective, task_id, params) do
+    with {:ok, task_id} <- Ecto.UUID.cast(task_id),
+         {:ok, section_id} <- cast_blank(params["section_id"]),
+         {:ok, after_id} <- cast_blank(params["after_id"]),
+         :ok <- reopen(user, task_id, params["state"]) do
+      Perspectives.move_card(user, perspective.id, task_id, section_id, after_id, command_id())
+    end
+  end
+
+  defp reopen(user, task_id, "to_do") do
+    case Tasks.update_task(user, task_id, %{state: :to_do}, command_id()) do
+      {:ok, _task} -> :ok
+      error -> error
+    end
+  end
+
+  defp reopen(_user, _task_id, _state), do: :ok
+
+  defp blank_nil(""), do: nil
+  defp blank_nil(value), do: value
+
+  defp cast_blank(value) when value in [nil, ""], do: {:ok, nil}
+  defp cast_blank(value), do: Ecto.UUID.cast(value)
+
+  # --- Layout and sections (ADR 0044) ---
+
+  # The first switch to Board makes the tag's perspective.
+  def layout(conn, %{"id" => id, "layout" => layout}) when layout in ~w(list board) do
+    with_tag(conn, id, fn user, tag ->
+      board_write(conn, user, tag, gettext("Could not update tag."), fn command_id ->
+        Perspectives.set_tag_layout(user, tag.id, layout, command_id)
+      end)
+    end)
+  end
+
+  def layout(conn, _params),
+    do: Shell.refuse(conn, %{message: gettext("Could not update tag.")})
+
+  def create_section(conn, %{"id" => id} = params) do
+    with_board(conn, id, fn user, tag, perspective ->
+      attrs =
+        %{
+          "id" => params["section_id"],
+          "name" => params["name"],
+          "perspective_id" => perspective.id
+        }
+        |> Map.reject(fn {_key, value} -> is_nil(value) end)
+
+      command_id = params["command_id"] || command_id()
+
+      board_write(conn, user, tag, gettext("Could not add the section."), fn _ ->
+        Perspectives.create_section(user, attrs, command_id, unique_name: true)
+      end)
+    end)
+  end
+
+  def rename_section(conn, %{"id" => id, "section_id" => section_id, "name" => name}) do
+    with_section(conn, id, section_id, fn user, tag, section ->
+      board_write(conn, user, tag, gettext("Could not rename the section."), fn command_id ->
+        Perspectives.update_section(user, section.id, %{name: name}, command_id,
+          unique_name: true
+        )
+      end)
+    end)
+  end
+
+  def move_section(conn, %{"id" => id, "section_id" => section_id} = params) do
+    with_section(conn, id, section_id, fn user, tag, section ->
+      board_write(conn, user, tag, gettext("Could not move the section."), fn command_id ->
+        Perspectives.move_section(user, section.id, blank_nil(params["after_id"]), command_id)
+      end)
+    end)
+  end
+
+  def delete_section(conn, %{"id" => id, "section_id" => section_id}) do
+    with_section(conn, id, section_id, fn user, tag, section ->
+      board_write(conn, user, tag, gettext("Could not remove the section."), fn command_id ->
+        Perspectives.delete_section(user, section.id, command_id)
+      end)
+    end)
+  end
+
+  # The tag drawn as a board: its perspective, while it has one.
+  defp board(user, tag) do
+    case Perspectives.tag_perspective(user, tag) do
+      %{layout: "board"} = perspective -> perspective
+      _list -> nil
+    end
+  end
+
+  defp with_board(conn, id, fun) do
+    with_tag(conn, id, fn user, tag ->
+      case Perspectives.tag_perspective(user, tag) do
+        nil -> Shell.refuse(conn, %{message: gettext("This tag is not drawn as a board.")})
+        perspective -> fun.(user, tag, perspective)
+      end
+    end)
+  end
+
+  defp with_section(conn, id, section_id, fun) do
+    with_board(conn, id, fn user, tag, perspective ->
+      case Ecto.UUID.cast(section_id) == :error || Perspectives.get_section(user, section_id) do
+        %{perspective_id: perspective_id} = section when perspective_id == perspective.id ->
+          fun.(user, tag, section)
+
+        _missing ->
+          Shell.refuse(conn, %{message: gettext("That section is not available.")})
+      end
+    end)
+  end
+
+  # A write to the board or its sections, answered with the page's fresh
+  # props. A refused name says why, in the form's own words.
+  defp board_write(conn, user, tag, failure, fun) do
+    case Shell.with_origin(conn, fn -> fun.(command_id()) end) do
+      {:ok, _} ->
+        json(conn, fresh(conn, user, tag.id))
+
+      {:error, :too_many_sections} ->
+        Shell.refuse(conn, %{
+          message: gettext("This board already has as many sections as it can.")
+        })
+
+      {:error, %Ecto.Changeset{errors: [{:name, _} | _]} = changeset} ->
+        %{name: message} = Inertia.Errors.to_errors(changeset)
+        Shell.refuse(conn, %{message: message})
+
+      {:error, _} ->
+        Shell.refuse(conn, %{message: failure})
+    end
   end
 
   # --- Tag writes ---
@@ -144,6 +361,8 @@ defmodule MarskalWeb.TagPageController do
     %{
       tag: tag_props(user, tag_id, show),
       tasks: task_props(user, tag_id, show),
+      sections: section_props(user, tag_id),
+      done: done_props(user, tag_id, show),
       nav: NavProps.build(user, show)
     }
   end
@@ -164,6 +383,7 @@ defmodule MarskalWeb.TagPageController do
           state: tag.state,
           # Its own, or dropped from a tag above (ADR 0005).
           tree_state: Tree.state(tree, tag.id) || tag.state,
+          layout: if(board_of(user, tag.id), do: "board", else: "list"),
           ancestors: for(a <- ancestors(tree, tag), do: %{id: a.id, name: a.name}),
           children: tag_rows(tree, tag, show)
         }
@@ -188,9 +408,64 @@ defmodule MarskalWeb.TagPageController do
     end
   end
 
+  # The board's cards and what they hold, in board order, each card in its
+  # placement's section; or else the outline's tasks.
+  defp task_props(user, tag_id, show) do
+    case board_of(user, tag_id) do
+      nil -> outline_props(user, tag_id, show)
+      perspective -> card_props(user, perspective, show)
+    end
+  end
+
+  defp card_props(user, perspective, show) do
+    %{cards: cards, below: below, placements: placements} =
+      Perspectives.board(user, perspective, show)
+
+    user
+    |> MarskalWeb.TaskProps.rows(cards ++ below, :nested)
+    |> Enum.map(&Map.put(&1, :section_id, section_of(placements, &1.id)))
+  end
+
+  defp section_of(placements, task_id) do
+    case placements[task_id] do
+      %{section_id: section_id} -> section_id
+      nil -> nil
+    end
+  end
+
+  defp section_props(user, tag_id) do
+    case board_of(user, tag_id) do
+      nil ->
+        []
+
+      perspective ->
+        for s <- Perspectives.list_sections(perspective), do: %{id: s.id, name: s.name}
+    end
+  end
+
+  # The board's Done column (`MarskalWeb.BoardProps`); a list has none.
+  defp done_props(user, tag_id, show) do
+    case board_of(user, tag_id) do
+      nil ->
+        []
+
+      perspective ->
+        show_done = Enum.uniq([:done | show])
+        %{cards: cards, below: below} = Perspectives.board(user, perspective, show_done)
+        MarskalWeb.BoardProps.done(user, cards, cards ++ below, show)
+    end
+  end
+
+  defp board_of(user, tag_id) do
+    case Tags.get_tag(user, tag_id) do
+      nil -> nil
+      tag -> board(user, tag)
+    end
+  end
+
   # The outline's tasks, once each, oldest first as each group lists them,
   # each with the groups it shows under.
-  defp task_props(user, tag_id, show) do
+  defp outline_props(user, tag_id, show) do
     case Tags.outline(user, tag_id, show: show) do
       nil ->
         []

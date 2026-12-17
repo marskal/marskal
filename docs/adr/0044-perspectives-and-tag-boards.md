@@ -146,6 +146,13 @@ Dropped when the toggle is on — with these differences:
   first move writes its placement. Matching a rule never writes a row, so
   tagging a task, or tagging a project with 200 tasks, writes nothing to
   perspectives.
+- **Moving among unplaced cards.** Unplaced cards have no rank to go
+  between. A card put after or before one of them, or at the end of the
+  backlog, first files the unplaced To-Do cards ahead of where it goes,
+  in the order shown, in the same command; then it takes the next rank.
+  The card lands where it was put and nothing before it moves. The rows
+  written are the ones the user moved past, never more than the backlog
+  holds.
 - **Untagging keeps the placement.** A placement whose task stops
   matching is dormant: hidden, kept, and used again if the task matches
   again. It is discarded with its perspective. A discarded task keeps its

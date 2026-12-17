@@ -296,50 +296,18 @@ defmodule MarskalWeb.ProjectPageController do
         do: %{id: section.id, name: section.name}
   end
 
-  @done_days 7
-
-  # The board's Done column (ADR 0041): Done root tasks, newest first,
-  # each followed by its subtasks. Unless Done is shown, only those done in
-  # the last 7 days of the user's calendar. A list has no Done column.
+  # The board's Done column (ADR 0041, `MarskalWeb.BoardProps`); a list
+  # has none.
   defp done_props(user, project_id, show) do
     case Projects.get_project(user, project_id) do
       %{layout: :board} ->
         tasks = Tasks.list_project_tasks(user, project_id, show: Enum.uniq([:done | show]))
-        since = if :done in show, do: nil, else: done_since(user)
-
-        roots =
-          tasks
-          |> Enum.filter(
-            &(is_nil(&1.parent_id) and &1.state == :done and
-                (is_nil(since) or done_since?(&1, since)))
-          )
-          |> Enum.sort_by(&{&1.resolved_at || &1.updated_at, &1.id}, &(&1 >= &2))
-
-        MarskalWeb.TaskProps.rows(user, roots ++ below(tasks, roots), :nested)
+        MarskalWeb.BoardProps.done(user, Enum.filter(tasks, &is_nil(&1.parent_id)), tasks, show)
 
       _list ->
         []
     end
   end
-
-  defp done_since(user) do
-    zone = Marskal.Accounts.timezone(user)
-    day = Date.add(Marskal.Dates.today(zone), 1 - @done_days)
-    {since, _until} = Marskal.Dates.day_bounds(day, zone)
-    since
-  end
-
-  defp done_since?(task, since),
-    do: DateTime.compare(task.resolved_at || task.updated_at, since) != :lt
-
-  # Every task below `roots`, each subtree in a row.
-  defp below(tasks, roots) do
-    children = Enum.group_by(tasks, & &1.parent_id)
-    Enum.flat_map(roots, &descendants(children, &1.id))
-  end
-
-  defp descendants(children, id),
-    do: Enum.flat_map(Map.get(children, id, []), &[&1 | descendants(children, &1.id)])
 
   # The project as the page shows it; nil once it is gone.
   defp project_props(user, project_id) do
