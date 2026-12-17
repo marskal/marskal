@@ -20,7 +20,6 @@ defmodule Marskal.Perspectives.Rule do
   alias Marskal.Tags.TaskTag
   alias Marskal.Tags.Tree
 
-  @max_depth 8
   @max_bytes 4096
 
   @type t :: map()
@@ -29,11 +28,12 @@ defmodule Marskal.Perspectives.Rule do
   Checks a rule's shape. Returns the rule with its ids lowercased, or an
   error: `:unknown_operator` for an operator this version does not know,
   `:invalid_rule` for anything else malformed, `:rule_too_large` past the
-  size and depth caps.
+  size cap. The depth cap (8, ADR 0044) comes with the first operator
+  that nests; `tag` does not.
   """
   def parse(rule) do
     with :ok <- check_size(rule) do
-      parse(rule, 1)
+      parse_node(rule)
     end
   end
 
@@ -45,14 +45,12 @@ defmodule Marskal.Perspectives.Rule do
     end
   end
 
-  defp parse(_rule, depth) when depth > @max_depth, do: {:error, :rule_too_large}
-
-  defp parse(%{} = rule, _depth) when map_size(rule) == 1 do
+  defp parse_node(%{} = rule) when map_size(rule) == 1 do
     [{operator, argument}] = Map.to_list(rule)
     operator(operator, argument)
   end
 
-  defp parse(_rule, _depth), do: {:error, :invalid_rule}
+  defp parse_node(_rule), do: {:error, :invalid_rule}
 
   defp operator("tag", id) when is_binary(id) do
     case Ecto.UUID.cast(id) do
