@@ -1,5 +1,3 @@
-    if (!tag || tag.layout === layout) return
-    // Not shown before the answer: the tasks come in another shape for each.
 <script lang="ts">
   // The tag page: the tags above, the heading, the
   // state note and actions, the tag's own tasks with the add field below
@@ -179,7 +177,7 @@
 
   async function setLayout(layout: Layout) {
     if (!tag || tag.layout === layout) return
-    router.replaceProp("tag", (old: NonNullable<Props["tag"]>) => ({ ...old, layout }))
+    // Not shown before the answer: the tasks come in another shape for each.
     const result = await write(`${base}/layout`, { layout })
     if (!result.ok) {
       toast("error", result.errors.message ?? t("Could not update tag."))
