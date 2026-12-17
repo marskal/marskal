@@ -400,7 +400,8 @@ defmodule Marskal.Perspectives do
 
   # The perspective is locked, so two sections added at once cannot both take the
   # last place under the cap.
-  defp locked_perspective(_user, %Ecto.Changeset{valid?: false} = changeset), do: {:error, changeset}
+  defp locked_perspective(_user, %Ecto.Changeset{valid?: false} = changeset),
+    do: {:error, changeset}
 
   defp locked_perspective(user, changeset) do
     perspective_id = Ecto.Changeset.get_field(changeset, :perspective_id)
