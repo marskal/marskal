@@ -9,10 +9,13 @@ pub enum Entity {
     ProjectFolder,
     Project,
     Section,
+    Perspective,
+    PerspectiveSection,
     Tag,
     Task,
     TaskTag,
     ProjectTag,
+    PerspectivePlacement,
 }
 
 /// How a column is stored locally.
@@ -20,7 +23,7 @@ pub enum Entity {
 pub(crate) enum Kind {
     Text,
     Bool,
-    /// An array, stored as its JSON text.
+    /// An array or an object, stored as its JSON text.
     Json,
 }
 
@@ -152,6 +155,38 @@ const SECTION: &[Column] = &[
     text("updated_at"),
 ];
 
+const PERSPECTIVE: &[Column] = &[
+    text("id"),
+    text("name"),
+    json("rule"),
+    text("layout"),
+    text("rank"),
+    text("discarded_at"),
+    text("inserted_at"),
+    text("updated_at"),
+];
+
+const PERSPECTIVE_SECTION: &[Column] = &[
+    text("id"),
+    text("perspective_id"),
+    text("name"),
+    text("rank"),
+    text("discarded_at"),
+    text("inserted_at"),
+    text("updated_at"),
+];
+
+const PERSPECTIVE_PLACEMENT: &[Column] = &[
+    text("id"),
+    text("perspective_id"),
+    text("task_id"),
+    text("section_id"),
+    text("rank"),
+    text("discarded_at"),
+    text("inserted_at"),
+    text("updated_at"),
+];
+
 const TAG: &[Column] = &[
     text("id"),
     text("name"),
@@ -159,6 +194,7 @@ const TAG: &[Column] = &[
     text("state"),
     text("rank"),
     text("merged_into_id"),
+    text("perspective_id"),
     text("discarded_at"),
     text("inserted_at"),
     text("updated_at"),
@@ -185,16 +221,19 @@ const PROJECT_TAG: &[Column] = &[
 impl Entity {
     /// Every type, in the order rows are applied: containers first, so a
     /// row usually arrives after the row it refers to.
-    pub const ALL: [Entity; 9] = [
+    pub const ALL: [Entity; 12] = [
         Entity::UserPreferences,
         Entity::RecurrenceSeries,
         Entity::ProjectFolder,
         Entity::Project,
         Entity::Section,
+        Entity::Perspective,
+        Entity::PerspectiveSection,
         Entity::Tag,
         Entity::Task,
         Entity::TaskTag,
         Entity::ProjectTag,
+        Entity::PerspectivePlacement,
     ];
 
     /// The name on the wire.
@@ -205,6 +244,9 @@ impl Entity {
             Entity::ProjectFolder => "project_folder",
             Entity::Project => "project",
             Entity::Section => "section",
+            Entity::Perspective => "perspective",
+            Entity::PerspectiveSection => "perspective_section",
+            Entity::PerspectivePlacement => "perspective_placement",
             Entity::Tag => "tag",
             Entity::Task => "task",
             Entity::TaskTag => "task_tag",
@@ -225,6 +267,9 @@ impl Entity {
             Entity::ProjectFolder => "project_folders",
             Entity::Project => "projects",
             Entity::Section => "sections",
+            Entity::Perspective => "perspectives",
+            Entity::PerspectiveSection => "perspective_sections",
+            Entity::PerspectivePlacement => "perspective_placements",
             Entity::Tag => "tags",
             Entity::Task => "tasks",
             Entity::TaskTag => "task_tags",
@@ -239,6 +284,9 @@ impl Entity {
             Entity::ProjectFolder => PROJECT_FOLDER,
             Entity::Project => PROJECT,
             Entity::Section => SECTION,
+            Entity::Perspective => PERSPECTIVE,
+            Entity::PerspectiveSection => PERSPECTIVE_SECTION,
+            Entity::PerspectivePlacement => PERSPECTIVE_PLACEMENT,
             Entity::Tag => TAG,
             Entity::Task => TASK,
             Entity::TaskTag => TASK_TAG,
@@ -270,9 +318,7 @@ impl std::fmt::Display for Entity {
 mod tests {
     use super::Entity;
 
-    // The server's `Marskal.Sync.entity_types/0` lists the same order, with
-    // `perspective` and `perspective_section` before `tag` and `perspective_placement` last once
-    // the replica stores perspectives (ADR 0044).
+    // The server's `Marskal.Sync.entity_types/0` lists the same order.
     #[test]
     fn applies_in_the_servers_order() {
         let names: Vec<&str> = Entity::ALL.iter().map(|entity| entity.as_str()).collect();
@@ -285,10 +331,13 @@ mod tests {
                 "project_folder",
                 "project",
                 "section",
+                "perspective",
+                "perspective_section",
                 "tag",
                 "task",
                 "task_tag",
                 "project_tag",
+                "perspective_placement",
             ]
         );
     }

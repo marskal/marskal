@@ -104,7 +104,8 @@ pub struct Project {
     pub updated_at: Option<String>,
 }
 
-/// A project drawn as one outline or as a board of columns (ADR 0041).
+/// A project or a perspective drawn as one outline or as a board of
+/// columns (ADR 0041, ADR 0044).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Layout {
@@ -130,6 +131,48 @@ pub struct Section {
     pub id: Uuid,
     pub project_id: Uuid,
     pub name: String,
+    pub rank: Option<String>,
+    pub discarded_at: Option<String>,
+    pub inserted_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+/// A stored rule and a layout (ADR 0044). A tag's board is one, with no
+/// name of its own. `rule` is kept as the server sent it;
+/// [`marskal_rules::perspective::parse`] reads it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Perspective {
+    pub id: Uuid,
+    pub name: Option<String>,
+    pub rule: serde_json::Value,
+    pub layout: Layout,
+    pub rank: Option<String>,
+    pub discarded_at: Option<String>,
+    pub inserted_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+/// A named column on a perspective's board, ordered by rank (ADR 0044).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PerspectiveSection {
+    pub id: Uuid,
+    pub perspective_id: Uuid,
+    pub name: String,
+    pub rank: Option<String>,
+    pub discarded_at: Option<String>,
+    pub inserted_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+/// Where a moved card sits on a perspective's board: its section (`None`
+/// is the backlog) and its rank there. One per (perspective, task), with
+/// the id [`marskal_rules::perspective::placement_id`] gives the pair.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Placement {
+    pub id: Uuid,
+    pub perspective_id: Uuid,
+    pub task_id: Uuid,
+    pub section_id: Option<Uuid>,
     pub rank: Option<String>,
     pub discarded_at: Option<String>,
     pub inserted_at: Option<String>,
@@ -257,6 +300,9 @@ pub struct Tag {
     pub state: TagState,
     pub rank: Option<String>,
     pub merged_into_id: Option<Uuid>,
+    /// The perspective the tag is drawn with, once it has been drawn as a
+    /// board (ADR 0044).
+    pub perspective_id: Option<Uuid>,
     pub discarded_at: Option<String>,
     pub inserted_at: Option<String>,
     pub updated_at: Option<String>,

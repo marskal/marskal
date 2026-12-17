@@ -13,11 +13,12 @@ use crate::clock::stamp;
 use crate::entity::Entity;
 use crate::error::{Error, Result};
 use crate::local;
-use crate::model::{Layout, TaskState, UserPreferences};
+use crate::model::{Layout, Perspective, Placement, Task, TaskState, UserPreferences};
 use crate::push::{Command, Op, enqueue};
 use crate::store::{Store, meta};
-use crate::world::load;
+use crate::world::{World, load};
 use marskal_rules::ids::{LinkKind, link_id};
+use marskal_rules::perspective::placement_id;
 use marskal_rules::{rank, review, url};
 
 /// Where a task lives: the inbox, no project, or a project (ADR 0017).
@@ -92,6 +93,17 @@ pub struct NewProject {
     /// The first review day. Without it, today on the user's clock plus
     /// the interval.
     pub next_review_on: Option<Date>,
+}
+
+/// Where a card goes in a column of a perspective's board (ADR 0044).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardPlace {
+    First,
+    Last,
+    /// Right after this task's card.
+    After(Uuid),
+    /// Right before this task's card.
+    Before(Uuid),
 }
 
 /// The interval a project takes when the preferences have not been pulled
@@ -387,6 +399,113 @@ impl Store {
         })
     }
 
+    /// Moves a card on a perspective's board to `place` in `section_id`,
+    /// one of the perspective's sections, or the backlog for `None`
+    /// (ADR 0044). The card's placement is written: inserted the first
+    /// time, under the pair's id, and patched after that.
+    ///
+    /// In the backlog, cards never moved come after the placed ones,
+    /// oldest first, and have no rank to go between. A card put among
+    /// them, or last, first files the To-Do ones ahead of where it goes, in
+    /// that order, as the server does: it lands where it was put.
+    pub fn move_card(
+        &mut self,
+        perspective_id: Uuid,
+        task_id: Uuid,
+        section_id: Option<Uuid>,
+        place: CardPlace,
+    ) -> Result<()> {
+        self.write(|tx, now| {
+            let world = World::load(tx, now)?;
+            let perspective = world
+                .perspective(perspective_id)
+                .ok_or_else(|| Error::NotFound {
+                    entity: "perspective",
+                    id: perspective_id.to_string(),
+                })?;
+            if world.task(task_id).is_none() {
+                return Err(Error::NotFound {
+                    entity: "task",
+                    id: task_id.to_string(),
+                });
+            }
+            if let Some(id) = section_id
+                && !world
+                    .perspective_sections(perspective_id)
+                    .iter()
+                    .any(|s| s.id == id)
+            {
+                return Err(Error::Invalid(
+                    "a card moves only to a section of its own board".into(),
+                ));
+            }
+
+            // The column's placed cards, the moving one left out.
+            let mut column: Vec<&Placement> = world
+                .placements
+                .iter()
+                .filter(|p| {
+                    p.perspective_id == perspective_id
+                        && p.section_id == section_id
+                        && p.task_id != task_id
+                })
+                .collect();
+            column.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.task_id.cmp(&b.task_id)));
+            let at = |id: Uuid| column.iter().position(|p| p.task_id == id);
+            let rank_of = |i: usize| column.get(i).and_then(|p| p.rank.clone());
+            let between = |before: Option<String>, after: Option<String>| {
+                rank::between(before.as_deref(), after.as_deref())
+                    .ok_or_else(|| Error::Invalid("card ranks are out of order".into()))
+            };
+
+            let rank = match (place, section_id) {
+                (CardPlace::First, _) => between(None, rank_of(0))?,
+                (CardPlace::Last, Some(_)) => {
+                    between(column.last().and_then(|p| p.rank.clone()), None)?
+                }
+                (CardPlace::After(id), _) if at(id).is_some() => {
+                    let i = at(id).unwrap_or_default();
+                    between(rank_of(i), rank_of(i + 1))?
+                }
+                (CardPlace::Before(id), _) if at(id).is_some() => {
+                    let i = at(id).unwrap_or_default();
+                    between(i.checked_sub(1).and_then(rank_of), rank_of(i))?
+                }
+                (_, Some(_)) => {
+                    return Err(Error::Invalid(
+                        "a card goes next to a card in the same column".into(),
+                    ));
+                }
+                (place, None) => {
+                    let last = file_unplaced(tx, now, &world, perspective, task_id, place)?;
+                    between(last, None)?
+                }
+            };
+
+            let id = placement_id(perspective_id, task_id);
+            let section = section_id.map(|s| s.to_string());
+            if world.placements.iter().any(|p| p.id == id) {
+                let fields = object(json!({ "section_id": section, "rank": rank }));
+                run(tx, now, Entity::PerspectivePlacement, id, Op::Patch, fields)
+            } else {
+                let fields = object(json!({
+                    "perspective_id": perspective_id.to_string(),
+                    "task_id": task_id.to_string(),
+                    "section_id": section,
+                    "rank": rank,
+                }));
+                run(
+                    tx,
+                    now,
+                    Entity::PerspectivePlacement,
+                    id,
+                    Op::Insert,
+                    fields,
+                )
+            }
+        })
+    }
+
     /// Deletes a task and its subtasks. Done and Dropped are how work
     /// normally ends; this is for mistakes (ADR 0014).
     pub fn delete_task(&mut self, id: Uuid) -> Result<()> {
@@ -660,6 +779,74 @@ fn run(
 
     local::apply(conn, &command, now)?;
     enqueue(conn, &command, &stamp(now))
+}
+
+// Files the backlog's unplaced To-Do cards, oldest first, ahead of where
+// `place` puts a card, after its placed ones. Answers the last rank written,
+// or the backlog's last when there is none to file.
+fn file_unplaced(
+    conn: &Connection,
+    now: Timestamp,
+    world: &World,
+    perspective: &Perspective,
+    task_id: Uuid,
+    place: CardPlace,
+) -> Result<Option<String>> {
+    let rule = world.rule(perspective)?;
+    let mut unplaced: Vec<&Task> = world
+        .tasks
+        .iter()
+        .filter(|task| {
+            task.id != task_id
+                && task.state == TaskState::ToDo
+                && world.placement(perspective.id, task.id).is_none()
+                && world.matches_rule(&rule, task)
+        })
+        .collect();
+    unplaced.sort_by(|a, b| a.inserted_at.cmp(&b.inserted_at).then(a.id.cmp(&b.id)));
+
+    let position = |id: Uuid| {
+        unplaced
+            .iter()
+            .position(|task| task.id == id)
+            .ok_or_else(|| Error::Invalid("a card goes next to a card in the same column".into()))
+    };
+    let ahead = match place {
+        CardPlace::After(id) => position(id)? + 1,
+        CardPlace::Before(id) => position(id)?,
+        CardPlace::Last => unplaced.len(),
+        CardPlace::First => 0,
+    };
+
+    let mut last = world
+        .placements
+        .iter()
+        .filter(|p| p.perspective_id == perspective.id && p.section_id.is_none())
+        .filter_map(|p| p.rank.clone())
+        .max();
+
+    for task in &unplaced[..ahead] {
+        let rank = rank::between(last.as_deref(), None)
+            .ok_or_else(|| Error::Invalid("card ranks are out of order".into()))?;
+        let fields = object(json!({
+            "perspective_id": perspective.id.to_string(),
+            "task_id": task.id.to_string(),
+            "section_id": null,
+            "rank": rank,
+        }));
+        let id = placement_id(perspective.id, task.id);
+        run(
+            conn,
+            now,
+            Entity::PerspectivePlacement,
+            id,
+            Op::Insert,
+            fields,
+        )?;
+        last = Some(rank);
+    }
+
+    Ok(last)
 }
 
 fn title(title: &str) -> Result<String> {

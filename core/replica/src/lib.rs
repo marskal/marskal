@@ -28,12 +28,12 @@ pub use clock::{Clock, SystemClock};
 pub use entity::Entity;
 pub use error::{Error, Result};
 pub use model::{
-    Anchor, Folder, FolderState, Frequency, HomeView, Keymap, Layout, Link, Mode, Project,
-    ProjectState, Rejection, Section, Series, SeriesKind, Tag, TagState, Task, TaskState,
-    UserPreferences,
+    Anchor, Folder, FolderState, Frequency, HomeView, Keymap, Layout, Link, Mode, Perspective,
+    PerspectiveSection, Placement, Project, ProjectState, Rejection, Section, Series, SeriesKind,
+    Tag, TagState, Task, TaskState, UserPreferences,
 };
-pub use ops::{Location, NewProject, NewTask, TaskPatch};
+pub use ops::{CardPlace, Location, NewProject, NewTask, TaskPatch};
 pub use pull::{Gone, PullResponse, PullUser};
 pub use push::{Command, Op, PushResult, PushStatus, PushSummary};
 pub use store::{Status, Store};
-pub use world::{AgendaView, ReviewView, TaskFilter, TaskView, World};
+pub use world::{AgendaView, Card, ReviewView, TaskFilter, TaskView, World};

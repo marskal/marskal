@@ -7,7 +7,7 @@ use jiff::tz::TimeZone;
 use marskal_rules::dates::{self, DateField};
 use marskal_rules::ids::{LinkKind, link_id};
 use marskal_rules::path_search::{Kind, Target};
-use marskal_rules::{path_search, rank};
+use marskal_rules::{path_search, perspective, rank};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -147,6 +147,98 @@ fn path_search_json_go_to() {
             path_search::rank(&targets, query, limit),
             expected,
             "{query:?}"
+        );
+    }
+}
+
+// The fixture's tags: a tree of live ones, and merged ones by the tag
+// they went into.
+struct FixtureTags {
+    parents: std::collections::HashMap<Uuid, Option<Uuid>>,
+    merged: std::collections::HashMap<Uuid, Uuid>,
+}
+
+impl perspective::Tags for FixtureTags {
+    fn resolve(&self, id: Uuid) -> Option<Uuid> {
+        if self.parents.contains_key(&id) {
+            Some(id)
+        } else {
+            self.merged.get(&id).copied()
+        }
+    }
+
+    fn within(&self, id: Uuid, ancestor: Uuid) -> bool {
+        let mut at = Some(id);
+        while let Some(tag) = at {
+            if tag == ancestor {
+                return true;
+            }
+            at = self.parents.get(&tag).copied().flatten();
+        }
+        false
+    }
+}
+
+fn uuid(value: &Value) -> Uuid {
+    Uuid::parse_str(value.as_str().unwrap()).unwrap()
+}
+
+#[test]
+fn perspective_rules_json() {
+    let vectors = read("perspective_rules.json");
+
+    for case in vectors["placement_ids"].as_array().unwrap() {
+        assert_eq!(
+            perspective::placement_id(uuid(&case["perspective_id"]), uuid(&case["task_id"]))
+                .to_string(),
+            case["id"].as_str().unwrap()
+        );
+    }
+
+    for case in vectors["parse"].as_array().unwrap() {
+        let outcome = match perspective::parse(&case["rule"]) {
+            Ok(_) => "ok",
+            Err(error) => error.as_str(),
+        };
+        assert_eq!(outcome, case["result"].as_str().unwrap(), "{}", case["why"]);
+    }
+
+    let rules = &vectors["rules"];
+    let tags = FixtureTags {
+        parents: rules["tags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tag| {
+                (
+                    uuid(&tag["id"]),
+                    tag["parent_id"].as_str().map(|_| uuid(&tag["parent_id"])),
+                )
+            })
+            .collect(),
+        merged: rules["merged"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(from, into)| (Uuid::parse_str(from).unwrap(), uuid(into)))
+            .collect(),
+    };
+
+    for case in rules["cases"].as_array().unwrap() {
+        let rule = perspective::parse(&case["rule"]).unwrap();
+        let task = perspective::Values {
+            tag_ids: case["tag_ids"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(uuid)
+                .collect(),
+        };
+        assert_eq!(
+            perspective::matches(&rule, &task, &tags),
+            case["match"].as_bool().unwrap(),
+            "{}",
+            case["why"]
         );
     }
 }
