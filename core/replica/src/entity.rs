@@ -270,7 +270,9 @@ impl std::fmt::Display for Entity {
 mod tests {
     use super::Entity;
 
-    // The server's `Marskal.Sync.entity_types/0` lists the same order.
+    // The server's `Marskal.Sync.entity_types/0` lists the same order, with
+    // `perspective` and `perspective_section` before `tag` and `perspective_placement` last once
+    // the replica stores perspectives (ADR 0044).
     #[test]
     fn applies_in_the_servers_order() {
         let names: Vec<&str> = Entity::ALL.iter().map(|entity| entity.as_str()).collect();

@@ -24,7 +24,7 @@ This file is **short and actionable**. Rationale and history live in
 | ViewComponent + `@scope` CSS | [0012](docs/adr/0012-viewcomponent-scoped-css.md) |
 | Web stack (Phoenix, at the port) | [0016](docs/adr/0016-elixir-phoenix-web.md) |
 | Web UI (Inertia, Svelte) | [0043](docs/adr/0043-inertia-svelte-web-ui.md) |
-| Views, tag boards | [0044](docs/adr/0044-views-and-tag-boards.md) |
+| Perspectives, tag boards | [0044](docs/adr/0044-perspectives-and-tag-boards.md) |
 | Inbox as a location | [0017](docs/adr/0017-inbox-location.md) |
 | Import framework | [0013](docs/adr/0013-import-framework.md) |
 | Sync, offline clients | [0014](docs/adr/0014-offline-sync.md) |
@@ -67,7 +67,7 @@ This file is **short and actionable**. Rationale and history live in
 | **Project folder** | Nestable container for projects; **name** only + **Active/Dropped**; **share unit** later — ADR 0003, 0009 |
 | **Section** | A named stage in one project, ordered; a project's root task may be filed in one. Not a state; only the project page reads it — ADR 0041 |
 | **Backlog** | A project's To-Do root tasks with no section; the first column of a board. Not stored — ADR 0041 |
-| **View** | A stored **rule** (JSON over a task's read values) plus a layout; on a board, its own sections and **placements** (view, task, section, rank). A tag's board is a view; project boards are not — ADR 0044 |
+| **Perspective** | A stored **rule** (JSON over a task's read values) plus a layout; on a board, its own sections and **placements** (perspective, task, section, rank). A tag's board is a perspective; project boards are not. The UI says Perspective too; copy may call them smart lists — ADR 0044 |
 | **Tag** | Nested label on tasks/projects; project tags **inherit** to tasks (ADR 0005) |
 | **Waiting / Someday** | User **tag** conventions (not schema lists) — Phase 2+ |
 | **Series / occurrence** | Recurrence rule vs single instance (regular or on-completion mode) |
@@ -110,7 +110,8 @@ Default home: **Open tasks** stream. Timezone is stored per user, default
   the rule and `kind` (task | project). Occurrences are tasks or projects with
   `series_id` and an immutable `occurrence_for`. A project's next copies its live tasks.
 - The next occurrence copies the latest (the live one created last): title, notes,
-  URL, flag, location, parent, section, tags, and its live subtasks, every one To-Do.
+  URL, flag, location, parent, section, tags, perspective placements (ADR 0044), and its live
+  subtasks, every one To-Do.
   A project's next also copies its layout and live sections (ADR 0041).
   Other dates, subtasks' too, keep their offset from the anchor on the user's zone clock.
 - Occurrences are the history; no completions table. A generated id that exists,

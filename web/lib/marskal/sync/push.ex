@@ -16,6 +16,9 @@ defmodule Marskal.Sync.Push do
   alias Marskal.Accounts.User
   alias Marskal.Accounts.UserPreferences
   alias Marskal.Changes.Change
+  alias Marskal.Perspectives
+  alias Marskal.Perspectives.Perspective
+  alias Marskal.Perspectives.Placement
   alias Marskal.ProjectFolders
   alias Marskal.ProjectFolders.ProjectFolder
   alias Marskal.Projects
@@ -44,7 +47,10 @@ defmodule Marskal.Sync.Push do
     "section" => Section,
     "tag" => Tag,
     "task_tag" => TaskTag,
-    "project_tag" => ProjectTag
+    "project_tag" => ProjectTag,
+    "perspective" => Perspective,
+    "perspective_section" => Perspectives.Section,
+    "perspective_placement" => Placement
   }
 
   def max_commands, do: @max_commands
@@ -229,6 +235,15 @@ defmodule Marskal.Sync.Push do
   defp insert(user, "tag", attrs, command),
     do: Tags.insert_client_tag(user, attrs, command.id)
 
+  defp insert(user, "perspective", attrs, command),
+    do: Perspectives.create_perspective(user, attrs, command.id)
+
+  defp insert(user, "perspective_section", attrs, command),
+    do: Perspectives.create_section(user, attrs, command.id)
+
+  defp insert(user, "perspective_placement", attrs, command),
+    do: Perspectives.insert_client_placement(user, attrs, command.id)
+
   defp insert(user, "task_tag", attrs, command),
     do: link(user, :task, attrs["task_id"], attrs["tag_id"], :tag, command)
 
@@ -255,6 +270,15 @@ defmodule Marskal.Sync.Push do
 
   defp patch(user, "tag", id, fields, command),
     do: Tags.patch_client_tag(user, id, fields, command.id)
+
+  defp patch(user, "perspective", id, fields, command),
+    do: Perspectives.update_perspective(user, id, fields, command.id)
+
+  defp patch(user, "perspective_section", id, fields, command),
+    do: Perspectives.update_section(user, id, fields, command.id)
+
+  defp patch(user, "perspective_placement", id, fields, command),
+    do: Perspectives.patch_client_placement(user, id, fields, command.id)
 
   defp patch(user, kind_tag, id, %{"discarded_at" => discarded_at}, command)
        when kind_tag in ["task_tag", "project_tag"] do
@@ -285,6 +309,12 @@ defmodule Marskal.Sync.Push do
     do: Sections.delete_section(user, id, command_id)
 
   defp delete(user, "tag", id, command_id), do: Tags.delete_tag(user, id, command_id)
+
+  defp delete(user, "perspective", id, command_id),
+    do: Perspectives.delete_perspective(user, id, command_id)
+
+  defp delete(user, "perspective_section", id, command_id),
+    do: Perspectives.delete_section(user, id, command_id)
 
   # A link's id is v5 of its pair (ADR 0005). One that does not match the
   # pair it names would split the row across devices.

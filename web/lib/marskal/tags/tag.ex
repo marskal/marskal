@@ -19,6 +19,7 @@ defmodule Marskal.Tags.Tag do
     belongs_to :user, Marskal.Accounts.User
     belongs_to :parent, __MODULE__
     belongs_to :merged_into, __MODULE__
+    belongs_to :perspective, Marskal.Perspectives.Perspective
 
     timestamps(type: :utc_datetime)
   end
@@ -28,7 +29,7 @@ defmodule Marskal.Tags.Tag do
   the command. A patch of `discarded_at` is a delete.
   """
   def client_fields(:insert), do: ~w(name parent_id state)
-  def client_fields(:patch), do: ~w(name parent_id state discarded_at)
+  def client_fields(:patch), do: ~w(name parent_id state perspective_id discarded_at)
 
   def states, do: @states
 
@@ -59,14 +60,17 @@ defmodule Marskal.Tags.Tag do
   Any subset of name, parent_id, state, and rank. A move without a rank
   takes one at the end of its new siblings; `Marskal.Tags` refreshes
   descendants' paths. Clients do not write the rank (`client_fields/1`).
+  `perspective_id` points the tag at its own perspective (ADR 0044): a live
+  perspective of the user's that no other tag points at.
   """
   def update_changeset(tag, user, attrs, rank_for) do
     changeset =
       tag
-      |> cast(attrs, [:name, :parent_id, :state, :rank])
+      |> cast(attrs, [:name, :parent_id, :state, :rank, :perspective_id])
       |> normalize_name()
       |> validate_required([:name, :state])
       |> validate_length(:name, max: @name_max)
+      |> validate_perspective(user)
 
     changeset =
       if changed?(changeset, :parent_id) do
@@ -102,6 +106,23 @@ defmodule Marskal.Tags.Tag do
     unique_constraint(changeset, :name,
       name: :tags_user_id_parent_id_name_index,
       message: "is already used here"
+    )
+  end
+
+  defp validate_perspective(changeset, user) do
+    changeset
+    |> validate_change(:perspective_id, fn :perspective_id, perspective_id ->
+      live? =
+        Marskal.Repo.exists?(
+          from v in Marskal.Perspectives.Perspective,
+            where: v.id == ^perspective_id and v.user_id == ^user.id and is_nil(v.discarded_at)
+        )
+
+      if live?, do: [], else: [perspective_id: "must belong to you"]
+    end)
+    |> unique_constraint(:perspective_id,
+      name: :tags_perspective_id_key,
+      message: "is already a tag's perspective"
     )
   end
 
