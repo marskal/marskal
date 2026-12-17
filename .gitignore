@@ -1,2 +1,4 @@
+.build
+.devenv
 .envrc
 .playwright-mcp
