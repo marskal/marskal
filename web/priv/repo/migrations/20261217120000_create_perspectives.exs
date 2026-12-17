@@ -34,18 +34,18 @@ defmodule Marskal.Repo.Migrations.CreatePerspectives do
       discarded_at timestamp(0),
       inserted_at timestamp(0) NOT NULL,
       updated_at timestamp(0) NOT NULL,
-      CONSTRAINT view_sections_id_view_id_key UNIQUE (id, perspective_id),
-      CONSTRAINT view_sections_view_id_fkey
+      CONSTRAINT perspective_sections_id_perspective_id_key UNIQUE (id, perspective_id),
+      CONSTRAINT perspective_sections_perspective_id_fkey
         FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id) ON DELETE CASCADE
     )
     """
 
     execute """
-    CREATE INDEX view_sections_view_id_rank_index
+    CREATE INDEX perspective_sections_perspective_id_rank_index
       ON perspective_sections (perspective_id, rank) WHERE discarded_at IS NULL
     """
 
-    execute "CREATE INDEX view_sections_user_id_index ON perspective_sections (user_id)"
+    execute "CREATE INDEX perspective_sections_user_id_index ON perspective_sections (user_id)"
 
     execute """
     CREATE TABLE perspective_placements (
@@ -58,30 +58,30 @@ defmodule Marskal.Repo.Migrations.CreatePerspectives do
       discarded_at timestamp(0),
       inserted_at timestamp(0) NOT NULL,
       updated_at timestamp(0) NOT NULL,
-      CONSTRAINT view_placements_view_id_task_id_key UNIQUE (perspective_id, task_id),
-      CONSTRAINT view_placements_view_id_fkey
+      CONSTRAINT perspective_placements_perspective_id_task_id_key UNIQUE (perspective_id, task_id),
+      CONSTRAINT perspective_placements_perspective_id_fkey
         FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id) ON DELETE CASCADE,
-      CONSTRAINT view_placements_task_id_fkey
+      CONSTRAINT perspective_placements_task_id_fkey
         FOREIGN KEY (task_id, user_id) REFERENCES tasks (id, user_id) ON DELETE CASCADE,
-      CONSTRAINT view_placements_section_id_fkey
+      CONSTRAINT perspective_placements_section_id_fkey
         FOREIGN KEY (section_id, perspective_id) REFERENCES perspective_sections (id, perspective_id)
     )
     """
 
-    execute "CREATE INDEX view_placements_task_id_index ON perspective_placements (task_id)"
+    execute "CREATE INDEX perspective_placements_task_id_index ON perspective_placements (task_id)"
 
     execute """
-    CREATE INDEX view_placements_section_id_index
+    CREATE INDEX perspective_placements_section_id_index
       ON perspective_placements (section_id) WHERE section_id IS NOT NULL
     """
 
-    execute "CREATE INDEX view_placements_user_id_index ON perspective_placements (user_id)"
+    execute "CREATE INDEX perspective_placements_user_id_index ON perspective_placements (user_id)"
 
     execute """
     ALTER TABLE tags
       ADD COLUMN perspective_id uuid,
-      ADD CONSTRAINT tags_view_id_key UNIQUE (perspective_id),
-      ADD CONSTRAINT tags_view_id_fkey
+      ADD CONSTRAINT tags_perspective_id_key UNIQUE (perspective_id),
+      ADD CONSTRAINT tags_perspective_id_fkey
         FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id)
     """
   end
@@ -89,8 +89,8 @@ defmodule Marskal.Repo.Migrations.CreatePerspectives do
   def down do
     execute """
     ALTER TABLE tags
-      DROP CONSTRAINT tags_view_id_fkey,
-      DROP CONSTRAINT tags_view_id_key,
+      DROP CONSTRAINT tags_perspective_id_fkey,
+      DROP CONSTRAINT tags_perspective_id_key,
       DROP COLUMN perspective_id
     """
 

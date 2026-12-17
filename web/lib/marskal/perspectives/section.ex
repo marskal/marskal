@@ -36,7 +36,7 @@ defmodule Marskal.Perspectives.Section do
     |> validate_required([:perspective_id])
     |> put_change(:user_id, user.id)
     |> foreign_key_constraint(:perspective_id,
-      name: :view_sections_view_id_fkey,
+      name: :perspective_sections_perspective_id_fkey,
       message: "must belong to you"
     )
   end

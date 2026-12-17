@@ -420,6 +420,13 @@ defmodule Marskal.ViewsTest do
 
       assert [%{status: "rejected", reason: "invalid"}] =
                Push.push(user, [patch("tag", other.id, %{"perspective_id" => perspective.id})])
+
+      assert {:error, changeset} =
+               other
+               |> Tag.update_changeset(user, %{perspective_id: perspective.id}, fn _ -> "a" end)
+               |> Repo.update()
+
+      assert {"is already a tag's perspective", _} = changeset.errors[:perspective_id]
     end
   end
 

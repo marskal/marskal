@@ -197,8 +197,8 @@ CREATE TABLE perspective_sections (
   discarded_at timestamp(0),
   inserted_at timestamp(0) NOT NULL,
   updated_at timestamp(0) NOT NULL,
-  CONSTRAINT view_sections_id_view_id_key UNIQUE (id, perspective_id),
-  CONSTRAINT view_sections_view_id_fkey
+  CONSTRAINT perspective_sections_id_perspective_id_key UNIQUE (id, perspective_id),
+  CONSTRAINT perspective_sections_perspective_id_fkey
     FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id)
 );
 
@@ -212,18 +212,18 @@ CREATE TABLE perspective_placements (
   discarded_at timestamp(0),
   inserted_at timestamp(0) NOT NULL,
   updated_at timestamp(0) NOT NULL,
-  CONSTRAINT view_placements_view_id_task_id_key UNIQUE (perspective_id, task_id),
-  CONSTRAINT view_placements_view_id_fkey
+  CONSTRAINT perspective_placements_perspective_id_task_id_key UNIQUE (perspective_id, task_id),
+  CONSTRAINT perspective_placements_perspective_id_fkey
     FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id),
-  CONSTRAINT view_placements_task_id_fkey
+  CONSTRAINT perspective_placements_task_id_fkey
     FOREIGN KEY (task_id, user_id) REFERENCES tasks (id, user_id),
-  CONSTRAINT view_placements_section_id_fkey
+  CONSTRAINT perspective_placements_section_id_fkey
     FOREIGN KEY (section_id, perspective_id) REFERENCES perspective_sections (id, perspective_id)
 );
 
 ALTER TABLE tags
   ADD COLUMN perspective_id uuid UNIQUE,
-  ADD CONSTRAINT tags_view_id_fkey
+  ADD CONSTRAINT tags_perspective_id_fkey
     FOREIGN KEY (perspective_id, user_id) REFERENCES perspectives (id, user_id);
 ```
 

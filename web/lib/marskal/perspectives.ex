@@ -310,7 +310,7 @@ defmodule Marskal.Perspectives do
     Changes.apply(user, command_id, "perspective_section", fn ->
       changeset = Section.create_changeset(%Section{}, user, attrs)
 
-      with {:ok, perspective} <- locked_view(user, changeset),
+      with {:ok, perspective} <- locked_perspective(user, changeset),
            :ok <- room_for_one(perspective) do
         changeset
         |> put_new_section_rank(perspective.id)
@@ -400,9 +400,9 @@ defmodule Marskal.Perspectives do
 
   # The perspective is locked, so two sections added at once cannot both take the
   # last place under the cap.
-  defp locked_view(_user, %Ecto.Changeset{valid?: false} = changeset), do: {:error, changeset}
+  defp locked_perspective(_user, %Ecto.Changeset{valid?: false} = changeset), do: {:error, changeset}
 
-  defp locked_view(user, changeset) do
+  defp locked_perspective(user, changeset) do
     perspective_id = Ecto.Changeset.get_field(changeset, :perspective_id)
 
     with %Perspective{} = perspective <- get_perspective(user, perspective_id),
@@ -564,7 +564,7 @@ defmodule Marskal.Perspectives do
   end
 
   # A placement may be filed only in a live section of its own perspective.
-  defp live_section(_view, nil), do: :ok
+  defp live_section(_perspective, nil), do: :ok
 
   defp live_section(perspective, section_id) do
     with {:ok, id} <- Ecto.UUID.cast(section_id),
