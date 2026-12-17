@@ -813,6 +813,20 @@
     background: transparent;
   }
 
+  /* Closed, "Add a section" is a narrow strip, its label turned on its side. */
+  .board-column--add:has(:global(.add-row__button)) {
+    flex-basis: auto;
+    padding-inline: 0;
+  }
+
+  .board-column--add :global(.add-row__button) {
+    writing-mode: vertical-rl;
+    width: auto;
+    min-width: 2.75rem;
+    min-height: 0;
+    padding: 0.5rem 0;
+  }
+
   .column-note {
     margin: 0;
     color: var(--muted);
