@@ -244,6 +244,50 @@ ALTER TABLE tasks ADD COLUMN section_id TEXT;
 ALTER TABLE projects ADD COLUMN layout TEXT NOT NULL DEFAULT 'list';
 INSERT OR REPLACE INTO meta (key, value) VALUES ('needs_snapshot', '1');
 "#,
+    // ADR 0044. Perspectives, their sections, the placements of moved
+    // cards, and the perspective a tag is drawn with. Rows pulled before
+    // this have none, so the next pull is a snapshot.
+    r#"
+CREATE TABLE perspectives (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  rule TEXT NOT NULL,
+  layout TEXT NOT NULL DEFAULT 'list',
+  rank TEXT,
+  discarded_at TEXT,
+  inserted_at TEXT,
+  updated_at TEXT
+);
+
+CREATE TABLE perspective_sections (
+  id TEXT PRIMARY KEY,
+  perspective_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  rank TEXT,
+  discarded_at TEXT,
+  inserted_at TEXT,
+  updated_at TEXT
+);
+
+CREATE INDEX perspective_sections_perspective_id ON perspective_sections (perspective_id);
+
+CREATE TABLE perspective_placements (
+  id TEXT PRIMARY KEY,
+  perspective_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  section_id TEXT,
+  rank TEXT,
+  discarded_at TEXT,
+  inserted_at TEXT,
+  updated_at TEXT
+);
+
+CREATE INDEX perspective_placements_perspective_id ON perspective_placements (perspective_id);
+CREATE INDEX perspective_placements_task_id ON perspective_placements (task_id);
+
+ALTER TABLE tags ADD COLUMN perspective_id TEXT;
+INSERT OR REPLACE INTO meta (key, value) VALUES ('needs_snapshot', '1');
+"#,
 ];
 
 /// Brings the database to the latest schema. `user_version` counts the

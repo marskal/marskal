@@ -788,7 +788,11 @@ fn a_preferences_row_from_before_home_view_reads_as_open_tasks() {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .unwrap();
     conn.execute_batch(&format!(
-        "DROP TABLE sections;
+        "DROP TABLE perspectives;
+         DROP TABLE perspective_sections;
+         DROP TABLE perspective_placements;
+         ALTER TABLE tags DROP COLUMN perspective_id;
+         DROP TABLE sections;
          ALTER TABLE tasks DROP COLUMN section_id;
          ALTER TABLE projects DROP COLUMN layout;
          ALTER TABLE projects DROP COLUMN review_interval;
@@ -800,7 +804,7 @@ fn a_preferences_row_from_before_home_view_reads_as_open_tasks() {
          ALTER TABLE user_preferences DROP COLUMN keymap;
          ALTER TABLE user_preferences DROP COLUMN home_view;
          PRAGMA user_version = {version};",
-        version = version - 5
+        version = version - 6
     ))
     .unwrap();
     drop(conn);
@@ -887,7 +891,11 @@ fn a_database_from_before_urls_asks_for_a_snapshot() {
     // Back to the schema a client built before URLs left.
     let conn = rusqlite::Connection::open(&path).unwrap();
     conn.execute_batch(
-        "DROP TABLE sections;
+        "DROP TABLE perspectives;
+         DROP TABLE perspective_sections;
+         DROP TABLE perspective_placements;
+         ALTER TABLE tags DROP COLUMN perspective_id;
+         DROP TABLE sections;
          ALTER TABLE tasks DROP COLUMN section_id;
          ALTER TABLE projects DROP COLUMN layout;
          ALTER TABLE projects DROP COLUMN review_interval;

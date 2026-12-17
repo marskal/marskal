@@ -366,7 +366,12 @@ fn discard(conn: &Connection, entity: Entity, id: &str, now: &str) -> Result<()>
         Entity::UserPreferences
         | Entity::RecurrenceSeries
         | Entity::TaskTag
-        | Entity::ProjectTag => {}
+        | Entity::ProjectTag
+        // No operation here discards these yet; the server's effects arrive
+        // on pull (ADR 0044).
+        | Entity::Perspective
+        | Entity::PerspectiveSection
+        | Entity::PerspectivePlacement => {}
     }
 
     mark_discarded(conn, entity, id, now)

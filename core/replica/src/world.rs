@@ -14,10 +14,12 @@ use uuid::Uuid;
 use crate::entity::Entity;
 use crate::error::{Error, Result};
 use crate::model::{
-    Folder, FolderState, Link, Project, Section, Series, Tag, TagState, Task, TaskState,
+    Folder, FolderState, Link, Perspective, PerspectiveSection, Placement, Project, Section,
+    Series, Tag, TagState, Task, TaskState,
 };
 use crate::value::from_sql;
 use marskal_rules::path_search;
+use marskal_rules::perspective::{self, ParseError, Rule};
 
 /// Which tasks to list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,17 +111,34 @@ pub struct EffectiveDates {
     pub due_at: Option<String>,
 }
 
+/// A card on a perspective's board (ADR 0044): an open task the rule
+/// matches that no other card holds, and where it sits.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Card {
+    pub view: TaskView,
+    /// Its placement's section, while that is live; `None` is the backlog.
+    pub section_id: Option<Uuid>,
+    /// Whether it has been moved on this board. A card that has not
+    /// sits in the backlog after those that have, oldest first.
+    pub placed: bool,
+}
+
 /// Every live row, loaded once for a read.
 pub struct World {
     pub tasks: Vec<Task>,
     pub projects: Vec<Project>,
     pub sections: Vec<Section>,
+    pub perspectives: Vec<Perspective>,
+    pub perspective_sections: Vec<PerspectiveSection>,
+    pub placements: Vec<Placement>,
     pub folders: Vec<Folder>,
     pub tags: Vec<Tag>,
     pub series: Vec<Series>,
     pub task_tags: Vec<Link>,
     pub project_tags: Vec<Link>,
     now: Timestamp,
+    // Merged tags, by the tag each went into (ADR 0005).
+    merged: HashMap<Uuid, Uuid>,
     task_index: HashMap<Uuid, usize>,
     project_index: HashMap<Uuid, usize>,
     tag_index: HashMap<Uuid, usize>,
@@ -133,6 +152,11 @@ impl World {
         let projects: Vec<Project> = load(conn, Entity::Project)?;
         let mut sections: Vec<Section> = load(conn, Entity::Section)?;
         sections.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.id.cmp(&b.id)));
+        let perspectives: Vec<Perspective> = load(conn, Entity::Perspective)?;
+        let mut perspective_sections: Vec<PerspectiveSection> =
+            load(conn, Entity::PerspectiveSection)?;
+        perspective_sections.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.id.cmp(&b.id)));
+        let placements: Vec<Placement> = load(conn, Entity::PerspectivePlacement)?;
         let folders: Vec<Folder> = load(conn, Entity::ProjectFolder)?;
         let tags: Vec<Tag> = load(conn, Entity::Tag)?;
         let series: Vec<Series> = load(conn, Entity::RecurrenceSeries)?;
@@ -148,6 +172,7 @@ impl World {
         Ok(World {
             task_tags: links(conn, "task_tags", "task_id")?,
             project_tags: links(conn, "project_tags", "project_id")?,
+            merged: merged_tags(conn)?,
             task_index,
             project_index: index(&projects, |p| p.id),
             tag_index: index(&tags, |t| t.id),
@@ -156,6 +181,9 @@ impl World {
             tasks,
             projects,
             sections,
+            perspectives,
+            perspective_sections,
+            placements,
             folders,
             tags,
             series,
@@ -193,6 +221,119 @@ impl World {
         task.section_id
             .and_then(|id| self.section(id))
             .filter(|section| Some(section.project_id) == task.project_id)
+    }
+
+    /// A live perspective (ADR 0044).
+    pub fn perspective(&self, id: Uuid) -> Option<&Perspective> {
+        self.perspectives
+            .iter()
+            .find(|perspective| perspective.id == id)
+    }
+
+    /// The perspective a tag is drawn with, while both are live.
+    pub fn tag_perspective(&self, tag_id: Uuid) -> Option<&Perspective> {
+        self.tag(tag_id)
+            .and_then(|tag| tag.perspective_id)
+            .and_then(|id| self.perspective(id))
+    }
+
+    /// A perspective's live sections, in order: its board's columns after
+    /// the backlog.
+    pub fn perspective_sections(&self, perspective_id: Uuid) -> Vec<&PerspectiveSection> {
+        self.perspective_sections
+            .iter()
+            .filter(|section| section.perspective_id == perspective_id)
+            .collect()
+    }
+
+    /// A card's live placement on a perspective's board.
+    pub fn placement(&self, perspective_id: Uuid, task_id: Uuid) -> Option<&Placement> {
+        self.placements
+            .iter()
+            .find(|p| p.perspective_id == perspective_id && p.task_id == task_id)
+    }
+
+    /// Whether a perspective's rule matches a task, by the task's effective
+    /// tags. A rule this version cannot read is an error, never a guess.
+    pub fn matches(&self, perspective: &Perspective, task: &Task) -> Result<bool> {
+        let rule = self.rule(perspective)?;
+        Ok(self.matches_rule(&rule, task))
+    }
+
+    /// A perspective's board (ADR 0044): its open cards, the placed ones by
+    /// rank, then the others oldest first. A card's subtasks are not cards;
+    /// a shell shows them inside it.
+    pub fn board(&self, perspective_id: Uuid) -> Result<Vec<Card>> {
+        let perspective = self
+            .perspective(perspective_id)
+            .ok_or_else(|| Error::NotFound {
+                entity: "perspective",
+                id: perspective_id.to_string(),
+            })?;
+        let rule = self.rule(perspective)?;
+        let sections: HashSet<Uuid> = self
+            .perspective_sections(perspective_id)
+            .iter()
+            .map(|section| section.id)
+            .collect();
+
+        let open: Vec<&Task> = self
+            .tasks
+            .iter()
+            .filter(|task| !self.resolved(task) && self.matches_rule(&rule, task))
+            .collect();
+        let ids: HashSet<Uuid> = open.iter().map(|task| task.id).collect();
+
+        let mut cards: Vec<(Option<&Placement>, Card)> = open
+            .into_iter()
+            .filter(|task| {
+                !self
+                    .ancestors(task)
+                    .iter()
+                    .any(|above| ids.contains(&above.id))
+            })
+            .map(|task| {
+                let placement = self.placement(perspective_id, task.id);
+                let card = Card {
+                    view: self.view(task),
+                    section_id: placement
+                        .and_then(|p| p.section_id)
+                        .filter(|id| sections.contains(id)),
+                    placed: placement.is_some(),
+                };
+                (placement, card)
+            })
+            .collect();
+
+        cards.sort_by(|(a, x), (b, y)| match (a, b) {
+            (Some(a), Some(b)) => a.rank.cmp(&b.rank).then(a.task_id.cmp(&b.task_id)),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => x
+                .view
+                .task
+                .inserted_at
+                .cmp(&y.view.task.inserted_at)
+                .then(x.view.task.id.cmp(&y.view.task.id)),
+        });
+
+        Ok(cards.into_iter().map(|(_, card)| card).collect())
+    }
+
+    pub(crate) fn rule(&self, perspective: &Perspective) -> Result<Rule> {
+        perspective::parse(&perspective.rule).map_err(|error| match error {
+            ParseError::UnknownOperator => {
+                Error::Invalid("update the app to see this perspective".into())
+            }
+            _ => Error::Invalid(format!("this perspective's rule is {}", error.as_str())),
+        })
+    }
+
+    pub(crate) fn matches_rule(&self, rule: &Rule, task: &Task) -> bool {
+        let values = perspective::Values {
+            tag_ids: self.effective_tags(task).iter().map(|tag| tag.id).collect(),
+        };
+        perspective::matches(rule, &values, self)
     }
 
     /// A live recurrence series.
@@ -919,6 +1060,24 @@ pub(crate) fn load<T: serde::de::DeserializeOwned>(
     Ok(out)
 }
 
+// Each merged tag, by the tag it went into.
+fn merged_tags(conn: &Connection) -> Result<HashMap<Uuid, Uuid>> {
+    let mut statement =
+        conn.prepare("SELECT id, merged_into_id FROM tags WHERE merged_into_id IS NOT NULL")?;
+    let rows = statement.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+
+    let mut out = HashMap::new();
+    for row in rows {
+        let (id, into) = row?;
+        if let (Ok(id), Ok(into)) = (Uuid::parse_str(&id), Uuid::parse_str(&into)) {
+            out.insert(id, into);
+        }
+    }
+    Ok(out)
+}
+
 fn links(conn: &Connection, table: &str, owner: &str) -> Result<Vec<Link>> {
     let sql = format!("SELECT id, {owner}, tag_id FROM {table} WHERE discarded_at IS NULL");
     let mut statement = conn.prepare(&sql)?;
@@ -946,4 +1105,35 @@ fn links(conn: &Connection, table: &str, owner: &str) -> Result<Vec<Link>> {
         }
     }
     Ok(out)
+}
+
+// Tags as a perspective's rule reads them: live ones, and merged ones by
+// the live tag they went into.
+impl perspective::Tags for World {
+    fn resolve(&self, id: Uuid) -> Option<Uuid> {
+        let mut at = id;
+        let mut seen = HashSet::new();
+        while self.tag(at).is_none() {
+            if !seen.insert(at) {
+                return None;
+            }
+            at = *self.merged.get(&at)?;
+        }
+        Some(at)
+    }
+
+    fn within(&self, id: Uuid, ancestor: Uuid) -> bool {
+        let mut at = Some(id);
+        let mut seen = HashSet::new();
+        while let Some(tag) = at {
+            if tag == ancestor {
+                return true;
+            }
+            if !seen.insert(tag) {
+                return false;
+            }
+            at = self.tag(tag).and_then(|t| t.parent_id);
+        }
+        false
+    }
 }
