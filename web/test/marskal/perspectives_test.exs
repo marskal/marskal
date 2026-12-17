@@ -1,4 +1,4 @@
-defmodule Marskal.ViewsTest do
+defmodule Marskal.PerspectivesTest do
   use Marskal.DataCase, async: true
 
   alias Marskal.AccountsFixtures
@@ -279,6 +279,53 @@ defmodule Marskal.ViewsTest do
       assert Enum.sort_by([a, b, c], &placements[&1.id].rank) |> ids() == ids([a, c, b])
     end
 
+    test "put among the unplaced backlog cards, a card files those ahead of it", %{
+      user: user,
+      person: person,
+      perspective: perspective,
+      doing: doing
+    } do
+      [a, b, c, d] = for t <- ~w(A B C D), do: tagged_task(user, t, person)
+      {:ok, _} = Perspectives.move_card(user, perspective.id, d.id, doing.id, nil, uuid())
+      command = uuid()
+
+      # The backlog shows A B C, none placed; D goes between A and B.
+      {:ok, _} = Perspectives.move_card(user, perspective.id, d.id, nil, a.id, command)
+
+      placements = Perspectives.placements(perspective)
+      assert Map.keys(placements) |> Enum.sort() == ids([a, d]) |> Enum.sort()
+      assert backlog(user, perspective) == ids([a, d, b, c])
+      assert Repo.aggregate(where(Change, command_id: ^command), :count) == 1
+
+      # Before C files B; last files them all.
+      {:ok, _} = Perspectives.move_card(user, perspective.id, d.id, nil, {:before, c.id}, uuid())
+      assert backlog(user, perspective) == ids([a, b, d, c])
+
+      {:ok, _} = Perspectives.move_card(user, perspective.id, a.id, nil, :last, uuid())
+      assert backlog(user, perspective) == ids([b, d, c, a])
+      assert map_size(Perspectives.placements(perspective)) == 4
+    end
+
+    test "a card goes before a placed one, and not after one in another column", %{
+      user: user,
+      person: person,
+      perspective: perspective,
+      doing: doing
+    } do
+      [a, b] = for t <- ~w(A B), do: tagged_task(user, t, person)
+      {:ok, _} = Perspectives.move_card(user, perspective.id, a.id, doing.id, nil, uuid())
+
+      {:ok, _} =
+        Perspectives.move_card(user, perspective.id, b.id, doing.id, {:before, a.id}, uuid())
+
+      assert column(perspective, doing.id) == ids([b, a])
+
+      c = tagged_task(user, "C", person)
+
+      assert {:error, :not_a_sibling} =
+               Perspectives.move_card(user, perspective.id, c.id, nil, a.id, uuid())
+    end
+
     test "only in a live section of its own perspective", %{
       user: user,
       person: person,
@@ -334,6 +381,37 @@ defmodule Marskal.ViewsTest do
       assert placements[next].section_id == doing.id
       assert placements[next].rank > placements[task.id].rank
       assert placements[next].rank < placements[later.id].rank
+    end
+  end
+
+  describe "the board" do
+    test "cards are the matching tasks no other card holds, with what they hold", %{
+      user: user,
+      person: person
+    } do
+      {:ok, perspective} = Perspectives.set_tag_layout(user, person.id, "board", uuid())
+      wife = tag(user, "Wife", person)
+
+      card = tagged_task(user, "Card", person)
+      inside = tagged_task(user, "Inside", wife)
+      {:ok, _} = Tasks.place_task(user, inside.id, card.id, nil, uuid())
+      {:ok, plain} = Tasks.create_task(user, %{title: "Plain", parent_id: card.id}, uuid())
+
+      {:ok, parent} = Tasks.create_task(user, %{title: "Parent"}, uuid())
+      own = tagged_task(user, "Own card", wife)
+      {:ok, _} = Tasks.place_task(user, own.id, parent.id, nil, uuid())
+
+      {:ok, done} = Tasks.create_task(user, %{title: "Done"}, uuid())
+      {:ok, _} = Tags.tag_task(user, done.id, person.id, uuid())
+      {:ok, _} = Tasks.complete_task(user, done.id, uuid())
+
+      {:ok, _} = Perspectives.move_card(user, perspective.id, own.id, nil, nil, uuid())
+
+      board = Perspectives.board(user, perspective, [])
+      assert ids(board.cards) == ids([own, card])
+      assert Enum.sort(ids(board.below)) == Enum.sort(ids([inside, plain]))
+
+      assert ids(Perspectives.board(user, perspective, [:done]).cards) == ids([own, card, done])
     end
   end
 
@@ -480,6 +558,18 @@ defmodule Marskal.ViewsTest do
       "op" => "patch",
       "fields" => fields
     }
+
+  # The cards in a column of the board, in order: the backlog for nil.
+  defp column(perspective, section_id) do
+    %{cards: cards, placements: placements} =
+      Perspectives.board(Repo.get!(Marskal.Accounts.User, perspective.user_id), perspective, [])
+
+    for card <- cards,
+        (placements[card.id] && placements[card.id].section_id) == section_id,
+        do: card.id
+  end
+
+  defp backlog(_user, perspective), do: column(perspective, nil)
 
   defp ids(records), do: Enum.map(records, & &1.id)
   defp uuid, do: Ecto.UUID.generate(version: 7)

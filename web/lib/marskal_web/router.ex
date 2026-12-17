@@ -190,6 +190,12 @@ defmodule MarskalWeb.Router do
     post "/tags/:id/tasks", TagPageController, :create_task
     post "/tags/:id/tasks/:task_id/state", TagPageController, :task_state
     post "/tags/:id/tasks/:task_id/flag", TagPageController, :task_flag
+    post "/tags/:id/tasks/:task_id/place", TagPageController, :place_task
+    post "/tags/:id/layout", TagPageController, :layout
+    post "/tags/:id/sections", TagPageController, :create_section
+    post "/tags/:id/sections/:section_id/name", TagPageController, :rename_section
+    post "/tags/:id/sections/:section_id/place", TagPageController, :move_section
+    delete "/tags/:id/sections/:section_id", TagPageController, :delete_section
     post "/tags/:id/state", TagPageController, :tag_state
     post "/tags/:id/tags", TagPageController, :create_tag
 

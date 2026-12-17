@@ -1,5 +1,6 @@
-// A project's sections (ADR 0041), as the project page has them, and the
-// writes that change them (MarskalWeb.ProjectPageController). Each shows at
+// A board's sections, a project's (ADR 0041) or a tag's (ADR 0044), as the
+// page has them, and the writes that change them, under the page's path
+// (MarskalWeb.ProjectPageController, MarskalWeb.TagPageController). Each shows at
 // once on the page's `sections` prop and answers with the page's fresh
 // props; a refused one says why and reloads what the page shows.
 import { router } from "@inertiajs/svelte"
@@ -9,6 +10,9 @@ import { toast } from "../../lib/toast.svelte"
 import { uuidv7 } from "../../lib/uuidv7"
 
 export type Section = { id: string; name: string }
+
+/** How a project or a tag is drawn. */
+export type Layout = "list" | "board"
 
 export type SectionWrites = ReturnType<typeof sectionWrites>
 

@@ -432,6 +432,7 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not add the section."
 msgstr ""
@@ -475,6 +476,7 @@ msgid "Could not mark it reviewed."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #: lib/marskal_web/task_writes.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move that task there."
@@ -493,18 +495,21 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not move the section."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not remove the section."
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Could not rename the section."
 msgstr ""
@@ -2069,6 +2074,7 @@ msgid "That project is not available."
 msgstr ""
 
 #: lib/marskal_web/controllers/project_page_controller.ex
+#: lib/marskal_web/controllers/tag_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "That section is not available."
 msgstr ""
@@ -2143,6 +2149,11 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "This board already has as many sections as it can."
+msgstr ""
+
 #: lib/marskal_web/controllers/project_page_controller.ex
 #, elixir-autogen, elixir-format
 msgid "This project already has as many sections as it can."
@@ -2166,6 +2177,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "This project is not reviewed."
+msgstr ""
+
+#: lib/marskal_web/controllers/tag_page_controller.ex
+#, elixir-autogen, elixir-format
+msgid "This tag is not drawn as a board."
 msgstr ""
 
 #: lib/marskal_web/shell/repeat_controller.ex

@@ -1,7 +1,10 @@
 <script lang="ts">
-  // A project as a board (ADR 0041). Columns, left to right: Backlog, the
-  // sections in order, "Add a section", Done, and Dropped while Dropped is
-  // shown and it has cards. Cards are the project's root tasks.
+  // A board: a project's (ADR 0041) or a tag's (ADR 0044). Columns, left
+  // to right: Backlog, the sections in order, "Add a section", Done, and
+  // Dropped while Dropped is shown and it has cards. Cards are the rows
+  // with no parent among them: a project's root tasks, or a tag board's
+  // matching tasks that no other card holds. A row's `section_id` is its
+  // column; the page has made it so.
   //
   // - Backlog and the sections hold To-Do cards in rank order; Done holds
   //   the `done` prop, newest first. A completed card goes to Done at once,
@@ -41,7 +44,11 @@
   import type { Section, SectionWrites } from "./sections"
 
   type Props = {
-    projectId: string
+    /** The board's element id; its new task field's is `newTaskId`. */
+    boardId: string
+    newTaskId: string
+    /** What a new card shows until the server's row takes its place. */
+    rowBase: Partial<Row>
     tasks: Row[]
     done: Row[]
     sections: Section[]
@@ -50,7 +57,7 @@
     place: DraftPlace
   }
 
-  let { projectId, tasks, done, sections, writes, sectionWrites, place }: Props = $props()
+  let { boardId, newTaskId, rowBase, tasks, done, sections, writes, sectionWrites, place }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
   const narrow = window.matchMedia("(max-width: 64rem)")
@@ -489,7 +496,7 @@
 
   async function saveNewCard(state: NewCard, title: string, id: string) {
     const to = newCardPlace(state)
-    const result = await writes.create(id, title, to, { project_id: projectId, section_id: to?.section_id ?? null })
+    const result = await writes.create(id, title, to, { ...rowBase, section_id: to?.section_id ?? null })
     if (!result.ok) toast("error", Object.values(result.errors)[0] ?? t("Could not add the task."))
   }
 
@@ -666,7 +673,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={root} id="project-board" class="board" {onkeydown}>
+<div bind:this={root} id={boardId} class="board" {onkeydown}>
   {#each columns as column (column.key)}
     {#if column.kind === "done"}
       <div class="board-column board-column--add">
@@ -727,11 +734,11 @@
       </ul>
       {#if column.kind === "backlog" || column.kind === "section"}
         <AddTask
-          id={column.kind === "backlog" ? "new-project-task" : `new-section-task-${column.key}`}
+          id={column.kind === "backlog" ? newTaskId : `new-section-task-${column.key}`}
           label={column.section ? t("Add a task to %{name}", { name: column.name }) : t("Add a task")}
           {writes}
           {place}
-          rowBase={{ project_id: projectId }}
+          {rowBase}
           section={column.section?.id ?? null}
         />
       {/if}
@@ -767,6 +774,12 @@
 {/snippet}
 
 <style>
+  /* A board takes the width there is; it scrolls inside itself. */
+  :global(.app-main:has(.board)) {
+    max-width: none;
+    min-width: 0;
+  }
+
   .board {
     display: flex;
     align-items: flex-start;
