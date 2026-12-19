@@ -28,6 +28,7 @@
   import AddForm from "../AddForm.svelte"
   import { openAdder } from "../../lib/adder.svelte"
   import type { DraftPlace } from "../../lib/draft.svelte"
+  import { draggedOf, dragData } from "../../lib/drag"
   import { boardBinding, sequences, sequenceWait, typing, type BoardAction, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
   import { t } from "../../lib/text"
@@ -543,6 +544,9 @@
   let headingEdge: { id: string; edge: Edge } | null = $state(null)
   let overColumn: string | null = $state(null)
 
+  // A card from this board; a task from elsewhere does not drop here yet.
+  const fromHere = (data: Record<string | symbol, unknown>) => draggedOf(data, "task")?.from === boardId
+
   function cardDnd(row: Row, column: Column): Attachment<HTMLElement> {
     return (element) =>
       combine(
@@ -553,13 +557,13 @@
             const target = document.elementFromPoint(input.clientX, input.clientY)
             return !target?.closest("a, input, .check, .subtasks-toggle, .card-subtasks")
           },
-          getInitialData: () => ({ type: "card", id: row.id }),
+          getInitialData: () => dragData({ kind: "task", id: row.id, from: boardId }),
           onDragStart: () => (dragging = row.id),
           onDrop: () => (dragging = null),
         }),
         dropTargetForElements({
           element,
-          canDrop: ({ source }) => source.data.type === "card" && column.kind !== "dropped",
+          canDrop: ({ source }) => fromHere(source.data) && column.kind !== "dropped",
           getData: ({ input, element }) =>
             attachClosestEdge({ type: "card", id: row.id, column: column.key }, { input, element, allowedEdges: ["top", "bottom"] }),
           onDrag: ({ self, source }) => {
@@ -578,7 +582,7 @@
     return (element) =>
       dropTargetForElements({
         element,
-        canDrop: ({ source }) => source.data.type === "card" && column.kind !== "dropped",
+        canDrop: ({ source }) => fromHere(source.data) && column.kind !== "dropped",
         getData: () => ({ type: "column", column: column.key }),
         onDragEnter: () => (overColumn = column.key),
         onDragLeave: () => {
@@ -594,11 +598,14 @@
         draggable({
           element,
           canDrag: ({ input }) => !document.elementFromPoint(input.clientX, input.clientY)?.closest("input"),
-          getInitialData: () => ({ type: "section", id: section.id }),
+          getInitialData: () => dragData({ kind: "section", id: section.id }),
         }),
         dropTargetForElements({
           element,
-          canDrop: ({ source }) => source.data.type === "section" && source.data.id !== section.id,
+          canDrop: ({ source }) => {
+            const dragged = draggedOf(source.data, "section")
+            return dragged !== null && dragged.id !== section.id && sections.some((other) => other.id === dragged.id)
+          },
           getData: ({ input, element }) =>
             attachClosestEdge({ type: "section", id: section.id }, { input, element, allowedEdges: ["left", "right"] }),
           onDrag: ({ self }) => {
@@ -643,16 +650,17 @@
 
   $effect(() =>
     monitorForElements({
-      canMonitor: ({ source }) => source.data.type === "card" || source.data.type === "section",
+      canMonitor: ({ source }) => fromHere(source.data) || draggedOf(source.data, "section") !== null,
       onDrop: ({ source, location }) => {
         const [target, outer] = location.current.dropTargets
         if (!target) return
-        if (source.data.type === "section") {
-          if (target.data.type === "section")
-            dropSection(String(source.data.id), String(target.data.id), extractClosestEdge(target.data))
+        const section = draggedOf(source.data, "section")
+        if (section) {
+          if (target.data.type === "section") dropSection(section.id, String(target.data.id), extractClosestEdge(target.data))
           return
         }
-        const row = typeof source.data.id === "string" ? findRow(source.data.id) : undefined
+        const task = draggedOf(source.data, "task")
+        const row = task ? findRow(task.id) : undefined
         if (!row) return
         if (target.data.type === "card") {
           const column = columnOf(String(target.data.column))

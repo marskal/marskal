@@ -31,6 +31,7 @@
   import { tick, untrack } from "svelte"
   import type { Attachment } from "svelte/attachments"
   import { SvelteMap } from "svelte/reactivity"
+  import { draggedOf, dragData } from "../../lib/drag"
   import { endDraft, startDraft, type Draft, type DraftPlace } from "../../lib/draft.svelte"
   import { binding, focusNew, outlineOnly, sequences, sequenceWait, typing, type Action, type Keymap, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
@@ -655,15 +656,17 @@
             const target = document.elementFromPoint(input.clientX, input.clientY)
             return !target?.closest("a, input, button:not(.select), .disclosure")
           },
-          getInitialData: () => ({ id: row.id }),
+          getInitialData: () => dragData({ kind: "task", id: row.id, from: id }),
           onDragStart: () => (dragging = row.id),
           onDrop: () => (dragging = null),
         }),
         dropTargetForElements({
           element,
           // Not onto itself or into its own subtree, nor from another list.
-          canDrop: ({ source }) =>
-            typeof source.data.id === "string" && byId.has(source.data.id) && !within(rows, row.id, source.data.id),
+          canDrop: ({ source }) => {
+            const task = draggedOf(source.data, "task")
+            return task?.from === id && byId.has(task.id) && !within(rows, row.id, task.id)
+          },
           getData: ({ input, element }) =>
             attachInstruction(
               { id: row.id },
@@ -684,9 +687,11 @@
   $effect(() => {
     if (!outline) return
     return monitorForElements({
+      canMonitor: ({ source }) => draggedOf(source.data, "task")?.from === id,
       onDrop: ({ source, location }) => {
         const target = location.current.dropTargets[0]
-        const dragged = typeof source.data.id === "string" ? byId.get(source.data.id) : undefined
+        const task = draggedOf(source.data, "task")
+        const dragged = task ? byId.get(task.id) : undefined
         const onto = typeof target?.data.id === "string" ? byId.get(target.data.id) : undefined
         const instruction = target && extractInstruction(target.data)
         if (!dragged || !onto || !instruction) return
