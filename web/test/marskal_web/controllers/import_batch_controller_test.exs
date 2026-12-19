@@ -116,6 +116,7 @@ defmodule MarskalWeb.ImportBatchControllerTest do
     conn =
       post(conn, ~p"/imports", %{
         "import_batch" => %{
+          "format" => "omnifocus",
           "payload" => upload(OmnifocusBackup.compact_backup(), "OmniFocus.ofocus-backup")
         }
       })
@@ -155,8 +156,10 @@ defmodule MarskalWeb.ImportBatchControllerTest do
 
     conn =
       post(conn, ~p"/imports", %{
-        "from" => "trello",
-        "import_batch" => %{"payload" => upload(TrelloBoard.json(), "kitchen.json")}
+        "import_batch" => %{
+          "format" => "trello",
+          "payload" => upload(TrelloBoard.json(), "kitchen.json")
+        }
       })
 
     batch = last_batch(user)
@@ -180,8 +183,75 @@ defmodule MarskalWeb.ImportBatchControllerTest do
   end
 
   test "a Trello upload that fails goes back to the Trello page", %{conn: conn} do
-    conn = post(conn, ~p"/imports", %{"from" => "trello", "import_batch" => %{}})
+    conn = post(conn, ~p"/imports", %{"import_batch" => %{"format" => "trello"}})
     assert redirected_to(conn) == ~p"/imports/trello"
+  end
+
+  test "an upload with no format is refused", %{conn: conn, user: user} do
+    before = batch_count(user)
+
+    conn =
+      post(conn, ~p"/imports", %{
+        "import_batch" => %{"payload" => upload(TrelloBoard.json(), "kitchen.json")}
+      })
+
+    assert redirected_to(conn) == ~p"/imports"
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Choose what to import"
+    assert batch_count(user) == before
+  end
+
+  test "a Trello board uploaded as an OmniFocus backup says what it is", %{
+    conn: conn,
+    user: user
+  } do
+    post(conn, ~p"/imports", %{
+      "import_batch" => %{
+        "format" => "omnifocus",
+        "payload" => upload(TrelloBoard.json(), "kitchen.json")
+      }
+    })
+
+    drain_imports!()
+    batch = last_batch(user)
+    assert batch.status == :failed
+    assert batch.source == "omnifocus"
+    assert batch.error_message =~ "not an OmniFocus backup"
+    assert batch.error_message =~ "looks like a Trello board"
+
+    {:ok, view, _html} = live(conn, ~p"/imports/#{batch.id}")
+    assert has_element?(view, ~s(a[href="/imports/new"]))
+  end
+
+  test "an OmniFocus backup uploaded as a Trello board says what it is", %{
+    conn: conn,
+    user: user
+  } do
+    post(conn, ~p"/imports", %{
+      "import_batch" => %{
+        "format" => "trello",
+        "payload" => upload(OmnifocusBackup.compact_backup(), "OmniFocus.ofocus-backup")
+      }
+    })
+
+    drain_imports!()
+    batch = last_batch(user)
+    assert batch.status == :failed
+    assert batch.error_message =~ "not a Trello board"
+    assert batch.error_message =~ "looks like an OmniFocus backup"
+
+    {:ok, view, _html} = live(conn, ~p"/imports/#{batch.id}")
+    assert has_element?(view, ~s(a[href="/imports/trello"]))
+  end
+
+  test "other JSON uploaded as a Trello board is refused", %{conn: conn, user: user} do
+    post(conn, ~p"/imports", %{
+      "import_batch" => %{"format" => "trello", "payload" => upload(~s({"a": 1}), "x.json")}
+    })
+
+    drain_imports!()
+    batch = last_batch(user)
+    assert batch.status == :failed
+    assert batch.error_message == "This file is not a Trello board exported as JSON."
   end
 
   test "upload ofocus-backup package members as a bundle", %{conn: conn, user: user} do
@@ -191,7 +261,11 @@ defmodule MarskalWeb.ImportBatchControllerTest do
 
     conn =
       post(conn, ~p"/imports", %{
-        "import_batch" => %{"bundle_files" => files, "bundle_paths" => paths}
+        "import_batch" => %{
+          "format" => "omnifocus",
+          "bundle_files" => files,
+          "bundle_paths" => paths
+        }
       })
 
     assert batch_count(user) == before + 1
@@ -208,6 +282,7 @@ defmodule MarskalWeb.ImportBatchControllerTest do
   test "apply writes records", %{conn: conn, user: user} do
     {:ok, batch} =
       Imports.ingest_upload(user, %{
+        "format" => "omnifocus",
         "payload" => upload(OmnifocusBackup.compact_backup(), "OmniFocus.ofocus-backup")
       })
 
@@ -255,6 +330,7 @@ defmodule MarskalWeb.ImportBatchControllerTest do
     conn =
       post(conn, ~p"/imports", %{
         "import_batch" => %{
+          "format" => "omnifocus",
           "payload" => upload(OmnifocusBackup.compact_backup(), "OmniFocus.ofocus-backup")
         }
       })

@@ -311,6 +311,8 @@ The repository root is the product, not the web app (ADR 0015).
   `Imports.OmnifocusRecurrence` reads, makes the task or project a series'
   first occurrence; a closest fit is marked "Approximate repeat rule", and
   what is not read stays an import problem. Do not add competing-app libraries.
+  The user picks an upload's format first, and the parser reads the file only
+  as that (`Imports.upload_formats/0`); it does not guess from the contents.
 - **UI (ADR 0012, ADR 0016, ADR 0043):** Svelte 5 with runes for the work
   pages, HEEx function components plus plain CSS `@scope` for LiveView.
   No Tailwind, no daisyUI, no UI kit. Tokens stay on `:root`.

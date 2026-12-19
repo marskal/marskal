@@ -1,0 +1,4 @@
+component: Web
+kind: Changed
+body: An upload is read as the kind of file you chose to import. A file of another kind is refused with a message saying what it looks like and where to upload it.
+time: 2026-12-19T17:00:00.000000+01:00
