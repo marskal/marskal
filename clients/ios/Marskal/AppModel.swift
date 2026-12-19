@@ -309,7 +309,12 @@ final class AppModel {
                     problem = Problem(error)
                 }
             } catch StoreError.OtherAccount {
-                problem = .otherAccount
+                if startOver() {
+                    // Into the new database; without one, this does nothing.
+                    syncAgain = true
+                } else {
+                    problem = .otherAccount
+                }
             } catch StoreError.Closed {
                 // The app went to the background.
             } catch {
@@ -325,6 +330,24 @@ final class AppModel {
                 sync()
             }
         }
+    }
+
+    /// Deletes the local data of another account on this server and opens
+    /// an empty database, for the next sync to fill from a snapshot. Only
+    /// when that data has no changes waiting to be sent: those would be
+    /// lost, so the user decides. Such data is left when the server ended
+    /// a session, as after a revoked grant or a reseeded dev server.
+    private func startOver() -> Bool {
+        guard let session, let store, (try? store.status().pending) == 0 else { return false }
+        store.close()
+        self.store = nil
+        Database.remove(server: session.server)
+        do {
+            self.store = try Database.open(server: session.server)
+        } catch {
+            problem = .database
+        }
+        return true
     }
 
     /// Syncs a moment after a change, so a burst of changes goes in one push.
@@ -583,7 +606,7 @@ enum Problem: Identifiable, Equatable {
         case .signedOut:
             String(localized: "This device was signed out on the server. Sign in again to keep syncing.")
         case .otherAccount:
-            String(localized: "Sign out to remove it from this device, then sign in again.")
+            String(localized: "It has changes that were not sent yet. Sign out to remove them from this device, then sign in again.")
         case .database:
             String(localized: "Try closing and opening the app again.")
         case .server(let status):

@@ -1,0 +1,4 @@
+component: iOS
+kind: Fixed
+body: Signing in no longer warns that the data belongs to another account when this device has nothing left to send for it. The app clears that data and loads yours.
+time: 2026-12-19T21:00:00.000000+01:00
