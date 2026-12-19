@@ -22,6 +22,7 @@
     Tag,
   } from "@lucide/svelte"
   import type { Attachment } from "svelte/attachments"
+  import { draggedOf, dragData } from "../../lib/drag"
   import { closeInspector, inspect, paths } from "../../lib/shell"
   import { t } from "../../lib/text"
   import type { Current, Inspector } from "../../lib/types"
@@ -103,7 +104,7 @@
         draggable({
           element,
           dragHandle: element.querySelector<HTMLElement>(":scope > a") ?? undefined,
-          getInitialData: () => ({ list: id, id: row.id }),
+          getInitialData: () => dragData({ kind: "nav", type: row.type, id: row.id, from: id }),
           onDragStart: () => (dragging = row.id),
           onDrop: () => (dragging = null),
         }),
@@ -111,8 +112,9 @@
           element,
           // Within this outline, not onto itself or into its own subtree.
           canDrop: ({ source }) => {
-            if (source.data.list !== id || typeof source.data.id !== "string") return false
-            const from = indexOf.get(source.data.id)
+            const dragged = draggedOf(source.data, "nav")
+            if (dragged?.from !== id) return false
+            const from = indexOf.get(dragged.id)
             const to = indexOf.get(row.id)
             return from !== undefined && to !== undefined && !within(rows, to, from)
           },
@@ -143,10 +145,11 @@
 
   $effect(() =>
     monitorForElements({
-      canMonitor: ({ source }) => source.data.list === id,
+      canMonitor: ({ source }) => draggedOf(source.data, "nav")?.from === id,
       onDrop: ({ source, location }) => {
         const target = location.current.dropTargets[0]
-        const from = typeof source.data.id === "string" ? indexOf.get(source.data.id) : undefined
+        const nav = draggedOf(source.data, "nav")
+        const from = nav ? indexOf.get(nav.id) : undefined
         const to = typeof target?.data.id === "string" ? indexOf.get(target.data.id) : undefined
         const instruction = target && extractInstruction(target.data)
         if (from === undefined || to === undefined || !instruction) return
