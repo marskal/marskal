@@ -4,6 +4,29 @@ What changed in each release of Marskal, by component. One version
 covers every component; a component without a section did not change
 (ADR 0038).
 
+## 0.7.0 - 2026-12-19
+
+### Web
+
+#### Added
+
+- A project can be drawn as a board, with sections you name, which are headings in the list. ([#276](https://github.com/marskal/marskal/pull/276))
+- You can import a Trello board from its JSON export. The board becomes a project drawn as a board, its lists become sections, and its checklists become subtasks. ([#281](https://github.com/marskal/marskal/pull/281))
+- A tag can be drawn as a board, with sections you name. Its tasks, and those of the tags inside it, become cards you can move between the sections. ([#288](https://github.com/marskal/marskal/pull/288))
+- In a project's list, you can drag a task to another section, onto a section's heading to put it first, or below its tasks to put it last. Alt-Up and Alt-Down move a task past the start or end of its section into the next one. You can also drag a section's heading to put the section somewhere else. ([#292](https://github.com/marskal/marskal/pull/292))
+
+#### Changed
+
+- A Todoist import now brings sections over as sections, and a project shown as a board in Todoist becomes a board. ([#279](https://github.com/marskal/marskal/pull/279))
+- Places to add a task, section, project, folder, or tag are now one quiet "+ Add" line each, which opens into a field when you click it or press Enter, so a page with several no longer shows a row of empty fields. The inbox's field stays open. ([#277](https://github.com/marskal/marskal/pull/277))
+- On a board, "Add a section" is a narrow strip with its label on its side, and widens when you use it. ([#290](https://github.com/marskal/marskal/pull/290))
+
+### Browser extension
+
+#### Fixed
+
+- In Chrome and other Chromium browsers, right-clicking a link no longer offers to add the page as well as the link. There is now one Add to Marskal inbox item, which adds the link you right-clicked, or else the page. ([#269](https://github.com/marskal/marskal/pull/269))
+
 ## 0.6.1 - 2026-12-12
 
 ### Browser extension

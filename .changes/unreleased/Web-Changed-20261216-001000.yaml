@@ -1,4 +1,0 @@
-component: Web
-kind: Changed
-body: A Todoist import now brings sections over as sections, and a project shown as a board in Todoist becomes a board.
-time: 2026-12-16T00:10:00.000000+01:00
