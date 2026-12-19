@@ -36,6 +36,18 @@ export function moveAfter(sections: Section[], id: string, after_id: string | nu
   return [...rest.slice(0, index), moving, ...rest.slice(index)]
 }
 
+/**
+ * The section a dragged one (`id`) follows, dropped `before` or after
+ * section `onto` (null: first); undefined when that is where it is.
+ */
+export function afterForDrop(sections: Section[], id: string, onto: string, before: boolean): string | null | undefined {
+  const others = sections.filter((section) => section.id !== id)
+  const index = others.findIndex((section) => section.id === onto)
+  const after = before ? (others[index - 1]?.id ?? null) : onto
+  const now = sections.findIndex((section) => section.id === id)
+  return (sections[now - 1]?.id ?? null) === after ? undefined : after
+}
+
 /** The writes of a project page at `base` (`/projects/:id`). */
 export function sectionWrites(base: string) {
   return {

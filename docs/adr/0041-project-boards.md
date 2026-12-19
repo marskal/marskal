@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted; amended 2026-12-19 (a list's tasks move between headings)
 
 ## Context
 
@@ -101,8 +101,12 @@ marks a task Done, as it does today. Done and Dropped tasks follow the
 existing toggles and appear under their section, as they appear in the
 outline today. The Done column is a board-only view; the list has no Done
 heading. Indent,
-outdent, and reorder work inside one heading's outline. Dragging sideways
-indents, and does not move a task to another heading.
+outdent, and reorder work inside one heading's outline. A task moves to
+another heading (amended 2026-12-19) by dragging it onto a row under that
+heading, onto the heading itself (first under it), or onto the space under
+it (last). Alt-Up on a heading's first root makes it the last of the
+heading above, and Alt-Down on its last root the first of the next.
+Its subtasks go with it.
 
 #### Moving cards
 
@@ -126,7 +130,8 @@ next occurrence in the same section ([Recurrence](#recurrence)).
   is focused.
 - **Rename:** Enter on a focused heading.
 - **Reorder:** drag a heading, or press Alt-Left / Alt-Right on a focused
-  heading. A heading moves only among the sections, never past Backlog or
+  heading. In the list, a heading dropped in the upper or lower half of a
+  section goes before or after it, and on the backlog, first. A heading moves only among the sections, never past Backlog or
   Done.
 - **Remove:** Delete, Backspace, or `dd` on a focused heading, with no
   confirmation. The flash is "Section removed. Its tasks are in the

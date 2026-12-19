@@ -13,7 +13,8 @@
   //   The selected row follows the keys, and the inspector follows it when
   //   they pause.
   // - Rows drag (Pragmatic drag and drop) in an outline, to another place
-  //   or level (ADR 0009).
+  //   or level (ADR 0009), or into a list the page says trades with it
+  //   (`accepts`, a project's headings).
   // - With `pageSize`, the list shows that many rows, and Show more the
   //   next ones; it loads by itself as it scrolls into view.
   //
@@ -77,6 +78,14 @@
     section?: string | null
     /** Up from the first row or Down from the last: true if the page moved focus on. */
     onedge?: (direction: "up" | "down") => boolean
+    /**
+     * Whether a row dragged from the list with this element id drops here
+     * too: the other headings of a project (ADR 0041). Only this list's own
+     * rows otherwise.
+     */
+    accepts?: (from: string) => boolean
+    /** Alt-Up on the first root or Alt-Down on the last: true if the page moved it on. */
+    oncross?: (row: Row, direction: "up" | "down") => boolean
   }
 
   let {
@@ -91,6 +100,8 @@
     count = $bindable(0),
     section,
     onedge,
+    accepts,
+    oncross,
   }: Props = $props()
 
   const shared = $derived(page.props as unknown as SharedProps)
@@ -341,11 +352,13 @@
   function moveUp(row: Row) {
     const { group, index } = neighbors(row)
     if (index > 0) move(row, { parent_id: row.parent_id, after_id: group[index - 2]?.row.id ?? null }, keyMoveFailed())
+    else if (!row.parent_id) oncross?.(row, "up")
   }
 
   function moveDown(row: Row) {
     const { below } = neighbors(row)
     if (below) move(row, { parent_id: row.parent_id, after_id: below.row.id }, keyMoveFailed())
+    else if (!row.parent_id) oncross?.(row, "down")
   }
 
   // --- Keys (ADR 0031) -------------------------------------------------------
@@ -610,6 +623,12 @@
   // One level of the outline, as the rows' --depth margin.
   const indentPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.75
 
+  // A row dragged from this list, or from one the page says trades with it.
+  const ours = (from: string) => from === id || (accepts?.(from) ?? false)
+
+  // At the top of a project, a place first in the list goes in its section.
+  const filed = (to: Place): Place => (to.parent_id || section === undefined ? to : { ...to, section_id: section })
+
   // What a drop on `target` asks for, as a place. Pragmatic's tree hitbox
   // reads the pointer: the top or bottom edge of a row, its middle (a
   // subtask), or, below the last of a group, how far left (out a level).
@@ -663,13 +682,15 @@
         dropTargetForElements({
           element,
           // Not onto itself or into its own subtree, nor from another list.
+          // Another list's row cannot be in this one's subtree.
           canDrop: ({ source }) => {
             const task = draggedOf(source.data, "task")
-            return task?.from === id && byId.has(task.id) && !within(rows, row.id, task.id)
+            if (!task || !ours(task.from)) return false
+            return task.from !== id || (byId.has(task.id) && !within(rows, row.id, task.id))
           },
           getData: ({ input, element }) =>
             attachInstruction(
-              { id: row.id },
+              { list: id, id: row.id },
               { input, element, currentLevel: depth, indentPerLevel: indentPx(), mode: modeOf(row, children) },
             ),
           onDrag: ({ self }) => {
@@ -687,16 +708,24 @@
   $effect(() => {
     if (!outline) return
     return monitorForElements({
-      canMonitor: ({ source }) => draggedOf(source.data, "task")?.from === id,
+      canMonitor: ({ source }) => {
+        const task = draggedOf(source.data, "task")
+        return task !== null && ours(task.from)
+      },
+      // The list dropped on makes the move; from another list, it shows
+      // there once the rows are in.
       onDrop: ({ source, location }) => {
         const target = location.current.dropTargets[0]
         const task = draggedOf(source.data, "task")
-        const dragged = task ? byId.get(task.id) : undefined
-        const onto = typeof target?.data.id === "string" ? byId.get(target.data.id) : undefined
-        const instruction = target && extractInstruction(target.data)
-        if (!dragged || !onto || !instruction) return
-        const to = placeFor(onto, instruction, dragged.id)
-        if (to) move(dragged, to)
+        if (!task || target?.data.list !== id) return
+        const onto = typeof target.data.id === "string" ? byId.get(target.data.id) : undefined
+        const instruction = extractInstruction(target.data)
+        if (!onto || !instruction) return
+        const to = placeFor(onto, instruction, task.id)
+        if (!to) return
+        const dragged = byId.get(task.id)
+        if (dragged) move(dragged, filed(to))
+        else writes.place({ id: task.id }, filed(to))
       },
     })
   })
