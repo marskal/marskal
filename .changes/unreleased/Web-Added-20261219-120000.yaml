@@ -1,0 +1,4 @@
+component: Web
+kind: Added
+body: In a project's list, you can drag a task to another section, onto a section's heading to put it first, or below its tasks to put it last. Alt-Up and Alt-Down move a task past the start or end of its section into the next one. You can also drag a section's heading to put the section somewhere else.
+time: 2026-12-19T12:00:00.000000+01:00

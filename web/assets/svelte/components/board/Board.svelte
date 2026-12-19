@@ -42,7 +42,7 @@
   import type { TaskWrites } from "../tasks/writes"
   import Card from "./Card.svelte"
   import SectionHeading from "./SectionHeading.svelte"
-  import type { Section, SectionWrites } from "./sections"
+  import { afterForDrop, type Section, type SectionWrites } from "./sections"
 
   type Props = {
     /** The board's element id; its new task field's is `newTaskId`. */
@@ -640,12 +640,8 @@
   }
 
   function dropSection(id: string, onto: string, edge: Edge | null) {
-    const others = sections.filter((section) => section.id !== id)
-    const index = others.findIndex((section) => section.id === onto)
-    const after = edge === "left" ? (others[index - 1]?.id ?? null) : onto
-    const now = sections.findIndex((section) => section.id === id)
-    if ((sections[now - 1]?.id ?? null) === after) return
-    sectionWrites.move(id, after)
+    const after = afterForDrop(sections, id, onto, edge === "left")
+    if (after !== undefined) sectionWrites.move(id, after)
   }
 
   $effect(() =>

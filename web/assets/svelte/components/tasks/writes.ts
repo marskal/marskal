@@ -37,7 +37,7 @@ export function taskWrites(base: string) {
     },
 
     /** A move; `failure` is what a refused one says (a drop's, by default). */
-    async place(row: Row, place: Place, failure = t("Could not move that task there.")) {
+    async place(row: Pick<Row, "id">, place: Place, failure = t("Could not move that task there.")) {
       patchRows((rows) => placeRow(rows, row.id, place))
       return settle(await write(`${base}/tasks/${row.id}/place`, place), failure, { own: true })
     },
