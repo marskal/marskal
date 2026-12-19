@@ -429,6 +429,16 @@
         }
       }
     },
+    "It has changes that were not sent yet. Sign out to remove them from this device, then sign in again." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der er ændringer, som ikke er sendt endnu. Log ud for at fjerne dem fra enheden, og log så ind igen."
+          }
+        }
+      }
+    },
     "Its project is flagged, so it is too." : {
       "localizations" : {
         "da" : {
@@ -773,9 +783,6 @@
           }
         }
       }
-    },
-    "Sign out to remove it from this device, then sign in again." : {
-
     },
     "Sign out?" : {
 
