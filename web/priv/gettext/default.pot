@@ -2234,6 +2234,11 @@ msgstr ""
 msgid "Trello board file (.json)"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Try another file"
+msgstr ""
+
 #: lib/marskal_web/components/layouts.ex
 #, elixir-autogen, elixir-format
 msgid "Trying to reconnect. Until then, changes you make here can't be saved."

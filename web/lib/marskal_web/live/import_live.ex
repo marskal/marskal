@@ -198,6 +198,7 @@ defmodule MarskalWeb.ImportLive do
             phx-hook=".BackupDrop"
           >
             <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+            <input type="hidden" name="import_batch[format]" value="omnifocus" />
             <div class="backup-drop" data-dropzone>
               <p class="backup-drop__prompt">{gettext("Drop your OmniFocus backup here")}</p>
               <p class="backup-drop__status" data-status></p>
@@ -288,6 +289,7 @@ defmodule MarskalWeb.ImportLive do
               const body = new FormData()
               const token = form.querySelector<HTMLInputElement>("input[name='_csrf_token']")?.value
               if (token) body.append("_csrf_token", token)
+              body.append("import_batch[format]", "omnifocus")
               collected.forEach(({file, path}) => {
                 body.append("import_batch[bundle_files][]", file, file.name)
                 body.append("import_batch[bundle_paths][]", path)
@@ -358,7 +360,7 @@ defmodule MarskalWeb.ImportLive do
           </p>
           <form id="trello-upload" action={~p"/imports"} method="post" enctype="multipart/form-data">
             <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
-            <input type="hidden" name="from" value="trello" />
+            <input type="hidden" name="import_batch[format]" value="trello" />
             <label for="trello-file">{gettext("Trello board file (.json)")}</label>
             <input
               type="file"
@@ -382,7 +384,9 @@ defmodule MarskalWeb.ImportLive do
               <.link href={~p"/imports/todoist"} class="btn">Try Todoist again</.link>
             </p>
             <p :if={@batch.source != "todoist"}>
-              <.link navigate={~p"/imports/new"} class="btn">Try another file</.link>
+              <.link navigate={upload_page(@batch.source)} class="btn">
+                {gettext("Try another file")}
+              </.link>
             </p>
           </div>
           <p :if={@batch.status == :pending} class="empty">{reading_label(@batch)}</p>
@@ -533,6 +537,9 @@ defmodule MarskalWeb.ImportLive do
   defp status_label(:failed), do: "Failed"
   defp status_label(:expired), do: "Expired"
   defp status_label(other), do: to_string(other)
+
+  defp upload_page("trello"), do: ~p"/imports/trello"
+  defp upload_page(_source), do: ~p"/imports/new"
 
   defp source_label("omnifocus"), do: "OmniFocus"
   defp source_label("todoist"), do: "Todoist"

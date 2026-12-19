@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections); amended 2026-12-16 (Trello)
+Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections); amended 2026-12-16 (Trello); amended 2026-12-19 (upload format)
 
 The framework stands and is ported to Elixir ([ADR 0016](0016-elixir-phoenix-web.md)):
 `Imports.Graph`, `Imports.OmnifocusAdapter`, and Oban jobs in place of Active
@@ -197,8 +197,8 @@ Trello exports one board at a time, as JSON from the board menu. That
 file is the source: it holds the lists, cards, checklists, labels, and
 the latest actions, comments among them. CSV export is paid-only and
 leaves things out, and the API would need an app registration for a
-one-off move. The upload accepts it beside the OmniFocus backup, and
-`Marskal.Imports.TrelloAdapter` recognizes it by its contents.
+one-off move. It is uploaded on its own page, beside the OmniFocus
+backup (see Upload format).
 
 - The board is a project with the board layout, and its open lists are
   its sections, in board order. An archived board is Dropped.
@@ -219,6 +219,22 @@ one-off move. The upload accepts it beside the OmniFocus backup, and
 - Members, custom fields, and the Trello links stay in `extras`.
 - Each board is its own file and its own project. Trello ids are unique
   across boards, so their items never collide.
+
+### Upload format (amended 2026-12-19)
+
+The user picks what a file is before uploading it: each format has its
+own upload page, and the form sends `import_batch[format]`. That format
+is the batch's source from the start, and the parser reads the file only
+as that format. Guessing from the contents let a file of one format be
+read as another, and could only fail with an error that named them all.
+
+- A file that is not the chosen format fails and says so: "This file is
+  not a Trello board exported as JSON." When it is another format an
+  upload takes, the message names that one and where to upload it.
+- An upload with no format, or one the server does not take, is refused
+  before a batch is made.
+- `Marskal.Imports.upload_formats/0` lists the formats. A new file format
+  adds its key there, an upload page, and its own message in the parser.
 
 ## Consequences
 

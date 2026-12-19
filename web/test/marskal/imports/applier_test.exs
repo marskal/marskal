@@ -422,7 +422,7 @@ defmodule Marskal.Imports.ApplierTest do
     test "a board becomes a project drawn as a board, with its lists as sections", %{
       user: user
     } do
-      batch = preview!(user, TrelloBoard.json(), "kitchen.json")
+      batch = preview!(user, TrelloBoard.json(), "kitchen.json", "trello")
       assert batch.status == :previewed
       assert batch.source == "trello"
       assert batch.stats["sections"] == 3
@@ -470,7 +470,7 @@ defmodule Marskal.Imports.ApplierTest do
       assert paint.state == :dropped
       assert paint.section_id == nil
 
-      again = preview!(user, TrelloBoard.json(), "kitchen.json")
+      again = preview!(user, TrelloBoard.json(), "kitchen.json", "trello")
       changes = Repo.aggregate(Change, :count)
       assert {:ok, again} = Applier.call(again)
       assert Enum.all?(again.stats["created"], fn {_kind, n} -> n == 0 end)
@@ -485,12 +485,12 @@ defmodule Marskal.Imports.ApplierTest do
     |> Enum.map(& &1.tag)
   end
 
-  defp preview!(user, bytes, filename) do
+  defp preview!(user, bytes, filename, source \\ "omnifocus") do
     {:ok, batch} =
       %ImportBatch{}
       |> ImportBatch.changeset(%{
         user_id: user.id,
-        source: "omnifocus",
+        source: source,
         channel: :file,
         status: :pending,
         filename: filename,

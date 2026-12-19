@@ -53,19 +53,16 @@ defmodule Marskal.Imports do
     if rate_limited?(user) do
       {:error, rate_limit_message()}
     else
-      case read_payload(params) do
-        {:ok, filename, bytes} ->
-          insert_and_enqueue(user, %{
-            user_id: user.id,
-            source: upload_source(bytes),
-            channel: :file,
-            status: :pending,
-            filename: filename,
-            payload: bytes
-          })
-
-        {:error, message} ->
-          {:error, message}
+      with {:ok, format} <- upload_format(params),
+           {:ok, filename, bytes} <- read_payload(format, params) do
+        insert_and_enqueue(user, %{
+          user_id: user.id,
+          source: format,
+          channel: :file,
+          status: :pending,
+          filename: filename,
+          payload: bytes
+        })
       end
     end
   end
@@ -93,10 +90,20 @@ defmodule Marskal.Imports do
     end
   end
 
-  # The parser settles the source; this names a Trello file from the start,
-  # so one that fails to read is not listed as an OmniFocus import.
-  defp upload_source(bytes),
-    do: if(TrelloAdapter.match?(bytes), do: TrelloAdapter.key(), else: OmnifocusAdapter.key())
+  @doc """
+  The file formats an upload can be: the source of its batch. The user
+  picks one, and the parser holds the file to it (ADR 0013).
+  """
+  def upload_formats, do: [OmnifocusAdapter.key(), TrelloAdapter.key()]
+
+  defp upload_format(%{"format" => format}) when is_binary(format) do
+    if format in upload_formats(), do: {:ok, format}, else: {:error, choose_format_message()}
+  end
+
+  defp upload_format(_params), do: {:error, choose_format_message()}
+
+  defp choose_format_message,
+    do: "Choose what to import first: an OmniFocus backup or a Trello board."
 
   defp rate_limit_message, do: "Too many imports in the last hour. Try again later."
 
@@ -133,13 +140,14 @@ defmodule Marskal.Imports do
     end
   end
 
-  defp read_payload(%{"payload" => %Plug.Upload{} = upload}) do
-    {:ok, safe_filename(upload.filename), File.read!(upload.path)}
+  defp read_payload(format, %{"payload" => %Plug.Upload{} = upload}) do
+    {:ok, safe_filename(upload.filename, format), File.read!(upload.path)}
   rescue
     error in File.Error -> {:error, Exception.message(error)}
   end
 
-  defp read_payload(%{"bundle_files" => files} = params) when files not in [nil, "", []] do
+  defp read_payload("omnifocus", %{"bundle_files" => files} = params)
+       when files not in [nil, "", []] do
     files = List.wrap(files)
 
     entries =
@@ -163,11 +171,19 @@ defmodule Marskal.Imports do
     error in [ArgumentError, File.Error] -> {:error, Exception.message(error)}
   end
 
-  defp read_payload(_params), do: {:error, "Choose an OmniFocus backup to upload."}
+  defp read_payload("trello", _params), do: {:error, "Choose a Trello board file to upload."}
+  defp read_payload(_format, _params), do: {:error, "Choose an OmniFocus backup to upload."}
 
-  defp safe_filename(name) do
+  defp safe_filename(name, format) do
     base = name |> to_string() |> Path.basename() |> String.trim()
-    base = if base == "", do: "OmniFocus.ofocus-backup", else: base
+
+    base =
+      cond do
+        base != "" -> base
+        format == "trello" -> "board.json"
+        true -> "OmniFocus.ofocus-backup"
+      end
+
     String.slice(base, 0, 255)
   end
 
