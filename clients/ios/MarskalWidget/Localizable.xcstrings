@@ -43,7 +43,14 @@
       }
     },
     "Flagged" : {
-
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fremhævet"
+          }
+        }
+      }
     },
     "Inbox" : {
 
@@ -128,7 +135,14 @@
       }
     },
     "Your Inbox, open tasks, or flagged tasks. Check a task off right here." : {
-
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din indbakke, åbne opgaver eller fremhævede opgaver. Sæt flueben ved en opgave lige her."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
