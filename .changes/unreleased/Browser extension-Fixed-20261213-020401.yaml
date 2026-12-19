@@ -1,4 +1,0 @@
-component: Browser extension
-kind: Fixed
-body: In Chrome and other Chromium browsers, right-clicking a link no longer offers to add the page as well as the link. There is now one Add to Marskal inbox item, which adds the link you right-clicked, or else the page.
-time: 2026-12-13T02:04:01.192594+01:00

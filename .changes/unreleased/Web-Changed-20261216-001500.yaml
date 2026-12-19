@@ -1,4 +1,0 @@
-component: Web
-kind: Changed
-body: Places to add a task, section, project, folder, or tag are now one quiet "+ Add" line each, which opens into a field when you click it or press Enter, so a page with several no longer shows a row of empty fields. The inbox's field stays open.
-time: 2026-12-16T00:15:00.000000+01:00
