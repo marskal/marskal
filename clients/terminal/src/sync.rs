@@ -1,4 +1,6 @@
 //! Push the outbox, then pull until the server has nothing more (ADR 0019).
+//! With something to push, pull first: the pull refuses another account's
+//! data, which must not be pushed to this one.
 
 use marskal_replica::Store;
 use serde::Serialize;
@@ -21,6 +23,10 @@ pub fn sync(store: &mut Store, api: &Api, tokens: &TokenStore) -> Result<SyncRep
     let mut access = tokens.access_token(api, None)?;
     let mut report = SyncReport::default();
 
+    if store.pending_count()? > 0 {
+        pull(store, api, tokens, &mut access, &mut report)?;
+    }
+
     loop {
         let batch = store.pending(PUSH_BATCH)?;
         if batch.is_empty() {
@@ -38,9 +44,23 @@ pub fn sync(store: &mut Store, api: &Api, tokens: &TokenStore) -> Result<SyncRep
         }
     }
 
+    pull(store, api, tokens, &mut access, &mut report)?;
+    store.mark_synced()?;
+    Ok(report)
+}
+
+// Pulls until the server has nothing more. Refuses, changing nothing, when
+// the local data is another account's.
+fn pull(
+    store: &mut Store,
+    api: &Api,
+    tokens: &TokenStore,
+    access: &mut String,
+    report: &mut SyncReport,
+) -> Result<()> {
     loop {
         let cursor = store.pull_cursor()?;
-        let response = match with_auth(api, tokens, &mut access, |token| api.pull(token, cursor)) {
+        let response = match with_auth(api, tokens, access, |token| api.pull(token, cursor)) {
             Err(CliError { code: "gone", .. }) => {
                 store.reset_cursor()?;
                 continue;
@@ -63,12 +83,9 @@ pub fn sync(store: &mut Store, api: &Api, tokens: &TokenStore) -> Result<SyncRep
         report.cursor = response.cursor;
 
         if !response.more {
-            break;
+            return Ok(());
         }
     }
-
-    store.mark_synced()?;
-    Ok(report)
 }
 
 // One retry with a refreshed token after a 401.

@@ -15,7 +15,7 @@ struct SessionTests {
         tokens.save(Tokens(access: access, refresh: "r1", expiresAt: now.addingTimeInterval(expiresIn)), server: server)
     }
 
-    @Test func aSyncPushesTheOutboxThenPulls() async throws {
+    @Test func aFirstSyncPullsThenPushesThenPulls() async throws {
         signIn()
         let store = try temporaryStore()
         _ = try store.addTask(new: NewTask(title: "Buy milk"))
@@ -32,13 +32,49 @@ struct SessionTests {
 
         let report = try await session(stub).sync(store)
 
-        #expect(report == SyncReport(pushed: 1, rejected: 0, pulls: 1))
-        #expect(stub.paths() == ["/api/v1/sync/push", "/api/v1/sync/pull"])
+        // The first pull shows the data is this account's before anything is pushed.
+        #expect(report == SyncReport(pushed: 1, rejected: 0, pulls: 2))
+        #expect(stub.paths() == ["/api/v1/sync/pull", "/api/v1/sync/push", "/api/v1/sync/pull"])
         #expect(stub.requests.allSatisfy { $0.request.value(forHTTPHeaderField: "authorization") == "Bearer a1" })
-        #expect(stub.requests[1].request.url?.query() == nil)
+        #expect(stub.requests[0].request.url?.query() == nil)
+        #expect(stub.requests[2].request.url?.query() == "cursor=9")
         #expect(try store.pullCursor() == 9)
         #expect(try store.status().pending == 0)
         #expect(try store.status().lastSyncedAt != nil)
+    }
+
+    @Test func aLaterSyncPushesFirst() async throws {
+        signIn()
+        let store = try temporaryStore()
+        let stub = StubServer { request, _ in
+            switch request.url?.path() {
+            case "/api/v1/sync/push": (200, #"{"results": []}"#)
+            default: (200, pullBody(cursor: 9))
+            }
+        }
+        let session = session(stub)
+        _ = try await session.sync(store)
+
+        _ = try store.addTask(new: NewTask(title: "Buy milk"))
+        _ = try await session.sync(store)
+
+        #expect(stub.paths() == ["/api/v1/sync/pull", "/api/v1/sync/push", "/api/v1/sync/pull"])
+    }
+
+    @Test func anotherAccountsChangesAreNotPushed() async throws {
+        signIn()
+        let store = try temporaryStore()
+        _ = try store.applyPull(response: pullBody(cursor: 3, user: "someone-else"))
+        _ = try store.addTask(new: NewTask(title: "Their task"))
+        let stub = StubServer { _, _ in (200, pullBody(cursor: 9)) }
+
+        await #expect {
+            try await session(stub).sync(store)
+        } throws: { error in
+            if case StoreError.OtherAccount = error { true } else { false }
+        }
+        #expect(stub.paths() == ["/api/v1/sync/pull"])
+        #expect(try store.status().pending == 1)
     }
 
     @Test func aPullFollowsMoreAndTheCursor() async throws {
