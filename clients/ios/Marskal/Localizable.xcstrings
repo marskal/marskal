@@ -369,16 +369,6 @@
         }
       }
     },
-    "Hidden until you stop deferring it." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skjult, indtil du fjerner udsættelsen."
-          }
-        }
-      }
-    },
     "Hide Subtasks" : {
       "localizations" : {
         "da" : {
@@ -1032,6 +1022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uden klokkeslæt er det kl. %@."
+          }
+        }
+      }
+    },
+    "Without an end date, it stays hidden until you stop deferring it." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uden slutdato forbliver den skjult, indtil du fjerner udsættelsen."
           }
         }
       }

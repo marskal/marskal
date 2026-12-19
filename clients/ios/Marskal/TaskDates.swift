@@ -143,7 +143,7 @@ struct DateSheet: View {
                     Section {
                         Toggle("Indefinitely", isOn: $indefinitely)
                     } footer: {
-                        Text("Hidden until you stop deferring it.")
+                        Text("Without an end date, it stays hidden until you stop deferring it.")
                     }
                 }
 
