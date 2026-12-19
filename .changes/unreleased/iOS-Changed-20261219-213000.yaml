@@ -1,4 +1,4 @@
 component: iOS
 kind: Changed
-body: In Danish, flagged tasks are now "fremhævet", and Defer reads "Udsat til", as on the web.
+body: Defer now reads "Defer until", as on the web, and "Udsat til" in Danish. In Danish, flagged tasks are now "fremhævet".
 time: 2026-12-19T21:30:00.000000+01:00

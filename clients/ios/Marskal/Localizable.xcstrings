@@ -219,7 +219,7 @@
         }
       }
     },
-    "Defer" : {
+    "Defer until" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
@@ -369,7 +369,7 @@
         }
       }
     },
-    "Hidden until you clear Defer." : {
+    "Hidden until you stop deferring it." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
