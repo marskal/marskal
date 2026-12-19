@@ -1,0 +1,4 @@
+component: Terminal
+kind: Fixed
+body: Changes made under one account and not yet sent are no longer sent to another account you sign in to on the same server. The app now checks whose data it holds before it sends anything.
+time: 2026-12-19T22:00:00.000000+01:00

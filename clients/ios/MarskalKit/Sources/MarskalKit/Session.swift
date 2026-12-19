@@ -14,6 +14,9 @@ public actor Session {
     private var endpoints: Endpoints?
     private var refreshing: Task<Tokens, any Error>?
     private var syncing: Task<SyncReport, any Error>?
+    /// A pull has shown the local data is this account's, so the outbox
+    /// may go to it.
+    private var accountChecked = false
 
     static let pushBatch: UInt64 = 1000
 
@@ -56,7 +59,9 @@ public actor Session {
     }
 
     /// Pushes the outbox, then pulls until the server has nothing more.
-    /// A sync already under way is joined, not started again.
+    /// The first time it has something to push, it pulls first: the pull
+    /// refuses another account's data, which must not be pushed to this
+    /// one. A sync already under way is joined, not started again.
     public func sync(_ store: Store) async throws -> SyncReport {
         if let syncing { return try await syncing.value }
         let task = Task { try await self.run(store) }
@@ -67,6 +72,10 @@ public actor Session {
 
     private func run(_ store: Store) async throws -> SyncReport {
         var report = SyncReport()
+
+        if !accountChecked, try store.status().pending > 0 {
+            try await pull(store, &report)
+        }
 
         while let batch = try store.pushBatch(limit: Self.pushBatch) {
             var request = URLRequest(url: server.appending(path: "api/v1/sync/push"))
@@ -83,6 +92,14 @@ public actor Session {
             if summary.answered < batch.count { break }
         }
 
+        try await pull(store, &report)
+        try store.markSynced()
+        return report
+    }
+
+    // Pulls until the server has nothing more. Fails with `OtherAccount`
+    // before changing anything when the local data is another account's.
+    private func pull(_ store: Store, _ report: inout SyncReport) async throws {
         while true {
             var components = URLComponents(
                 url: server.appending(path: "api/v1/sync/pull"), resolvingAgainstBaseURL: false)
@@ -100,12 +117,10 @@ public actor Session {
             }
 
             let pull = try store.applyPull(response: String(decoding: response, as: UTF8.self))
+            accountChecked = true
             report.pulls += 1
             if !pull.more { break }
         }
-
-        try store.markSynced()
-        return report
     }
 
     // Sends with the access token, refreshing first if it has expired, and
