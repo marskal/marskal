@@ -78,6 +78,24 @@ pub struct TaskPatch {
     pub defer_indefinitely: bool,
 }
 
+/// Fields to change on a project, as [`TaskPatch`] has them for a task,
+/// and the folder it is filed in.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ProjectPatch {
+    pub title: Option<String>,
+    pub notes: Option<Option<String>>,
+    /// `Some("")` or `Some(None)` clears it.
+    pub url: Option<Option<String>>,
+    pub flagged: Option<bool>,
+    pub planned_at: Option<Option<Timestamp>>,
+    pub due_at: Option<Option<Timestamp>>,
+    pub defer_until: Option<Option<Timestamp>>,
+    pub defer_indefinitely: bool,
+    /// A folder, or `Some(None)` for none (ADR 0009). The server gives it
+    /// its rank there.
+    pub folder_id: Option<Option<Uuid>>,
+}
+
 /// A project to create.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NewProject {
@@ -196,33 +214,7 @@ impl Store {
 
     /// Changes a task's title, notes, URL, flag, or dates.
     pub fn edit_task(&mut self, id: Uuid, patch: TaskPatch) -> Result<()> {
-        let mut fields = Map::new();
-
-        if let Some(new_title) = &patch.title {
-            fields.insert("title".into(), title(new_title)?.into());
-        }
-        if let Some(notes) = &patch.notes {
-            fields.insert("notes".into(), notes.clone().into());
-        }
-        if let Some(new_url) = &patch.url {
-            let new_url = new_url.as_deref().map(clean_url).transpose()?.flatten();
-            fields.insert("url".into(), new_url.into());
-        }
-        if let Some(flagged) = patch.flagged {
-            fields.insert("flagged".into(), flagged.into());
-        }
-        if let Some(planned) = patch.planned_at {
-            fields.insert("planned_at".into(), planned.map(stamp).into());
-        }
-        if let Some(due) = patch.due_at {
-            fields.insert("due_at".into(), due.map(stamp).into());
-        }
-        if patch.defer_indefinitely {
-            put_defer(&mut fields, None, true);
-        } else if let Some(until) = patch.defer_until {
-            put_defer(&mut fields, until, false);
-        }
-
+        let fields = item_fields(&patch)?;
         if fields.is_empty() {
             return Ok(());
         }
@@ -658,6 +650,33 @@ impl Store {
         })
     }
 
+    /// Changes a project's title, notes, URL, flag, dates, or folder, as
+    /// one command.
+    pub fn edit_project(&mut self, id: Uuid, patch: ProjectPatch) -> Result<()> {
+        let mut fields = item_fields(&TaskPatch {
+            title: patch.title,
+            notes: patch.notes,
+            url: patch.url,
+            flagged: patch.flagged,
+            planned_at: patch.planned_at,
+            due_at: patch.due_at,
+            defer_until: patch.defer_until,
+            defer_indefinitely: patch.defer_indefinitely,
+        })?;
+        if let Some(folder) = patch.folder_id {
+            fields.insert(
+                "project_folder_id".into(),
+                folder.map(|f| f.to_string()).into(),
+            );
+        }
+
+        if fields.is_empty() {
+            return Ok(());
+        }
+
+        self.write(|tx, now| run(tx, now, Entity::Project, id, Op::Patch, fields))
+    }
+
     /// Creates a tag under `parent_id`, or at the top. Returns its id.
     pub fn add_tag(&mut self, name: &str, parent_id: Option<Uuid>) -> Result<Uuid> {
         let name = name.trim();
@@ -860,6 +879,37 @@ fn title(title: &str) -> Result<String> {
 
 // Defer has one shape: an instant, or indefinite. A change patches both
 // fields, so two offline edits merge into one shape (ADR 0006).
+/// The fields a patch of a task's or a project's own values changes.
+fn item_fields(patch: &TaskPatch) -> Result<Map<String, Value>> {
+    let mut fields = Map::new();
+
+    if let Some(new_title) = &patch.title {
+        fields.insert("title".into(), title(new_title)?.into());
+    }
+    if let Some(notes) = &patch.notes {
+        fields.insert("notes".into(), notes.clone().into());
+    }
+    if let Some(new_url) = &patch.url {
+        let new_url = new_url.as_deref().map(clean_url).transpose()?.flatten();
+        fields.insert("url".into(), new_url.into());
+    }
+    if let Some(flagged) = patch.flagged {
+        fields.insert("flagged".into(), flagged.into());
+    }
+    if let Some(planned) = patch.planned_at {
+        fields.insert("planned_at".into(), planned.map(stamp).into());
+    }
+    if let Some(due) = patch.due_at {
+        fields.insert("due_at".into(), due.map(stamp).into());
+    }
+    if patch.defer_indefinitely {
+        put_defer(&mut fields, None, true);
+    } else if let Some(until) = patch.defer_until {
+        put_defer(&mut fields, until, false);
+    }
+    Ok(fields)
+}
+
 fn put_defer(fields: &mut Map<String, Value>, until: Option<Timestamp>, indefinite: bool) {
     fields.insert("defer_until".into(), until.map(stamp).into());
     fields.insert("deferred_indefinitely".into(), indefinite.into());

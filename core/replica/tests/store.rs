@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 use jiff::Timestamp;
 use marskal_replica::{
     Anchor, Clock, Entity, Frequency, HomeView, Keymap, Location, Mode, NewProject, NewTask, Op,
-    PullResponse, PullUser, PushResult, PushStatus, Store, TaskFilter, TaskPatch, TaskState,
+    ProjectPatch, PullResponse, PullUser, PushResult, PushStatus, Store, TaskFilter, TaskPatch,
+    TaskState,
 };
 use serde_json::{Map, Value, json};
 use uuid::Uuid;
@@ -1144,4 +1145,97 @@ fn pulled_projects_and_folders_keep_their_rank() {
     let world = store.world().unwrap();
     assert_eq!(world.folders[0].rank.as_deref(), Some("a"));
     assert_eq!(world.project(project).unwrap().rank.as_deref(), Some("V"));
+}
+
+#[test]
+fn a_project_edit_is_one_patch_of_its_fields_and_folder() {
+    let (mut store, _clock) = store();
+    let project = store
+        .add_project(NewProject {
+            title: "Trip".into(),
+            url: Some("https://marskal.example/trip".into()),
+            ..Default::default()
+        })
+        .unwrap();
+    let folder = Uuid::now_v7();
+    let due: Timestamp = "2026-10-09T15:00:00Z".parse().unwrap();
+
+    store
+        .edit_project(
+            project,
+            ProjectPatch {
+                title: Some("  Trip to Aarhus ".into()),
+                notes: Some(Some("Book the train".into())),
+                url: Some(Some(String::new())),
+                flagged: Some(true),
+                due_at: Some(Some(due)),
+                defer_indefinitely: true,
+                folder_id: Some(Some(folder)),
+                ..ProjectPatch::default()
+            },
+        )
+        .unwrap();
+
+    let world = store.world().unwrap();
+    let edited = world.project(project).unwrap();
+    assert_eq!(edited.title, "Trip to Aarhus");
+    assert_eq!(edited.notes.as_deref(), Some("Book the train"));
+    assert_eq!(edited.url, None);
+    assert!(edited.flagged);
+    assert_eq!(edited.due_at.as_deref(), Some("2026-10-09T15:00:00Z"));
+    assert!(edited.deferred_indefinitely);
+    assert_eq!(edited.project_folder_id, Some(folder));
+
+    let last = store.pending(100).unwrap().pop().unwrap();
+    assert_eq!(last.entity, Entity::Project);
+    assert_eq!(last.op, Op::Patch);
+    assert_eq!(last.fields["project_folder_id"], folder.to_string());
+    assert_eq!(last.fields["url"], Value::Null);
+    assert_eq!(last.fields["defer_until"], Value::Null);
+    assert_eq!(last.fields["deferred_indefinitely"], true);
+
+    store
+        .edit_project(
+            project,
+            ProjectPatch {
+                folder_id: Some(None),
+                ..ProjectPatch::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        store
+            .world()
+            .unwrap()
+            .project(project)
+            .unwrap()
+            .project_folder_id,
+        None
+    );
+    let last = store.pending(100).unwrap().pop().unwrap();
+    assert_eq!(
+        last.fields.keys().collect::<Vec<_>>(),
+        ["project_folder_id"]
+    );
+}
+
+#[test]
+fn a_project_edit_refuses_a_blank_title_and_queues_nothing_empty() {
+    let (mut store, _clock) = store();
+    let project = store
+        .add_project(NewProject {
+            title: "Trip".into(),
+            ..Default::default()
+        })
+        .unwrap();
+
+    let blank = ProjectPatch {
+        title: Some("  ".into()),
+        ..ProjectPatch::default()
+    };
+    assert!(store.edit_project(project, blank).is_err());
+    store
+        .edit_project(project, ProjectPatch::default())
+        .unwrap();
+    assert_eq!(store.pending_count().unwrap(), 1);
 }
