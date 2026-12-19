@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld projects added" : {
+      "localizations" : {
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld projekt tilføjet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld projekter tilføjet"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld project added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld projects added"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld subtasks added" : {
       "localizations" : {
         "en" : {
@@ -114,6 +154,16 @@
     },
     "Add ${taskTitle} to the Inbox" : {
 
+    },
+    "Add Project" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføj projekt"
+          }
+        }
+      }
     },
     "Add Subtask" : {
 
@@ -279,6 +329,16 @@
         }
       }
     },
+    "Details" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detaljer"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "da" : {
@@ -339,6 +399,16 @@
         }
       }
     },
+    "Flag" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fremhæv"
+          }
+        }
+      }
+    },
     "Flag a task, or its project, to keep it here." : {
       "localizations" : {
         "da" : {
@@ -355,6 +425,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fremhævet"
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe"
           }
         }
       }
@@ -459,6 +539,16 @@
         }
       }
     },
+    "Its tasks are flagged too." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dets opgaver er også fremhævet."
+          }
+        }
+      }
+    },
     "Its tasks still to do are deferred." : {
       "localizations" : {
         "da" : {
@@ -485,6 +575,16 @@
     "Mark “%@” Done" : {
 
     },
+    "Marking a project Done or dropping it resolves its tasks too." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når du markerer et projekt udført eller opgiver det, gælder det også dets opgaver."
+          }
+        }
+      }
+    },
     "Marskal could not read its data. Open the app and try again." : {
       "localizations" : {
         "da" : {
@@ -510,6 +610,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Næste uge"
+          }
+        }
+      }
+    },
+    "No Folder" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen mappe"
           }
         }
       }
@@ -711,6 +821,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planlagt %@"
+          }
+        }
+      }
+    },
+    "Project" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt"
+          }
+        }
+      }
+    },
+    "Project Details" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projektdetaljer"
           }
         }
       }
@@ -999,6 +1129,16 @@
     },
     "Under" : {
 
+    },
+    "Unflag" : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern fremhævning"
+          }
+        }
+      }
     },
     "Untagged" : {
       "localizations" : {

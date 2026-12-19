@@ -16,6 +16,7 @@ struct ProjectsView: View {
                     switch route {
                     case .folder(let id): FolderView(folderId: id)
                     case .tasks(let location): LocationView(location: location)
+                    case .details(let id): ProjectDetailView(projectId: id)
                     }
                 }
                 .taskDestination()
@@ -27,13 +28,19 @@ enum ProjectRoute: Hashable {
     case folder(UUID)
     /// The Inbox, No project, or a project.
     case tasks(Location)
+    /// A project's detail.
+    case details(UUID)
 }
 
 /// A folder's subfolders and projects in their order, or the top of the
-/// outline for `nil`, below the Inbox and No project (ADR 0017).
+/// outline for `nil`, below the Inbox and No project (ADR 0017). Add a
+/// project here; mark one Done, drop it, or flag it from a swipe or its
+/// menu.
 private struct FolderView: View {
     let folderId: UUID?
     @Environment(AppModel.self) private var model
+    @State private var adding = false
+    @State private var details: UUID?
 
     var body: some View {
         let items = model.outline.children(of: folderId)
@@ -60,6 +67,7 @@ private struct FolderView: View {
                         NavigationLink(value: ProjectRoute.tasks(.project(id: project.id))) {
                             ProjectRow(project: project)
                         }
+                        .projectActions(project) { details = project.id }
                     }
                 }
             } footer: {
@@ -76,6 +84,15 @@ private struct FolderView: View {
         .refreshable { await model.refresh() }
         .navigationTitle(title)
         .showDeferredToggle()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Add Project", systemImage: "plus") { adding = true }
+            }
+        }
+        .sheet(isPresented: $adding) {
+            NewProjectSheet(folder: folderId)
+        }
+        .navigationDestination(item: $details) { ProjectDetailView(projectId: $0) }
     }
 
     private var title: Text {
@@ -105,7 +122,7 @@ private struct ProjectRow: View {
 
 /// The open tasks in the Inbox, in No project, or in a project, as an
 /// outline. Check a task off with its circle or a swipe; add one here, or
-/// under a task from its menu. Indent and outdent from a swipe or the menu,
+/// under a task from its menu. A project's details open from the toolbar. Indent and outdent from a swipe or the menu,
 /// and collapse a task's subtasks with its chevron.
 private struct LocationView: View {
     let location: Location
@@ -147,6 +164,13 @@ private struct LocationView: View {
             if !deleted {
                 ToolbarItem(placement: .primaryAction) {
                     Button(addLabel, systemImage: "plus") { capturing = true }
+                }
+                if case .project(let id) = location {
+                    ToolbarItem(placement: .secondaryAction) {
+                        NavigationLink(value: ProjectRoute.details(id)) {
+                            Label("Project Details", systemImage: "info.circle")
+                        }
+                    }
                 }
             }
         }

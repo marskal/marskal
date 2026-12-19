@@ -408,6 +408,22 @@ final class AppModel {
         change { try $0.editTask(id: task.id, changes: changes) }
     }
 
+    /// Creates a project.
+    func addProject(_ new: NewProject) {
+        change { _ = try $0.addProject(new: new) }
+    }
+
+    /// Marks a project Done, Dropped, or To-Do again. Its tasks go with it.
+    func setState(_ project: ProjectItem, _ state: TaskState) {
+        change { try $0.setProjectState(id: project.id, state: state) }
+    }
+
+    /// Changes a project's title, notes, URL, flag, dates, or folder, as one
+    /// command.
+    func edit(_ project: ProjectItem, _ changes: [ProjectChange]) {
+        change { try $0.editProject(id: project.id, changes: changes) }
+    }
+
     /// Makes a task the last subtask of the task above it.
     func indent(_ task: TaskItem) {
         change { try $0.indentTask(id: task.id) }

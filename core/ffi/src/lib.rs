@@ -409,6 +409,37 @@ pub enum TaskChange {
     },
 }
 
+/// One field of a project to change, or clear with `None`.
+#[derive(Clone, Debug, PartialEq, uniffi::Enum)]
+pub enum ProjectChange {
+    Title {
+        title: String,
+    },
+    Notes {
+        notes: Option<String>,
+    },
+    /// Blank clears it too.
+    Url {
+        url: Option<String>,
+    },
+    Flagged {
+        flagged: bool,
+    },
+    Planned {
+        at: Option<Timestamp>,
+    },
+    Due {
+        at: Option<Timestamp>,
+    },
+    Deferred {
+        deferred: Option<Defer>,
+    },
+    /// The folder it is filed in, or none (ADR 0009).
+    Folder {
+        folder_id: Option<Uuid>,
+    },
+}
+
 #[derive(Clone, Debug, Default, PartialEq, uniffi::Record)]
 pub struct NewProject {
     pub title: String,
@@ -686,6 +717,28 @@ impl Store {
 
     pub fn set_project_flagged(&self, id: Uuid, flagged: bool) -> Result<()> {
         self.with(|store| Ok(store.set_project_flagged(id, flagged)?))
+    }
+
+    /// Changes fields of a project, as one command.
+    pub fn edit_project(&self, id: Uuid, changes: Vec<ProjectChange>) -> Result<()> {
+        let mut patch = replica::ProjectPatch::default();
+        for change in changes {
+            match change {
+                ProjectChange::Title { title } => patch.title = Some(title),
+                ProjectChange::Notes { notes } => patch.notes = Some(notes),
+                ProjectChange::Url { url } => patch.url = Some(url),
+                ProjectChange::Flagged { flagged } => patch.flagged = Some(flagged),
+                ProjectChange::Planned { at } => patch.planned_at = Some(at),
+                ProjectChange::Due { at } => patch.due_at = Some(at),
+                ProjectChange::Deferred { deferred } => match deferred {
+                    Some(Defer::Indefinitely) => patch.defer_indefinitely = true,
+                    Some(Defer::Until { at }) => patch.defer_until = Some(Some(at)),
+                    None => patch.defer_until = Some(None),
+                },
+                ProjectChange::Folder { folder_id } => patch.folder_id = Some(folder_id),
+            }
+        }
+        self.with(|store| Ok(store.edit_project(id, patch)?))
     }
 
     /// The projects due for review today on the user's clock, by next
