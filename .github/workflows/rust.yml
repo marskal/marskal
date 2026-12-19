@@ -1,6 +1,7 @@
 # Each Rust program's checks (rustfmt, Clippy, tests) in its own devenv,
 # for the programs a change reaches: a crate's own files, a crate it links
 # by path, or core/fixtures, which rules and replica run (ADR 0018, 0039).
+# The desktop widget is checked on Linux and macOS (ADR 0036).
 name: Rust
 
 on:
@@ -12,6 +13,7 @@ on:
       - "core/fixtures/**"
       - "clients/shell-common/**"
       - "clients/terminal/**"
+      - "clients/desktop/**"
       - .github/workflows/rust.yml
   push:
     branches: [master]
@@ -22,6 +24,7 @@ on:
       - "core/fixtures/**"
       - "clients/shell-common/**"
       - "clients/terminal/**"
+      - "clients/desktop/**"
 
 permissions:
   contents: read
@@ -36,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       dirs: ${{ steps.dirs.outputs.dirs }}
+      desktop: ${{ steps.dirs.outputs.desktop }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,6 +66,10 @@ jobs:
           json=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -sc 'map(select(. != ""))')
           echo "dirs=$json" >> "$GITHUB_OUTPUT"
           echo "Crates: $json"
+          desktop=false
+          has '\.github/workflows/rust\.yml|clients/shell-common/|clients/desktop/' && desktop=true
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
+          echo "Desktop: $desktop"
 
   check:
     name: ${{ matrix.dir }}
@@ -97,6 +105,47 @@ jobs:
       - name: rustfmt, Clippy, tests
         run: |
           devenv shell -- bash -euo pipefail -c '
+            cargo fmt --check
+            cargo clippy --locked --all-targets -- -D warnings
+            cargo test --locked
+          '
+
+  # The devenv is in clients/desktop, the crate in its src-tauri.
+  desktop:
+    name: clients/desktop (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: clients/desktop
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v17
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            clients/desktop/src-tauri/target
+          key: cargo-${{ runner.os }}-clients/desktop-${{ hashFiles('clients/desktop/src-tauri/Cargo.lock', 'clients/desktop/devenv.lock') }}
+          restore-keys: cargo-${{ runner.os }}-clients/desktop-
+
+      - name: rustfmt, Clippy, tests
+        run: |
+          devenv shell -- bash -euo pipefail -c '
+            cd src-tauri
             cargo fmt --check
             cargo clippy --locked --all-targets -- -D warnings
             cargo test --locked

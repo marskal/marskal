@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel",
+  "description": "The quick capture panel",
+  "windows": ["panel"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-outer-size",
+    "core:window:allow-cursor-position",
+    "core:window:allow-available-monitors",
+    "core:window:allow-current-monitor",
+    "core:event:default",
+    "opener:default",
+    "allow-session",
+    "allow-current-draft",
+    "allow-begin-sign-in",
+    "allow-sign-out",
+    "allow-add-task",
+    "allow-hide",
+    "allow-prompt-selection"
+  ]
+}
