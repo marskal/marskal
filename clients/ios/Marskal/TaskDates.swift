@@ -1,13 +1,30 @@
 import MarskalKit
 import SwiftUI
 
-/// A task's Defer, Planned, and Due (ADR 0006). Each opens a sheet to pick
-/// it. A date the task goes by but does not have, from a task above it or
-/// its project, shows in gray.
-struct TaskDatesSection: View {
-    let task: TaskItem
+/// A task's or a project's Defer, Planned, and Due (ADR 0006). Each opens
+/// a sheet to pick it. A date a task goes by but does not have, from a
+/// task above it or its project, shows in gray.
+struct DatesSection: View {
+    let dates: Dates
+    /// The dates it goes by; a project's are its own.
+    let effective: Dates
+    let overdue: Bool
     let edit: (DateField) -> Void
     @Environment(AppModel.self) private var model
+
+    init(task: TaskItem, edit: @escaping (DateField) -> Void) {
+        dates = task.dates
+        effective = task.effective
+        overdue = task.overdue
+        self.edit = edit
+    }
+
+    init(project: ProjectItem, edit: @escaping (DateField) -> Void) {
+        dates = project.dates
+        effective = project.dates
+        overdue = project.state == .toDo && (project.dates.dueAt.map { $0 < .now } ?? false)
+        self.edit = edit
+    }
 
     var body: some View {
         Section {
@@ -34,14 +51,14 @@ struct TaskDatesSection: View {
 
     @ViewBuilder
     private func value(_ field: DateField) -> some View {
-        let own = DateValue(task.dates, field)
-        let effective = DateValue(task.effective, field)
+        let own = DateValue(dates, field)
+        let effective = DateValue(effective, field)
         if let own {
             text(own, field)
-                .foregroundStyle(field == .due && task.overdue ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .foregroundStyle(field == .due && overdue ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
         } else if let effective {
             text(effective, field)
-                .foregroundStyle(field == .due && task.overdue ? AnyShapeStyle(.red.opacity(0.6)) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(field == .due && overdue ? AnyShapeStyle(.red.opacity(0.6)) : AnyShapeStyle(.tertiary))
         } else {
             Text("None")
                 .foregroundStyle(.tertiary)
@@ -56,7 +73,7 @@ struct TaskDatesSection: View {
     }
 
     private func inherited(_ field: DateField) -> Bool {
-        DateValue(task.dates, field) == nil && DateValue(task.effective, field) != nil
+        DateValue(dates, field) == nil && DateValue(effective, field) != nil
     }
 }
 
@@ -86,6 +103,19 @@ enum DateValue: Equatable {
 
     /// The edit that gives `field` this value, or clears it for `nil`.
     static func change(_ field: DateField, to value: DateValue?) -> TaskChange {
+        switch (field, value) {
+        case (.defer, .indefinitely): .deferred(deferred: .indefinitely)
+        case (.defer, .at(let at)): .deferred(deferred: .until(at: at))
+        case (.defer, nil): .deferred(deferred: nil)
+        case (.planned, .at(let at)): .planned(at: at)
+        case (.due, .at(let at)): .due(at: at)
+        case (.planned, _): .planned(at: nil)
+        case (.due, _): .due(at: nil)
+        }
+    }
+
+    /// The same edit, of a project.
+    static func projectChange(_ field: DateField, to value: DateValue?) -> ProjectChange {
         switch (field, value) {
         case (.defer, .indefinitely): .deferred(deferred: .indefinitely)
         case (.defer, .at(let at)): .deferred(deferred: .until(at: at))

@@ -90,9 +90,13 @@ struct TaskDetailView: View {
                         }
                     }
                 NavigationLink {
-                    NotesEditor(taskId: taskId)
+                    NotesEditor { model.task(taskId)?.notes } save: { notes in
+                        if let task = model.task(taskId), notes != task.notes {
+                            model.edit(task, [.notes(notes: notes)])
+                        }
+                    }
                 } label: {
-                    notesPreview(task)
+                    NotesPreview(notes: task.notes)
                 }
             }
 
@@ -123,7 +127,7 @@ struct TaskDetailView: View {
                 }
             }
 
-            TaskDatesSection(task: task) { editingDate = $0 }
+            DatesSection(task: task) { editingDate = $0 }
 
             tagsSection(task)
 
@@ -222,20 +226,6 @@ struct TaskDetailView: View {
             })
     }
 
-    /// The first lines of the notes: a captured email can run long. The
-    /// whole of them opens on a page of its own.
-    @ViewBuilder
-    private func notesPreview(_ task: TaskItem) -> some View {
-        let notes = task.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if notes.isEmpty {
-            Text("Notes")
-                .foregroundStyle(.tertiary)
-        } else {
-            Text(verbatim: notes)
-                .lineLimit(6)
-        }
-    }
-
     // A project's title is the user's own text, not translated.
     private func place(_ task: TaskItem) -> Text {
         if task.inbox { return Text("Inbox") }
@@ -299,11 +289,29 @@ struct TaskDetailView: View {
     }
 }
 
-/// A task's notes on a page of their own, to read in full and edit. Saves
-/// when editing ends or the page closes, and only when they changed.
-private struct NotesEditor: View {
-    let taskId: UUID
-    @Environment(AppModel.self) private var model
+/// The first lines of a task's or a project's notes: a captured email can
+/// run long. The whole of them opens on a page of its own.
+struct NotesPreview: View {
+    let notes: String?
+
+    var body: some View {
+        let notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if notes.isEmpty {
+            Text("Notes")
+                .foregroundStyle(.tertiary)
+        } else {
+            Text(verbatim: notes)
+                .lineLimit(6)
+        }
+    }
+}
+
+/// A task's or a project's notes on a page of their own, to read in full
+/// and edit. Saves when editing ends or the page closes, and only when
+/// they changed; blank notes save as none.
+struct NotesEditor: View {
+    let current: () -> String?
+    let save: (String?) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var notes = ""
     @State private var loaded = ""
@@ -323,24 +331,23 @@ private struct NotesEditor: View {
                 }
             }
             .onAppear {
-                loaded = model.task(taskId)?.notes ?? ""
+                loaded = current() ?? ""
                 notes = loaded
                 // Empty notes are there to be written; long ones to be read first.
                 if loaded.isEmpty { focused = true }
             }
             .onChange(of: focused) { _, now in
-                if !now { save() }
+                if !now { saveIfChanged() }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { save() }
+                if phase != .active { saveIfChanged() }
             }
-            .onDisappear { save() }
+            .onDisappear { saveIfChanged() }
     }
 
-    private func save() {
-        guard notes != loaded, let task = model.task(taskId) else { return }
-        let new = notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notes
-        if new != task.notes { model.edit(task, [.notes(notes: new)]) }
+    private func saveIfChanged() {
+        guard notes != loaded else { return }
+        save(notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notes)
         loaded = notes
     }
 }
