@@ -219,12 +219,12 @@
         }
       }
     },
-    "Defer" : {
+    "Defer until" : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Udsæt"
+            "value" : "Udsat til"
           }
         }
       }
@@ -344,7 +344,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markér en opgave eller dens projekt for at have den her."
+            "value" : "Fremhæv en opgave eller dens projekt for at have den her."
           }
         }
       }
@@ -354,7 +354,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markeret"
+            "value" : "Fremhævet"
           }
         }
       }
@@ -365,16 +365,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fra projekt"
-          }
-        }
-      }
-    },
-    "Hidden until you clear Defer." : {
-      "localizations" : {
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skjult, indtil du rydder Udsæt."
           }
         }
       }
@@ -444,7 +434,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dens projekt er markeret, så det er den også."
+            "value" : "Dens projekt er fremhævet, så det er den også."
           }
         }
       }
@@ -595,7 +585,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intet er markeret"
+            "value" : "Intet er fremhævet"
           }
         }
       }
@@ -872,7 +862,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De markerede opgaver, der mangler, er udsat eller utilgængelige."
+            "value" : "De fremhævede opgaver, der mangler, er udsat eller utilgængelige."
           }
         }
       }
@@ -1032,6 +1022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uden klokkeslæt er det kl. %@."
+          }
+        }
+      }
+    },
+    "Without an end date, it stays hidden until you stop deferring it." : {
+      "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uden slutdato forbliver den skjult, indtil du fjerner udsættelsen."
           }
         }
       }

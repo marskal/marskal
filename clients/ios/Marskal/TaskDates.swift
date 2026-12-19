@@ -103,7 +103,7 @@ extension DateField: @retroactive Identifiable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .defer: "Defer"
+        case .defer: "Defer until"
         case .planned: "Planned"
         case .due: "Due"
         }
@@ -143,7 +143,7 @@ struct DateSheet: View {
                     Section {
                         Toggle("Indefinitely", isOn: $indefinitely)
                     } footer: {
-                        Text("Hidden until you clear Defer.")
+                        Text("Without an end date, it stays hidden until you stop deferring it.")
                     }
                 }
 
