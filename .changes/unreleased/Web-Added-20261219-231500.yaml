@@ -1,0 +1,4 @@
+component: Web
+kind: Added
+body: An operator can publish a security.txt file at /.well-known/security.txt by setting a contact and an expiry, in the environment or with services.marskal.securityTxt. Both are required before the file is published.
+time: 2026-12-19T23:15:00.000000+01:00
