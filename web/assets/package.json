@@ -12,16 +12,16 @@
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.1",
     "@atlaskit/pragmatic-drag-and-drop-hitbox": "^3.0.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
-    "@inertiajs/svelte": "^3.11.0",
-    "@lucide/svelte": "^1.90.0",
+    "@inertiajs/svelte": "^3.12.0",
+    "@lucide/svelte": "^1.94.0",
     "esbuild": "^0.28.2",
     "esbuild-svelte": "^0.9.5",
-    "svelte": "^5.60.2",
+    "svelte": "^5.61.1",
     "topbar": "^3.0.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@types/phoenix": "^1.6.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
