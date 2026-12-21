@@ -9,6 +9,9 @@
   peer auth, so there is no database password. `SECRET_KEY_BASE` and `RELEASE_COOKIE` are
   generated on first start into `secretsFile` and kept across deploys.
 
+  `services.marskal.securityTxt` publishes `/.well-known/security.txt`
+  when a contact and an expiry are both set.
+
   Admin commands run the release as the service user, with the service
   environment:
 
@@ -86,6 +89,44 @@ let
     ];
   };
 
+  # RFC 9116. Loaded after secretsFile, so these values win when both
+  # are set. With nothing set here, SECURITY_TXT_* in secretsFile apply.
+  # The server serves /.well-known/security.txt when contact and expiry
+  # are both set.
+  securityTxtEnvironment =
+    let
+      txt = cfg.securityTxt;
+
+      listed =
+        name: sep: values:
+        lib.optionalAttrs (values != [ ]) {
+          ${name} = lib.concatStringsSep sep values;
+        };
+    in
+    listed "SECURITY_TXT_CONTACT" " " txt.contacts
+    // listed "SECURITY_TXT_ENCRYPTION" " " txt.encryption
+    // listed "SECURITY_TXT_ACKNOWLEDGMENTS" " " txt.acknowledgments
+    // listed "SECURITY_TXT_CANONICAL" " " txt.canonical
+    // listed "SECURITY_TXT_POLICY" " " txt.policy
+    // listed "SECURITY_TXT_HIRING" " " txt.hiring
+    // listed "SECURITY_TXT_CSAF" " " txt.csaf
+    // listed "SECURITY_TXT_PREFERRED_LANGUAGES" ", " txt.preferredLanguages
+    // lib.optionalAttrs (txt.expires != null) { SECURITY_TXT_EXPIRES = txt.expires; }
+    // lib.optionalAttrs (txt.bugBounty != null) {
+      SECURITY_TXT_BUG_BOUNTY = if txt.bugBounty then "true" else "false";
+    };
+
+  securityTxtFile = pkgs.writeText "marskal-security.txt.env" (
+    lib.concatStrings (
+      lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}\n") securityTxtEnvironment
+    )
+  );
+
+  contactUri = lib.types.strMatching "(https://|mailto:|tel:)[^[:space:]]+";
+  httpsUri = lib.types.strMatching "https://[^[:space:]]+";
+  languageTag = lib.types.strMatching "[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*";
+  rfc3339 = lib.types.strMatching "[[:digit:]]{4}-[[:digit:]]{2}-[[:digit:]]{2}T[[:digit:]]{2}:[[:digit:]]{2}:[[:digit:]]{2}(\\.[[:digit:]]+)?([zZ]|[+-][[:digit:]]{2}:[[:digit:]]{2})";
+
   adminCommand = pkgs.writeShellScriptBin "marskal-server" ''
     set -a
     ${lib.toShellVars environment}
@@ -128,7 +169,120 @@ in
         mail: `MAILER_ADAPTER` names a Swoosh adapter, `MAILER_FROM` is the
         sender, and each other `MAILER_<KEY>` is an adapter option
         (`MAILER_ADAPTER=Scaleway`, `MAILER_PROJECT_ID`, `MAILER_SECRET_KEY`).
+        `SECURITY_TXT_*` may be set in this file.
+        `services.marskal.securityTxt` sets the same variables and overrides
+        this file when both are present.
       '';
+    };
+
+    # /.well-known/security.txt (RFC 9116). The server publishes the file
+    # only when contacts and expires are both set.
+    securityTxt = {
+      contacts = lib.mkOption {
+        type = lib.types.listOf contactUri;
+        default = [ ];
+        example = [
+          "mailto:security@example.com"
+          "https://example.com/security"
+        ];
+        description = ''
+          Where to report a vulnerability, most preferred first.
+          Each entry is a `mailto:`, `tel:`, or `https://` URI.
+          Sets `SECURITY_TXT_CONTACT`.
+        '';
+      };
+
+      expires = lib.mkOption {
+        type = lib.types.nullOr rfc3339;
+        default = null;
+        example = "2027-01-01T00:00:00Z";
+        description = ''
+          When the file becomes stale, as an RFC 3339 date and time.
+          Sets `SECURITY_TXT_EXPIRES`.
+        '';
+      };
+
+      encryption = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/pgp-key.txt" ];
+        description = ''
+          HTTPS URIs of keys for encrypted reports. The key itself
+          stays off this field. Sets `SECURITY_TXT_ENCRYPTION`.
+        '';
+      };
+
+      acknowledgments = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/hall-of-fame.html" ];
+        description = ''
+          HTTPS URIs of pages that credit researchers.
+          Sets `SECURITY_TXT_ACKNOWLEDGMENTS`.
+        '';
+      };
+
+      preferredLanguages = lib.mkOption {
+        type = lib.types.listOf languageTag;
+        default = [ ];
+        example = [
+          "en"
+          "da"
+        ];
+        description = ''
+          Language tags for reports, such as `en` or `da`.
+          Sets `SECURITY_TXT_PREFERRED_LANGUAGES`.
+        '';
+      };
+
+      canonical = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/.well-known/security.txt" ];
+        description = ''
+          HTTPS URIs where this file is published.
+          Sets `SECURITY_TXT_CANONICAL`.
+        '';
+      };
+
+      policy = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/security-policy.html" ];
+        description = ''
+          HTTPS URIs of the vulnerability disclosure policy.
+          Sets `SECURITY_TXT_POLICY`.
+        '';
+      };
+
+      hiring = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/jobs.html" ];
+        description = ''
+          HTTPS URIs of security-related jobs. Sets `SECURITY_TXT_HIRING`.
+        '';
+      };
+
+      csaf = lib.mkOption {
+        type = lib.types.listOf httpsUri;
+        default = [ ];
+        example = [ "https://example.com/.well-known/csaf/provider-metadata.json" ];
+        description = ''
+          HTTPS URIs of CSAF provider metadata.
+          Sets `SECURITY_TXT_CSAF`.
+        '';
+      };
+
+      bugBounty = lib.mkOption {
+        type = lib.types.nullOr lib.types.bool;
+        default = null;
+        example = false;
+        description = ''
+          Whether reports are paid. Sets `SECURITY_TXT_BUG_BOUNTY`
+          to `true` or `false`. Leave it unset to omit the field.
+        '';
+      };
     };
 
     hydra = {
@@ -168,6 +322,26 @@ in
         # Primary keys default to uuidv7(), which Postgres has from 18.
         assertion = lib.versionAtLeast config.services.postgresql.package.version "18";
         message = "services.marskal needs services.postgresql.package 18 or later.";
+      }
+      {
+        assertion =
+          let
+            txt = cfg.securityTxt;
+
+            extra =
+              txt.encryption != [ ]
+              || txt.acknowledgments != [ ]
+              || txt.preferredLanguages != [ ]
+              || txt.canonical != [ ]
+              || txt.policy != [ ]
+              || txt.hiring != [ ]
+              || txt.csaf != [ ]
+              || txt.bugBounty != null;
+          in
+          (txt.contacts != [ ] && txt.expires != null)
+          || (txt.contacts == [ ] && txt.expires == null && !extra);
+
+        message = "services.marskal.securityTxt needs both contacts and expires before it serves /.well-known/security.txt.";
       }
     ];
 
@@ -318,7 +492,9 @@ in
       serviceConfig = {
         User = "marskal";
         Group = "marskal";
-        EnvironmentFile = cfg.secretsFile;
+        EnvironmentFile =
+          [ cfg.secretsFile ]
+          ++ lib.optional (securityTxtEnvironment != { }) securityTxtFile;
         StateDirectory = "marskal";
         StateDirectoryMode = "0750";
         RuntimeDirectory = "marskal";

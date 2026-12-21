@@ -46,6 +46,38 @@ if config_env() != :test do
     req_options: todoist[:req_options] || []
 end
 
+# security.txt (RFC 9116) at /.well-known/security.txt. The file is served
+# when both SECURITY_TXT_CONTACT and SECURITY_TXT_EXPIRES are set. Contact
+# and the link fields are whitespace-separated URIs. The other variables
+# add optional fields and may be unset: SECURITY_TXT_ENCRYPTION,
+# SECURITY_TXT_ACKNOWLEDGMENTS, SECURITY_TXT_PREFERRED_LANGUAGES (tags
+# separated by commas), SECURITY_TXT_CANONICAL, SECURITY_TXT_POLICY,
+# SECURITY_TXT_HIRING, SECURITY_TXT_CSAF, and SECURITY_TXT_BUG_BOUNTY
+# (`true` or `false`). Tests leave the whole set unset.
+if config_env() != :test do
+  security_txt =
+    for {key, var} <- [
+          contact: "SECURITY_TXT_CONTACT",
+          expires: "SECURITY_TXT_EXPIRES",
+          encryption: "SECURITY_TXT_ENCRYPTION",
+          acknowledgments: "SECURITY_TXT_ACKNOWLEDGMENTS",
+          preferred_languages: "SECURITY_TXT_PREFERRED_LANGUAGES",
+          canonical: "SECURITY_TXT_CANONICAL",
+          policy: "SECURITY_TXT_POLICY",
+          hiring: "SECURITY_TXT_HIRING",
+          csaf: "SECURITY_TXT_CSAF",
+          bug_bounty: "SECURITY_TXT_BUG_BOUNTY"
+        ],
+        value = System.get_env(var),
+        is_binary(value) and String.trim(value) != "" do
+      {key, value}
+    end
+
+  if security_txt != [] do
+    config :marskal, MarskalWeb.SecurityTxt, security_txt
+  end
+end
+
 # Ory Hydra (ADR 0021). Development uses the devenv process; production
 # reaches the admin API on localhost and serves the public one on PHX_HOST.
 if config_env() != :test do
