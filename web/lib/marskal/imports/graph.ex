@@ -3,7 +3,15 @@ defmodule Marskal.Imports.Graph do
 
   alias Marskal.Imports.SectionNode
 
-  defstruct [:source, folders: [], projects: [], sections: [], tasks: [], tags: []]
+  defstruct [
+    :source,
+    folders: [],
+    projects: [],
+    sections: [],
+    tasks: [],
+    tags: [],
+    skipped_rows: 0
+  ]
 
   @folder_samples 50
 
@@ -80,7 +88,8 @@ defmodule Marskal.Imports.Graph do
           folder.problems != [],
           do: %{"name" => folder.name, "fields" => folder.problems}
         )
-        |> Enum.take(@folder_samples)
+        |> Enum.take(@folder_samples),
+      "skipped_rows" => graph.skipped_rows
     }
   end
 end

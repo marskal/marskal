@@ -11,7 +11,6 @@ defmodule Marskal.Imports.OmnifocusAdapter do
   alias Marskal.Imports.TagNode
   alias Marskal.Imports.TaskNode
   alias Marskal.Imports.Xml
-  alias Marskal.Recurrence.Series
 
   @source "omnifocus"
   @inner_zip ~r/\.zip\z/i
@@ -551,58 +550,34 @@ defmodule Marskal.Imports.OmnifocusAdapter do
   # to is marked with what differs, and one it cannot read stays for the
   # user to set up (ADR 0007).
   defp recurrence(row) do
-    case read_repeat(row) do
+    case OmnifocusRecurrence.read_valid(row) do
       {:ok, rule, _changes} -> rule
       _ -> nil
     end
   end
 
   defp problems_for(row) do
-    case read_repeat(row) do
+    case OmnifocusRecurrence.read_valid(row) do
       {:ok, _rule, []} ->
         []
 
       {:ok, _rule, changes} ->
         [
           {:approximate_recurrence, "Repeat",
-           "#{repeat_text(row)}; imported as a repeat that #{Enum.join(changes, ", and ")}"}
+           "#{OmnifocusRecurrence.describe(row)}; imported as a repeat that #{Enum.join(changes, ", and ")}"}
         ]
 
       {:undated, anchor} ->
         [
           {:missing_recurrence, "Repeat",
-           "#{repeat_text(row)}; no #{@anchor_labels[anchor]} date for the repeat to move"}
+           "#{OmnifocusRecurrence.describe(row)}; no #{@anchor_labels[anchor]} date for the repeat to move"}
         ]
 
       :error ->
         if present?(row["repeat"]),
-          do: [{:missing_recurrence, "Repeat", repeat_text(row)}],
+          do: [{:missing_recurrence, "Repeat", OmnifocusRecurrence.describe(row)}],
           else: []
     end
-  end
-
-  defp read_repeat(row) do
-    with {:ok, rule, changes} <- OmnifocusRecurrence.read(row),
-         true <- Series.valid_rule?(rule) do
-      {:ok, rule, changes}
-    else
-      {:undated, _anchor} = undated -> undated
-      _ -> :error
-    end
-  end
-
-  # The rule as OmniFocus stores it, with how it is scheduled.
-  defp repeat_text(row) do
-    details =
-      [
-        row["repeat_method"] && "method " <> row["repeat_method"],
-        row["repeat_schedule"] && "schedule " <> row["repeat_schedule"],
-        row["repeat_anchor"] && "based on " <> row["repeat_anchor"],
-        row["repeat_catch_up"] == "true" && "catch up automatically"
-      ]
-      |> Enum.filter(&present?/1)
-
-    if details == [], do: row["repeat"], else: "#{row["repeat"]} (#{Enum.join(details, ", ")})"
   end
 
   defp present?(value), do: is_binary(value) and value != ""

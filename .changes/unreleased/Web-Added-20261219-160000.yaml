@@ -1,0 +1,4 @@
+component: Web
+kind: Added
+body: Import for TaskPaper files. Translates its outline structure into folders, projects and tasks.
+time: 2026-12-19T16:00:00.000000+01:00
