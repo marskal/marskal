@@ -686,6 +686,16 @@ msgstr ""
 
 #: lib/marskal_web/live/import_live.ex
 #, elixir-autogen, elixir-format
+msgid "Download TaskPaper"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Download a TaskPaper file to take your tasks, projects, and folders to another tool. Inbox is a project named Inbox. A task with no project stays at the top. Done is @done, dropped is @dropped, and a flag is @flagged."
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
 msgid "Drag the .ofocus-backup here from Finder. It looks like a file, but it is a folder, so a file picker cannot choose it. To use the picker, compress it in Finder first and choose the zip."
 msgstr ""
 

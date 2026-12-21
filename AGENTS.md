@@ -314,8 +314,8 @@ The repository root is the product, not the web app (ADR 0015).
   The user picks an upload's format first, and the parser reads the file only
   as that (`Imports.upload_formats/0`); it does not guess from the contents.
   A TaskPaper outline is one interchange with other task tools: its upload
-  page imports it. The mapping is in ADR 0013. Writing the outline back
-  out is a later change.
+  page imports it, and `GET /exports/taskpaper` writes tasks,
+  projects, and folders back out. The mapping is in ADR 0013.
 - **UI (ADR 0012, ADR 0016, ADR 0043):** Svelte 5 with runes for the work
   pages, HEEx function components plus plain CSS `@scope` for LiveView.
   No Tailwind, no daisyUI, no UI kit. Tokens stay on `:root`.

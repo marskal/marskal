@@ -240,8 +240,8 @@ read as another, and could only fail with an error that named them all.
 TaskPaper's plain-text outline is an interchange file that several other
 task tools read and write, OmniFocus's "Copy as TaskPaper" among them. Marskal
 imports that file through the same adapter path, uploaded as TaskPaper
-on its own page (see Upload format). Writing the outline back out is a
-later change.
+on its own page (see Upload format), and exports tasks,
+projects, and folders back into it (`GET /exports/taskpaper`).
 
 **Import** (`Marskal.Imports.TaskpaperAdapter`). A file is this format when
 it is UTF-8 text with a task or project line among its first lines; its
@@ -284,6 +284,24 @@ like.
   that would read as a tag may be written with a word joiner (U+2060)
   before it. Import drops the joiner. Blank lines that only separate
   paragraphs are kept inside a note and dropped at its ends.
+
+**Export** (`Marskal.Exports.Taskpaper`). The live tasks, projects, and
+folders, in outline order. Inbox is a project named Inbox when there is
+something in it. Done, Dropped, the flag, dates, the URL, the item's own
+tags, and a repeat on the current To-Do occurrence are tags. `@id` is the
+record's id. A tag inherited from a project stays on the project. `@tags`
+lists the item's own tags, comma-separated, a comma in a name escaped. A
+repeat whose days an RRULE cannot say (calendar days mixed with nth
+weekdays, say) is left out. A project that came in as an OmniFocus task
+line is written back as a colon project. TaskPaper has no escape for `@`,
+so an `@` in a title, name, or note that would read as a tag is written
+with a word joiner (U+2060) before it.
+
+A round trip keeps the outline, titles, notes, URL, flag, own tags, dates,
+Done and Dropped, inbox and No project, folders, and a repeat the file can
+say. A project inside a project comes back beside it. Notes on a folder
+are left out. A tag's own value, other than the tags above, is left out.
+A tag name that contains ` : ` is read back as a path.
 
 ## Consequences
 

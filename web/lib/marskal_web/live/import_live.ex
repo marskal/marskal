@@ -159,6 +159,11 @@ defmodule MarskalWeb.ImportLive do
               "Bring your tasks in from Todoist, an OmniFocus backup, a Trello board, or a TaskPaper outline."
             )}
           </p>
+          <p class="lede">
+            {gettext(
+              "Download a TaskPaper file to take your tasks, projects, and folders to another tool. Inbox is a project named Inbox. A task with no project stays at the top. Done is @done, dropped is @dropped, and a flag is @flagged."
+            )}
+          </p>
           <p class="actions">
             <.link href={~p"/imports/todoist"} class="btn btn-primary">Import from Todoist</.link>
             <.link navigate={~p"/imports/new"} class="btn">Upload an OmniFocus backup</.link>
@@ -167,6 +172,9 @@ defmodule MarskalWeb.ImportLive do
             </.link>
             <.link navigate={~p"/imports/taskpaper"} class="btn">
               {gettext("Upload a TaskPaper file")}
+            </.link>
+            <.link href={~p"/exports/taskpaper"} class="btn">
+              {gettext("Download TaskPaper")}
             </.link>
           </p>
           <h2 :if={@batches != []}>Recent imports</h2>

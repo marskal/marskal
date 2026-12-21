@@ -28,7 +28,8 @@ defmodule MarskalWeb.ImportBatchControllerTest do
     assert html =~ "Import from Todoist"
     assert html =~ "/imports/todoist"
     assert html =~ "Upload a TaskPaper file"
-    refute html =~ "/exports/taskpaper"
+    assert html =~ "/exports/taskpaper"
+    assert html =~ "Download TaskPaper"
     {:ok, _view, html} = live(conn, ~p"/imports/taskpaper")
     assert html =~ "A project ends with a colon"
     assert html =~ "comes in as a project"
@@ -525,6 +526,21 @@ defmodule MarskalWeb.ImportBatchControllerTest do
     batch = Repo.reload!(last_batch(user))
     assert batch.error_message =~ "not a Trello board"
     assert batch.error_message =~ "looks like a TaskPaper outline"
+  end
+
+  test "taskpaper export requires sign in" do
+    conn = build_conn() |> get(~p"/exports/taskpaper")
+    assert redirected_to(conn) == ~p"/users/log-in"
+  end
+
+  test "taskpaper export downloads an outline", %{conn: conn} do
+    conn = get(conn, ~p"/exports/taskpaper")
+    assert get_resp_header(conn, "content-type") |> hd() =~ "text/plain"
+    assert get_resp_header(conn, "content-type") |> hd() =~ "charset=utf-8"
+    disposition = get_resp_header(conn, "content-disposition") |> hd()
+    assert disposition =~ "attachment"
+    assert disposition =~ ".taskpaper"
+    assert response(conn, 200) == ""
   end
 
   defp drain_imports! do
