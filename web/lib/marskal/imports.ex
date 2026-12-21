@@ -1,6 +1,7 @@
 defmodule Marskal.Imports do
   @moduledoc """
-  Upload an OmniFocus backup, preview it, and apply it.
+  Upload an OmniFocus backup, a Trello board, or a TaskPaper outline,
+  preview it, and apply it.
 
   Parsing and applying run on the Oban `imports` queue. The upload request
   only stores the file and enqueues the job.
@@ -14,6 +15,7 @@ defmodule Marskal.Imports do
   alias Marskal.Imports.Limits
   alias Marskal.Imports.OmnifocusAdapter
   alias Marskal.Imports.ParseJob
+  alias Marskal.Imports.TaskpaperAdapter
   alias Marskal.Imports.Todoist
   alias Marskal.Imports.TrelloAdapter
   alias Marskal.Repo
@@ -94,7 +96,7 @@ defmodule Marskal.Imports do
   The file formats an upload can be: the source of its batch. The user
   picks one, and the parser holds the file to it (ADR 0013).
   """
-  def upload_formats, do: [OmnifocusAdapter.key(), TrelloAdapter.key()]
+  def upload_formats, do: [OmnifocusAdapter.key(), TrelloAdapter.key(), TaskpaperAdapter.key()]
 
   defp upload_format(%{"format" => format}) when is_binary(format) do
     if format in upload_formats(), do: {:ok, format}, else: {:error, choose_format_message()}
@@ -103,7 +105,8 @@ defmodule Marskal.Imports do
   defp upload_format(_params), do: {:error, choose_format_message()}
 
   defp choose_format_message,
-    do: "Choose what to import first: an OmniFocus backup or a Trello board."
+    do:
+      "Choose what to import first: an OmniFocus backup, a Trello board, or a TaskPaper outline."
 
   defp rate_limit_message, do: "Too many imports in the last hour. Try again later."
 
@@ -172,6 +175,7 @@ defmodule Marskal.Imports do
   end
 
   defp read_payload("trello", _params), do: {:error, "Choose a Trello board file to upload."}
+  defp read_payload("taskpaper", _params), do: {:error, "Choose a TaskPaper file to upload."}
   defp read_payload(_format, _params), do: {:error, "Choose an OmniFocus backup to upload."}
 
   defp safe_filename(name, format) do
@@ -181,6 +185,7 @@ defmodule Marskal.Imports do
       cond do
         base != "" -> base
         format == "trello" -> "board.json"
+        format == "taskpaper" -> "outline.taskpaper"
         true -> "OmniFocus.ofocus-backup"
       end
 

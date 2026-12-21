@@ -156,7 +156,7 @@ defmodule MarskalWeb.ImportLive do
           <h1>Import</h1>
           <p class="lede">
             {gettext(
-              "Bring your tasks in from Todoist, from an OmniFocus backup, or from a Trello board."
+              "Bring your tasks in from Todoist, an OmniFocus backup, a Trello board, or a TaskPaper outline."
             )}
           </p>
           <p class="actions">
@@ -164,6 +164,9 @@ defmodule MarskalWeb.ImportLive do
             <.link navigate={~p"/imports/new"} class="btn">Upload an OmniFocus backup</.link>
             <.link navigate={~p"/imports/trello"} class="btn">
               {gettext("Upload a Trello board")}
+            </.link>
+            <.link navigate={~p"/imports/taskpaper"} class="btn">
+              {gettext("Upload a TaskPaper file")}
             </.link>
           </p>
           <h2 :if={@batches != []}>Recent imports</h2>
@@ -178,7 +181,7 @@ defmodule MarskalWeb.ImportLive do
           </ul>
           <p :if={@batches == []} class="empty">
             {gettext(
-              "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup or a Trello board."
+              "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup, a Trello board, or a TaskPaper file."
             )}
           </p>
         <% @live_action == :new -> %>
@@ -371,6 +374,26 @@ defmodule MarskalWeb.ImportLive do
             />
             <button type="submit">{gettext("Upload and preview")}</button>
           </form>
+        <% @live_action == :taskpaper -> %>
+          <p class="lede"><.link navigate={~p"/imports"}>Import</.link></p>
+          <h1>{gettext("TaskPaper")}</h1>
+          <p class="lede">
+            {gettext(
+              "Upload a TaskPaper outline. A project ends with a colon, and a task starts with a dash. OmniFocus writes a project as a task with its tasks indented under it, and that comes in as a project. Any other line is a note."
+            )}
+          </p>
+          <form
+            id="taskpaper-upload"
+            action={~p"/imports"}
+            method="post"
+            enctype="multipart/form-data"
+            class="capture"
+          >
+            <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
+            <input type="hidden" name="import_batch[format]" value="taskpaper" />
+            <input type="file" name="import_batch[payload]" accept=".taskpaper,text/plain" required />
+            <button type="submit">{gettext("Upload and preview")}</button>
+          </form>
         <% @live_action == :show && @batch -> %>
           <p class="lede"><.link navigate={~p"/imports"}>Import</.link></p>
           <h1>{source_label(@batch.source)} import</h1>
@@ -419,6 +442,13 @@ defmodule MarskalWeb.ImportLive do
               Includes: {Enum.join(samples(@batch), ", ")}
             </p>
             <.import_problems batch={@batch} />
+            <p :if={stat(@batch, "skipped_rows") > 0} class="lede" id="import-skipped">
+              {ngettext(
+                "1 line was left out.",
+                "%{count} lines were left out.",
+                stat(@batch, "skipped_rows")
+              )}
+            </p>
             <p class="lede">{preview_note(@batch)}</p>
             <form action={~p"/imports/#{@batch.id}/apply"} method="post">
               <input type="hidden" name="_csrf_token" value={Phoenix.Controller.get_csrf_token()} />
@@ -502,6 +532,13 @@ defmodule MarskalWeb.ImportLive do
     |> assign(:batch, nil)
   end
 
+  defp apply_action(socket, :taskpaper, _params) do
+    socket
+    |> assign(:page_title, gettext("TaskPaper"))
+    |> assign(:batches, [])
+    |> assign(:batch, nil)
+  end
+
   defp apply_action(socket, :show, %{"id" => id}) do
     user = socket.assigns.current_scope.user
 
@@ -539,15 +576,18 @@ defmodule MarskalWeb.ImportLive do
   defp status_label(other), do: to_string(other)
 
   defp upload_page("trello"), do: ~p"/imports/trello"
+  defp upload_page("taskpaper"), do: ~p"/imports/taskpaper"
   defp upload_page(_source), do: ~p"/imports/new"
 
   defp source_label("omnifocus"), do: "OmniFocus"
   defp source_label("todoist"), do: "Todoist"
   defp source_label("trello"), do: "Trello"
+  defp source_label("taskpaper"), do: "TaskPaper"
   defp source_label(other), do: to_string(other)
 
   defp reading_label(%{source: "todoist"}), do: "Reading your Todoist account…"
   defp reading_label(%{source: "trello"}), do: gettext("Reading the Trello board…")
+  defp reading_label(%{source: "taskpaper"}), do: gettext("Reading the outline…")
   defp reading_label(_batch), do: "Reading the backup…"
 
   defp preview_note(%{source: "todoist"}) do
@@ -559,6 +599,12 @@ defmodule MarskalWeb.ImportLive do
   defp preview_note(%{source: "trello"}) do
     gettext(
       "Cards you imported before are updated with what changed in Trello, except where you changed the same thing here. Cards you deleted here come back, but sections you removed stay removed. Lists become sections, checklists become subtasks, and labels become tags."
+    )
+  end
+
+  defp preview_note(%{source: "taskpaper"}) do
+    gettext(
+      "A project named Inbox is the inbox. A task with nothing above it stays out of the inbox. When that task has tasks under it, it comes in as a project and those tasks stay nested under it. A colon line with @folder, or one that holds projects and no tasks, is a folder. Done is @done, dropped is @dropped, and a flag is @flagged. Dates, a URL, tags, and a repeat this outline can say come across. An OmniFocus context comes across as a tag. A project inside a project is filed beside it. Importing this file again updates the same items, except where you changed the same thing here."
     )
   end
 
