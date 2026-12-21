@@ -45,9 +45,20 @@ defmodule MarskalWeb.SyncEventsTest do
     test "a burst of writes is one event with the latest cursor", %{user: user, authed: authed} do
       stream = open(authed, user)
 
-      for title <- ["One", "Two", "Three"] do
-        {:ok, _} = Tasks.create_task(user, %{title: title}, Ecto.UUID.generate(version: 7))
-      end
+      # Inside a transaction the writes broadcast nothing, so the burst is
+      # sent at once afterwards: three inserts can outlast the test's 20 ms
+      # coalesce window on a busy runner.
+      {:ok, tasks} =
+        Repo.transaction(fn ->
+          for title <- ["One", "Two", "Three"] do
+            {:ok, task} =
+              Tasks.create_task(user, %{title: title}, Ecto.UUID.generate(version: 7))
+
+            task
+          end
+        end)
+
+      for task <- tasks, do: Marskal.Changes.broadcast(user, "task", task.id)
 
       Process.sleep(100)
       {_conn, body} = stop(stream)
