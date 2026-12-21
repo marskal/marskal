@@ -22,6 +22,8 @@ defmodule Marskal.Imports.OmnifocusRecurrence do
   Anything else, such as BYHOUR or BYWEEKNO, is not read.
   """
 
+  alias Marskal.Recurrence.Series
+
   @freqs %{
     "MINUTELY" => "minutes",
     "HOURLY" => "hours",
@@ -66,6 +68,31 @@ defmodule Marskal.Imports.OmnifocusRecurrence do
       {:undated, _anchor} = undated -> undated
       _ -> :error
     end
+  end
+
+  @doc "As `read/1`, and `:error` also when a series would refuse the rule."
+  def read_valid(row) do
+    with {:ok, rule, changes} <- read(row),
+         true <- Series.valid_rule?(rule) do
+      {:ok, rule, changes}
+    else
+      {:undated, _anchor} = undated -> undated
+      _ -> :error
+    end
+  end
+
+  @doc "The rule as OmniFocus stores it, with how it is scheduled, for an import problem."
+  def describe(row) do
+    details =
+      [
+        row["repeat_method"] && "method " <> row["repeat_method"],
+        row["repeat_schedule"] && "schedule " <> row["repeat_schedule"],
+        row["repeat_anchor"] && "based on " <> row["repeat_anchor"],
+        row["repeat_catch_up"] == "true" && "catch up automatically"
+      ]
+      |> Enum.filter(&present?/1)
+
+    if details == [], do: row["repeat"], else: "#{row["repeat"]} (#{Enum.join(details, ", ")})"
   end
 
   ## The RRULE
