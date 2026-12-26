@@ -52,7 +52,8 @@ defmodule Marskal.MixProject do
     [
       {:argon2_elixir, "~> 5.0"},
       {:oban, "~> 2.20"},
-      {:mdex, "~> 0.13"},
+      {:mdex, "~> 0.16"},
+      {:mdex_native, "~> 0.5"},
       {:lucide_icons, "~> 2.4"},
       {:tz, "~> 0.28"},
       {:ex_cldr_dates_times, "~> 2.25"},
