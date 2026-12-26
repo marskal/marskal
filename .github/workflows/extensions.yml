@@ -10,6 +10,7 @@ on:
       - "clients/browser/**"
       - "clients/thunderbird/**"
       - biome.json
+      - .github/actions/setup-devenv/**
       - .github/workflows/extensions.yml
   push:
     branches: [master]
@@ -49,6 +50,7 @@ jobs:
           add() { for d in "$@"; do [[ " ${dirs[*]} " == *" $d "* ]] || dirs+=("$d"); done; }
           all=(clients/webext-common clients/browser clients/thunderbird)
           has '\.github/workflows/extensions\.yml' && add "${all[@]}"
+          has '\.github/actions/setup-devenv/' && add "${all[@]}"
           has 'clients/webext-common/' && add "${all[@]}"
           has 'biome\.json'            && add "${all[@]}"
           has 'clients/browser/'       && add clients/browser
@@ -72,12 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: cachix/install-nix-action@v32
-      - uses: cachix/cachix-action@v18
-        with:
-          name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - uses: ./.github/actions/setup-devenv
 
       - name: tsc, Biome, and tests
         run: devenv shell -- bash -euo pipefail -c 'npm ci && npm run check && npm run lint && npm test'
