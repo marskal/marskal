@@ -13,6 +13,7 @@ on:
       - "web/**"
       - "core/fixtures/**"
       - biome.json
+      - .github/actions/setup-devenv/**
       - .github/workflows/web.yml
   push:
     branches: [master]
@@ -55,12 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: cachix/install-nix-action@v32
-      - uses: cachix/cachix-action@v18
-        with:
-          name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - uses: ./.github/actions/setup-devenv
 
       # Hex packages and compiled deps. devenv puts MIX_HOME in
       # .devenv/state/mix.
