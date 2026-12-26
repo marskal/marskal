@@ -1,0 +1,21 @@
+# Installs Nix and devenv, for a job that runs a component's checks in its
+# devenv. Check the repository out first.
+#
+# devenv comes from the nixpkgs in web/devenv.lock, which every lock follows
+# (ADR 0004), so `update-locks` moves it. The newest nixpkgs can hold a
+# devenv that is not in the binary cache, or does not build.
+name: Set up devenv
+description: Install Nix and the devenv that web/devenv.lock pins
+
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@v32
+    - uses: cachix/cachix-action@v18
+      with:
+        name: devenv
+    - name: Install devenv
+      shell: bash
+      run: |
+        rev=$(jq -er .nodes.nixpkgs.locked.rev "$GITHUB_WORKSPACE/web/devenv.lock")
+        nix profile add "github:NixOS/nixpkgs/$rev#devenv"
