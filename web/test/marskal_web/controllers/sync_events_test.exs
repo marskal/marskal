@@ -97,10 +97,11 @@ defmodule MarskalWeb.SyncEventsTest do
     end
   end
 
-  # Opens the stream in a task, and returns once it listens for changes.
+  # Opens the stream in a task, and returns once it has sent the current
+  # cursor and listens for changes.
   defp open(conn, user) do
     task = Task.async(fn -> get(conn, ~p"/api/v1/sync/events") end)
-    wait_until(fn -> subscribed?(task.pid, user) end)
+    wait_until_listening(task.pid, user, System.monotonic_time(:millisecond) + 10_000)
     %{task: task}
   end
 
@@ -116,12 +117,31 @@ defmodule MarskalWeb.SyncEventsTest do
     |> Enum.any?(fn {subscriber, _} -> subscriber == pid end)
   end
 
-  defp wait_until(check, tries \\ 100) do
+  # The first request can spend over a second loading modules while the rest
+  # of the suite loads its own, so the deadline is far above the usual few
+  # milliseconds.
+  defp wait_until_listening(pid, user, deadline) do
     cond do
-      check.() -> :ok
-      tries == 0 -> flunk("the stream never subscribed")
-      true -> Process.sleep(10) && wait_until(check, tries - 1)
+      subscribed?(pid, user) and in_loop?(pid) ->
+        :ok
+
+      not Process.alive?(pid) ->
+        flunk("the stream ended before it listened for changes")
+
+      System.monotonic_time(:millisecond) > deadline ->
+        flunk("the stream never listened for changes")
+
+      true ->
+        Process.sleep(5)
+        wait_until_listening(pid, user, deadline)
     end
+  end
+
+  # The stream subscribes before it sends the current cursor. A write between
+  # the two would be in that first event instead of one of its own.
+  defp in_loop?(pid) do
+    Process.info(pid, :current_function) ==
+      {:current_function, {MarskalWeb.SyncEvents, :loop, 2}}
   end
 
   # The cursors the stream sent, in order.
