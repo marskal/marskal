@@ -404,7 +404,7 @@ defmodule MarskalWeb.ImportBatchControllerTest do
 
     conn = get(recycle(conn), ~p"/imports/#{batch.id}")
     html = html_response(conn, 200)
-    assert html =~ "A project named Inbox is the inbox"
+    assert html =~ "Tasks under a project named Inbox go to your Inbox"
     assert html =~ "1 line was left out."
 
     conn = post(recycle(conn), ~p"/imports/#{batch.id}/apply")

@@ -45,6 +45,9 @@ defmodule Marskal.Imports.Applier do
   alias Marskal.Tags
   alias Marskal.Tasks
 
+  # What picks out a task's siblings (`Marskal.Tasks.Outline.group/1`).
+  @group [:parent_id, :inbox, :project_id, :section_id]
+
   @kinds %{"folders" => 0, "projects" => 0, "sections" => 0, "tasks" => 0, "tags" => 0}
 
   def call(batch) do
@@ -526,8 +529,12 @@ defmodule Marskal.Imports.Applier do
   defp update_project(acc, batch, node, item, project) do
     user = batch.user
     desired = project_attrs(node, acc, user)
-    incoming = merged(:project, Projects.Project.update_changeset(project, desired))
     base = item.fields || base_from_feed(:project, project.id)
+
+    incoming =
+      :project
+      |> merged(Projects.Project.update_changeset(project, desired))
+      |> keep_unsaid(:project, batch, base)
 
     {patch, kept} = Merge.fields(:project, base, Merge.snapshot(:project, project), incoming)
 
@@ -623,7 +630,7 @@ defmodule Marskal.Imports.Applier do
         acc
         |> put_id(node, task.id)
         |> update_task(batch, node, item, task)
-        |> finish_task(batch, node, task.id)
+        |> finish_task(batch, task.id)
 
       {:adopt, task} ->
         acc = adopt(acc, batch, :task, node, task, &task_base/1)
@@ -631,10 +638,10 @@ defmodule Marskal.Imports.Applier do
 
         acc
         |> update_task(batch, node, item, task)
-        |> finish_task(batch, node, task.id)
+        |> finish_task(batch, task.id)
 
       :insert ->
-        attrs = node |> task_attrs(acc, batch.user) |> put_after(batch, node, acc)
+        attrs = node |> task_attrs(acc, batch.user) |> put_after(batch, acc)
 
         {:ok, task} =
           Tasks.create_task(batch.user, attrs, Ecto.UUID.generate(version: 7))
@@ -647,7 +654,7 @@ defmodule Marskal.Imports.Applier do
         |> record!(batch, :task, node, %{task_id: task.id}, base)
         |> put_id(node, task.id)
         |> count(:created, "tasks")
-        |> finish_task(batch, node, task.id)
+        |> finish_task(batch, task.id)
     end
   end
 
@@ -691,25 +698,30 @@ defmodule Marskal.Imports.Applier do
   end
 
   # Inbox lists newest first, so a new task lands on top. The previous
-  # sibling keeps a TaskPaper file's order.
-  defp put_after(attrs, %{source: "taskpaper"}, node, acc) do
-    key = {node.parent_source_id, attrs["inbox"], attrs["project_id"]}
+  # sibling keeps a TaskPaper file's order. `tail` is the last task placed
+  # in each sibling group as it is here, not in the file: the user may have
+  # filed or indented a task since.
+  defp put_after(attrs, %{source: "taskpaper"}, acc) do
+    group = Map.new(@group, &{&1, attrs[Atom.to_string(&1)]})
 
-    case Map.get(acc.tail, key) do
+    case Map.get(acc.tail, tail_key(group)) do
       nil -> attrs
       id -> Map.put(attrs, "after_id", id)
     end
   end
 
-  defp put_after(attrs, _batch, _node, _acc), do: attrs
+  defp put_after(attrs, _batch, _acc), do: attrs
 
-  defp finish_task(acc, %{source: "taskpaper"} = batch, node, task_id) do
+  defp finish_task(acc, %{source: "taskpaper"} = batch, task_id) do
     task = Tasks.get_task(batch.user, task_id)
-    key = {node.parent_source_id, task.inbox, task.project_id}
-    %{acc | tail: Map.put(acc.tail, key, task_id)}
+    %{acc | tail: Map.put(acc.tail, tail_key(task), task_id)}
   end
 
-  defp finish_task(acc, _batch, _node, _task_id), do: acc
+  defp finish_task(acc, _batch, _task_id), do: acc
+
+  # A subtask lives where its parent does, so the parent alone is its group.
+  defp tail_key(%{parent_id: id}) when is_binary(id), do: id
+  defp tail_key(task), do: {task.inbox, task.project_id, task.section_id}
 
   defp resolve(acc, batch, kind, node, get) do
     case Map.get(acc.existing, node.source_id) do
@@ -770,13 +782,14 @@ defmodule Marskal.Imports.Applier do
   defp update_task(acc, batch, node, item, task) do
     user = batch.user
     desired = task_attrs(node, acc, user)
+    base = item.fields || base_from_feed(:task, task.id)
+
     # The changeset leaves the outline to `Tasks`, so the parent and the
     # section go in here.
     incoming =
       merged(:task, Tasks.Task.update_changeset(task, desired))
       |> Map.merge(Map.take(desired, ["parent_id", "section_id"]))
-
-    base = item.fields || base_from_feed(:task, task.id)
+      |> keep_unsaid(:task, batch, base)
 
     {patch, kept} = Merge.fields(:task, base, Merge.snapshot(:task, task), incoming)
     patch = series_dates(task, patch)
@@ -813,6 +826,20 @@ defmodule Marskal.Imports.Applier do
     |> store_base!(item, Map.put(incoming, "tag_ids", Enum.sort(tags)))
     |> outcome(node.title, "tasks", patch != %{} or add != [] or remove != [], kept)
   end
+
+  # A TaskPaper outline has no way to say a project's layout or a task's
+  # section, so it leaves both as they were. A task it moves to another
+  # project, or under another task, still leaves its section (ADR 0041).
+  defp keep_unsaid(incoming, :project, %{source: "taskpaper"}, base),
+    do: Map.merge(incoming, Map.take(base, ["layout"]))
+
+  defp keep_unsaid(incoming, :task, %{source: "taskpaper"}, base) do
+    if is_nil(incoming["parent_id"]) and incoming["project_id"] == base["project_id"],
+      do: Map.merge(incoming, Map.take(base, ["section_id"])),
+      else: incoming
+  end
+
+  defp keep_unsaid(incoming, _kind, _batch, _base), do: incoming
 
   # A parent the user has since put under the task stays where it is.
   defp placeable(_user, _task, %{"parent_id" => nil} = patch, kept), do: {patch, kept}

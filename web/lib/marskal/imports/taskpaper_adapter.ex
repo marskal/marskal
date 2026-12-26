@@ -31,6 +31,17 @@ defmodule Marskal.Imports.TaskpaperAdapter do
     repeat-rule repeat-method repeat-schedule-type repeat-anchor-date repeat-catch-up
   ))
 
+  # What a folder has no place for, by the name the preview gives it.
+  @folder_losses [
+    {"done", ~w(done)},
+    {"defer", ~w(defer start)},
+    {"planned", ~w(planned)},
+    {"due", ~w(due)},
+    {"flagged", ~w(flagged)},
+    {"url", ~w(url)},
+    {"repeat", ~w(repeat-rule)}
+  ]
+
   @anchor_labels %{"due" => "Due", "defer" => "Defer", "planned" => "Planned"}
 
   def key, do: @source
@@ -41,7 +52,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
 
   def parse(payload, opts \\ []) when is_binary(payload) do
     limits = Keyword.get(opts, :limits, %Limits{})
-    {roots, skipped} = Taskpaper.parse(payload)
+    {roots, skipped} = Taskpaper.parse(payload, limits.records)
 
     acc =
       walk(roots, root_ctx(), %{
@@ -51,9 +62,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         tags: %{},
         tag_list: [],
         tag_rank: 0,
-        skipped: skipped,
-        count: 0,
-        limits: limits
+        skipped: skipped
       })
 
     %Graph{
@@ -90,12 +99,13 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   end
 
   # Each item with its index, and how many siblings before it share its
-  # kind and title. The index is the rank; the count goes in the identity.
+  # title. The index is the rank; the count goes in the identity. A colon
+  # line and a task line can both be a project, so they count together.
   defp positioned(items) do
     items
     |> Enum.with_index()
     |> Enum.map_reduce(%{}, fn {item, index}, seen ->
-      key = {item.type, title_key(item.text)}
+      key = title_key(item.text)
       nth = Map.get(seen, key, 0)
       {{item, index, nth}, Map.put(seen, key, nth + 1)}
     end)
@@ -129,7 +139,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         project_title: nil,
         task_id: nil,
         inbox: true,
-        path: ctx.path ++ [item.text]
+        path: ctx.path ++ [path_step(item, ctx)]
     }
 
     item.notes
@@ -138,7 +148,6 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   end
 
   defp walk_folder(item, ctx, index, acc) do
-    acc = count!(acc)
     id = identity(:folder, item, ctx)
     {name, problems} = folder_name(item.text)
     problems = problems ++ folder_problems(item)
@@ -162,7 +171,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         project_title: nil,
         task_id: nil,
         inbox: false,
-        path: ctx.path ++ [item.text]
+        path: ctx.path ++ [path_step(item, ctx)]
     }
 
     acc = %{acc | folders: [node | acc.folders]}
@@ -175,7 +184,6 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   end
 
   defp walk_project(item, ctx, index, acc) do
-    acc = count!(acc)
     id = identity(:project, item, ctx)
     {acc, tag_ids, fields, problems} = read_fields(item, acc)
     problems = if nested?(ctx), do: [nested_problem(ctx) | problems], else: problems
@@ -208,7 +216,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         project_title: node.title,
         task_id: nil,
         inbox: false,
-        path: ctx.path ++ [item.text]
+        path: ctx.path ++ [path_step(item, ctx)]
     }
 
     %{acc | projects: [node | acc.projects]}
@@ -216,7 +224,6 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   end
 
   defp walk_task(item, ctx, _index, acc) do
-    acc = count!(acc)
     id = identity(:task, item, ctx)
     {acc, tag_ids, fields, problems} = read_fields(item, acc)
     {inbox, project_id, parent_id} = task_place(ctx)
@@ -249,7 +256,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         task_id: id,
         inbox: inbox,
         project_id: project_id,
-        path: ctx.path ++ [item.text]
+        path: ctx.path ++ [path_step(item, ctx)]
     }
 
     %{acc | tasks: [node | acc.tasks]}
@@ -322,13 +329,14 @@ defmodule Marskal.Imports.TaskpaperAdapter do
 
   defp folder_problems(item) do
     notes = if item.notes in [nil, ""], do: [], else: ["notes"]
-    done = if tagged?(item, "done"), do: ["done"], else: []
-    notes ++ done
+    fields = for {label, names} <- @folder_losses, Enum.any?(names, &tagged?(item, &1)), do: label
+    tags = if own_tags(item) == [], do: [], else: ["tags"]
+    notes ++ fields ++ tags
   end
 
-  # Without `@id`, a line is its kind, the titles above it, its title, and
-  # which of its same-titled siblings it is, so a line added elsewhere
-  # leaves it the same record. A renamed line is a new one.
+  # Without `@id`, a line is its kind, its title, and the titles above it,
+  # each with which of its same-titled siblings it is, so a line added
+  # elsewhere leaves it the same record. A renamed line is a new one.
   defp identity(kind, item, ctx) do
     case explicit_id(item) do
       nil ->
@@ -337,8 +345,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
             [
               Atom.to_string(kind),
               Enum.join(ctx.path, "\n"),
-              title_key(item.text),
-              Integer.to_string(ctx.nth)
+              path_step(item, ctx)
             ],
             "\n"
           )
@@ -349,6 +356,8 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         id
     end
   end
+
+  defp path_step(item, ctx), do: "#{ctx.nth} #{title_key(item.text)}"
 
   defp explicit_id(item) do
     case lookup(item.tags, "id") do
@@ -367,12 +376,9 @@ defmodule Marskal.Imports.TaskpaperAdapter do
     {acc, tag_ids, fields, fields.problems}
   end
 
-  defp collect_tags(item, acc) do
-    bare =
-      item.tags
-      |> Enum.map(fn {name, _value} -> name end)
-      |> Enum.reject(&reserved?/1)
-      |> Enum.map(&[&1])
+  # The item's own tags, each as the path of names to it.
+  defp own_tags(item) do
+    bare = for {name, _value} <- item.tags, not reserved?(name), do: [name]
 
     paths =
       ["tags", "context"]
@@ -383,8 +389,12 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         end
       end)
 
+    bare ++ paths
+  end
+
+  defp collect_tags(item, acc) do
     {acc, ids} =
-      Enum.reduce(bare ++ paths, {acc, []}, fn segments, {acc, ids} ->
+      Enum.reduce(own_tags(item), {acc, []}, fn segments, {acc, ids} ->
         {acc, id} = ensure_path(segments, acc)
         {acc, if(id, do: [id | ids], else: ids)}
       end)
@@ -608,6 +618,18 @@ defmodule Marskal.Imports.TaskpaperAdapter do
         value -> Map.put(extras, String.replace(name, "-", "_"), value || "true")
       end
     end)
+    |> put_tag_values(item)
+  end
+
+  # A Marskal tag has no value, so the 1 of `@priority(1)` is kept here.
+  defp put_tag_values(extras, item) do
+    values =
+      for {name, value} <- item.tags,
+          not reserved?(name) and present?(value),
+          into: %{},
+          do: {name, unescape(value)}
+
+    if values == %{}, do: extras, else: Map.put(extras, "tag_values", values)
   end
 
   defp lookup(tags, name) do
@@ -634,12 +656,11 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   end
 
   defp loosen(value) do
-    spaced = space_to_iso(value)
-
-    cond do
-      is_binary(spaced) && Dates.parse_source(spaced, :due_at, "Etc/UTC") -> {:ok, spaced}
-      clock = clock_time(value) -> {:ok, clock}
-      true -> :error
+    [space_to_iso(value), clock_time(value)]
+    |> Enum.find(&Dates.parse_source(&1, :due_at, "Etc/UTC"))
+    |> case do
+      nil -> :error
+      text -> {:ok, text}
     end
   end
 
@@ -729,14 +750,6 @@ defmodule Marskal.Imports.TaskpaperAdapter do
       |> Enum.count(&(String.trim(&1) != ""))
 
     %{acc | skipped: acc.skipped + extra}
-  end
-
-  defp count!(acc) do
-    if acc.count >= acc.limits.records do
-      raise ArgumentError, "This outline has too many items."
-    else
-      %{acc | count: acc.count + 1}
-    end
   end
 
   defp blank_title(text) do

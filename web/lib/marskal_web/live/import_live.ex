@@ -604,7 +604,7 @@ defmodule MarskalWeb.ImportLive do
 
   defp preview_note(%{source: "taskpaper"}) do
     gettext(
-      "A project named Inbox is the inbox. A task with nothing above it stays out of the inbox. When that task has tasks under it, it comes in as a project and those tasks stay nested under it. A colon line with @folder, or one that holds projects and no tasks, is a folder. Done is @done, dropped is @dropped, and a flag is @flagged. Dates, a URL, tags, and a repeat this outline can say come across. An OmniFocus context comes across as a tag. A project inside a project is filed beside it. Importing this file again updates the same items, except where you changed the same thing here."
+      "Lines that end with a colon become projects, and so do tasks that have other tasks under them. A project that only holds other projects becomes a folder. Tasks under a project named Inbox go to your Inbox, and tasks outside any project go to No project. Tags, dates, links, and repeats come along. If you import this file again, Marskal updates the same items, except where you have changed the same thing in Marskal. Items you have deleted in Marskal come back."
     )
   end
 

@@ -30,6 +30,37 @@ defmodule Marskal.Imports.TaskpaperAdapterTest do
     assert [_, _] = graph.tasks |> Enum.map(& &1.source_id) |> Enum.uniq()
   end
 
+  test "lines under same-titled parents are all kept" do
+    graph =
+      TaskpaperAdapter.parse("""
+      - Trip
+      \t- Day
+      \t\t- Pack
+      \t\t- Drive
+      \t- Day
+      \t\t- Pack
+      \t\t- Drive
+      """)
+
+    assert Enum.map(graph.tasks, & &1.title) == ~w(Day Pack Drive Day Pack Drive)
+    assert [_, _, _, _, _, _] = Enum.uniq_by(graph.tasks, & &1.source_id)
+
+    [day, _, _, other_day, _, _] = graph.tasks
+
+    for id <- [day.source_id, other_day.source_id] do
+      under = Enum.filter(graph.tasks, &(&1.parent_source_id == id))
+      assert Enum.map(under, & &1.title) == ~w(Pack Drive)
+    end
+  end
+
+  test "same-titled projects, written with a colon or a dash, are all kept" do
+    graph = TaskpaperAdapter.parse("Work:\n\t- Call\nWork:\n\t- Call\n- Work\n\t- Call\n")
+
+    projects = Enum.map(graph.projects, & &1.source_id)
+    assert [_, _, _] = Enum.uniq(projects)
+    assert Enum.map(graph.tasks, & &1.project_source_id) == projects
+  end
+
   test "inbox, no project, and Archive" do
     graph =
       TaskpaperAdapter.parse("""
@@ -159,6 +190,54 @@ defmodule Marskal.Imports.TaskpaperAdapterTest do
     assert task.resolved_at == nil
     assert {:unread_value, "Due", "sometime"} in task.problems
     assert {:unread_value, "Done", "nope"} in task.problems
+  end
+
+  test "a day that does not exist is a problem, with a time or without" do
+    graph =
+      TaskpaperAdapter.parse("""
+      - Day @due(2026-02-30)
+      - Hour @due(2026-02-30 5pm)
+      - Minute @due(2026-02-30 17:00)
+      """)
+
+    for task <- graph.tasks do
+      assert task.due == nil
+      assert [{:unread_value, "Due", "2026-02-30" <> _}] = task.problems
+    end
+  end
+
+  test "the value of a tag is kept in extras" do
+    graph = TaskpaperAdapter.parse("- Call @priority(1) @today @estimate(2h)\n")
+
+    assert task(graph, "Call").extras == %{
+             "estimate" => "2h",
+             "tag_values" => %{"priority" => "1"}
+           }
+
+    assert Enum.map(graph.tags, & &1.name) == ["priority", "today"]
+  end
+
+  test "what a folder cannot hold is listed" do
+    graph =
+      TaskpaperAdapter.parse("""
+      Area: @folder @due(2026-10-21) @start(2026-10-20) @flagged @context(Home) @parallel(true)
+      \tA note
+      \tOne:
+      Plain: @folder @dropped @id(f1)
+      """)
+
+    assert [area, plain] = graph.folders
+    assert area.problems == ["notes", "defer", "due", "flagged", "tags"]
+    assert plain.problems == []
+    assert plain.dropped
+    assert graph.tags == []
+  end
+
+  test "a name inside a sentence stays in the title, and is a tag" do
+    graph = TaskpaperAdapter.parse("- Talk to @Anna about it @due(2026-10-21)\n")
+    task = task(graph, "Talk to @Anna about it")
+    assert task.due == "2026-10-21"
+    assert Enum.map(graph.tags, & &1.name) == ["Anna"]
   end
 
   test "a task with tasks under it, and nothing above it, is a project" do
