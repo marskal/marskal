@@ -140,7 +140,8 @@ defmodule Marskal.Imports.Applier do
   defp graph_for(%{source: "todoist"} = batch), do: TodoistAdapter.parse(batch.payload)
   defp graph_for(%{source: "trello"} = batch), do: TrelloAdapter.parse(batch.payload)
 
-  defp graph_for(%{source: "taskpaper"} = batch), do: TaskpaperAdapter.parse(batch.payload)
+  defp graph_for(%{source: "taskpaper"} = batch),
+    do: TaskpaperAdapter.parse(batch.payload, kind_of: Imports.kind_of(batch))
 
   defp graph_for(batch), do: OmnifocusAdapter.parse(batch.payload, filename: batch.filename)
 
@@ -535,6 +536,7 @@ defmodule Marskal.Imports.Applier do
       :project
       |> merged(Projects.Project.update_changeset(project, desired))
       |> keep_unsaid(:project, batch, base)
+      |> keep_unread(node, base)
 
     {patch, kept} = Merge.fields(:project, base, Merge.snapshot(:project, project), incoming)
 
@@ -790,6 +792,7 @@ defmodule Marskal.Imports.Applier do
       merged(:task, Tasks.Task.update_changeset(task, desired))
       |> Map.merge(Map.take(desired, ["parent_id", "section_id"]))
       |> keep_unsaid(:task, batch, base)
+      |> keep_unread(node, base)
 
     {patch, kept} = Merge.fields(:task, base, Merge.snapshot(:task, task), incoming)
     patch = series_dates(task, patch)
@@ -840,6 +843,10 @@ defmodule Marskal.Imports.Applier do
   end
 
   defp keep_unsaid(incoming, _kind, _batch, _base), do: incoming
+
+  # A value that could not be read does not clear the one from before.
+  defp keep_unread(incoming, node, base),
+    do: Map.merge(incoming, Map.take(base, node.unread))
 
   # A parent the user has since put under the task stays where it is.
   defp placeable(_user, _task, %{"parent_id" => nil} = patch, kept), do: {patch, kept}

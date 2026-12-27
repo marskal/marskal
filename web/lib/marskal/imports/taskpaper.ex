@@ -12,6 +12,8 @@ defmodule Marskal.Imports.Taskpaper do
   and `,` are escaped in a value. The tags at the end of a line are taken
   out of its text; one inside a sentence is read and stays there too. A
   leading `\\` keeps a note that would otherwise be a task or a project.
+  Tags on the item's own line are its `tags`, and those in its notes are
+  its `note_tags`.
   TaskPaper has no escape for `@`, so a word joiner (U+2060) before one
   keeps it from being a tag; reading drops the joiner.
   """
@@ -21,7 +23,7 @@ defmodule Marskal.Imports.Taskpaper do
 
   @outline "This file is not a TaskPaper outline. A task starts with a dash, and a project ends with a colon."
 
-  defstruct type: :task, text: "", notes: "", tags: [], children: [], depth: 0
+  defstruct type: :task, text: "", notes: "", tags: [], note_tags: [], children: [], depth: 0
 
   @doc "Whether the first lines hold a task or a project. Invalid UTF-8 does not."
   def outline?(bytes) when is_binary(bytes) do
@@ -44,7 +46,7 @@ defmodule Marskal.Imports.Taskpaper do
   """
   def parse(text, max \\ :infinity) when is_binary(text) do
     if String.valid?(text) do
-      acc = %{items: [], open: [], notes: %{}, count: 0, skipped: 0, max: max}
+      acc = %{items: [], open: [], notes: %{}, blanks: 0, last: 0, count: 0, skipped: 0, max: max}
       acc = text |> strip_bom() |> lines() |> Enum.reduce(acc, &consume/2)
 
       if acc.items == [] do
@@ -61,7 +63,7 @@ defmodule Marskal.Imports.Taskpaper do
     {depth, content} = indent(line)
 
     if String.trim(content) == "" do
-      attach_blank(acc)
+      %{acc | blanks: acc.blanks + 1}
     else
       case classify(content) do
         {:note, text, tags} -> attach_note(acc, depth, text, tags)
@@ -70,35 +72,41 @@ defmodule Marskal.Imports.Taskpaper do
     end
   end
 
-  defp attach_blank(%{count: 0} = acc), do: acc
-  defp attach_blank(acc), do: add_note(acc, acc.count, "", [])
-
   defp add_item(%{count: count, max: max}, _type, _text, _tags, _depth) when count >= max,
     do: raise(ArgumentError, "This outline has too many items.")
 
   # `open` is the items a later note could belong to, newest first: each
   # one shallower than the one before it. The new item hides the rest.
   defp add_item(acc, type, text, tags, depth) do
+    acc = flush_blanks(acc, acc.last)
     id = acc.count + 1
     item = %__MODULE__{type: type, text: text, tags: tags, depth: depth}
     open = Enum.drop_while(acc.open, fn {open_depth, _id} -> open_depth >= depth end)
 
-    %{acc | items: [{id, item} | acc.items], open: [{depth, id} | open], count: id}
+    %{acc | items: [{id, item} | acc.items], open: [{depth, id} | open], count: id, last: id}
   end
 
   defp attach_note(acc, depth, text, tags) do
     case Enum.find(acc.open, fn {open_depth, _id} -> open_depth < depth end) do
-      nil -> %{acc | skipped: acc.skipped + 1}
+      nil -> %{acc | skipped: acc.skipped + 1, blanks: 0}
       {_depth, id} when text == "" -> add_note(acc, id, nil, tags)
-      {_depth, id} -> add_note(acc, id, text, tags)
+      {_depth, id} -> acc |> flush_blanks(id) |> add_note(id, text, tags)
     end
   end
+
+  # Blank lines belong with the note after them, which may be of an item
+  # further up. Before a new item they go with the last note or item.
+  defp flush_blanks(%{blanks: blanks} = acc, id) when blanks == 0 or id == 0,
+    do: %{acc | blanks: 0}
+
+  defp flush_blanks(acc, id),
+    do: flush_blanks(add_note(%{acc | blanks: acc.blanks - 1}, id, "", []), id)
 
   # Lines and tags newest first, until `finish/1`.
   defp add_note(acc, id, text, tags) do
     {texts, tag_lists} = Map.get(acc.notes, id, {[], []})
     texts = if text, do: [text | texts], else: texts
-    %{acc | notes: Map.put(acc.notes, id, {texts, [tags | tag_lists]})}
+    %{acc | notes: Map.put(acc.notes, id, {texts, [tags | tag_lists]}), last: id}
   end
 
   defp finish(acc) do
@@ -106,8 +114,8 @@ defmodule Marskal.Imports.Taskpaper do
     |> Enum.reduce([], fn {id, item}, items ->
       {texts, tag_lists} = Map.get(acc.notes, id, {[], []})
       notes = texts |> Enum.reverse() |> Enum.join("\n") |> String.trim()
-      tags = Enum.concat([item.tags | Enum.reverse(tag_lists)])
-      [%{item | notes: notes, tags: tags} | items]
+      note_tags = tag_lists |> Enum.reverse() |> Enum.concat()
+      [%{item | notes: notes, note_tags: note_tags} | items]
     end)
     |> nest(-1)
     |> elem(0)

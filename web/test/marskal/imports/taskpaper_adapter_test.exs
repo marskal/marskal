@@ -318,6 +318,95 @@ defmodule Marskal.Imports.TaskpaperAdapterTest do
     refute tags["Mac"].source_id in tasks["Business cards?"].tag_source_ids
   end
 
+  test "a tag on the line goes before one in the notes" do
+    graph =
+      TaskpaperAdapter.parse("""
+      - Pay rent @due(2026-10-21) @start(2026-10-20) @done
+      \tmoved from @due(2026-09-01) and @defer(2026-08-01) by @dropped last month
+      - Call
+      \t@due(2026-10-22)
+      """)
+
+    pay = task(graph, "Pay rent")
+    assert pay.due == "2026-10-21"
+    assert pay.defer_until == "2026-10-20"
+    assert pay.state == "done"
+    assert task(graph, "Call").due == "2026-10-22"
+  end
+
+  test "every @tags and @context on an item counts" do
+    graph =
+      TaskpaperAdapter.parse("- Call @tags(Home) @tags(Phone) @context(Mac)\n\t@tags(Later)\n")
+
+    assert Enum.map(graph.tags, & &1.name) == ~w(Home Phone Later Mac)
+    assert [_, _, _, _] = task(graph, "Call").tag_source_ids
+  end
+
+  test "only the first line with an @id has it" do
+    graph =
+      TaskpaperAdapter.parse("""
+      Work: @id(1)
+      \t- Kitchen @id(1)
+      \t\t- Pack
+      \t- Bedroom @id(1)
+      \t\t- Pack
+      """)
+
+    assert [%{source_id: "1"}] = graph.projects
+    assert Enum.map(graph.tasks, & &1.title) == ~w(Kitchen Pack Bedroom Pack)
+    ids = Enum.map(graph.tasks, & &1.source_id)
+    assert Enum.uniq(["1" | ids]) == ["1" | ids]
+    [kitchen, in_kitchen, bedroom, in_bedroom] = graph.tasks
+    assert in_kitchen.parent_source_id == kitchen.source_id
+    assert in_bedroom.parent_source_id == bedroom.source_id
+  end
+
+  test "an @id that reads as a tag's or a line's own id does not count" do
+    graph = TaskpaperAdapter.parse("- A @id(problem) @home\n- B @id(tag:root:home)\n")
+    assert ["line:" <> _, "line:" <> _] = Enum.map(graph.tasks, & &1.source_id)
+  end
+
+  test "nested projects rank after the one they were in, and an Inbox in a folder is the inbox" do
+    graph =
+      TaskpaperAdapter.parse("""
+      A:
+      B:
+      C:
+      \t- task
+      \tInner:
+      Area: @folder
+      \t- Inbox
+      \t\t- Buy milk
+      """)
+
+    by_rank = Enum.sort_by(graph.projects ++ graph.folders, & &1.rank)
+    assert Enum.map(by_rank, &Map.get(&1, :title, Map.get(&1, :name))) == ~w(A B C Inner Area)
+    assert task(graph, "Buy milk").inbox
+  end
+
+  test "a line keeps the kind of the record its id has" do
+    kinds = %{"t" => :task, "p" => :project, "f" => :folder}
+
+    graph =
+      TaskpaperAdapter.parse(
+        """
+        Bag: @folder
+        \t- Trip @id(t)
+        \t\t- Pack
+        - Work @id(p)
+        Area: @id(f)
+        \t- Loose
+        """,
+        kind_of: &kinds[&1]
+      )
+
+    assert Enum.map(graph.folders, & &1.name) == ~w(Bag Area)
+    assert Enum.map(graph.projects, & &1.title) == ["Work"]
+    assert Enum.map(graph.tasks, & &1.title) == ~w(Trip Pack Loose)
+    assert Enum.all?(graph.tasks, & &1.inbox)
+    assert task(graph, "Pack").parent_source_id == "t"
+  end
+
   test "refuses an outline over the record limit" do
     assert_raise ArgumentError, "This outline has too many items.", fn ->
       TaskpaperAdapter.parse("- A\n- B\n", limits: %Limits{records: 1})

@@ -25,7 +25,8 @@ defmodule Marskal.Imports.Parser do
         preview(batch, TrelloAdapter.parse(batch.payload))
 
       batch.source == "taskpaper" ->
-        preview(batch, TaskpaperAdapter.parse(batch.payload))
+        kind_of = Marskal.Imports.kind_of(batch)
+        preview(batch, TaskpaperAdapter.parse(batch.payload, kind_of: kind_of))
 
       true ->
         preview(batch, OmnifocusAdapter.parse(batch.payload, filename: batch.filename))

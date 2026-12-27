@@ -55,7 +55,17 @@ defmodule Marskal.Imports.TaskpaperTest do
 
     {[task], 0} = Taskpaper.parse("- Call\n\tAsk @Bob first\n\tthen @home\n\t@due(2026-10-21)\n")
     assert task.notes == "Ask @Bob first\nthen"
-    assert task.tags == [{"Bob", nil}, {"home", nil}, {"due", "2026-10-21"}]
+    assert task.tags == []
+    assert task.note_tags == [{"Bob", nil}, {"home", nil}, {"due", "2026-10-21"}]
+  end
+
+  test "blank lines go with the note after them, also past a child" do
+    {[work], 0} = Taskpaper.parse("Work:\n\t- A\n\n\tFirst\n\n\n\tSecond\n\n\t- B\n\tThird\n")
+    assert work.notes == "First\n\n\nSecond\n\nThird"
+    assert Enum.map(work.children, & &1.notes) == ["", ""]
+
+    {[work], 0} = Taskpaper.parse("\n\nWork:\n\tFirst\n\n\t- A\n\tSecond\n\n")
+    assert work.notes == "First\n\nSecond"
   end
 
   test "a tag ends at a space or the end of the line" do

@@ -275,11 +275,18 @@ TaskPaper is the last format it is said to look like.
   a sentence counts as well, and stays in the text: "Talk to @Anna about
   it" keeps its words. A tag ends at a space or at the end of the line,
   so `@done,` is text.
-- `@id` is the source id. A line without one is identified by its kind,
-  its title, and the titles above it, each with which of its same-titled
+- A tag on the item's own line goes before the same one in its notes, where
+  it may only be mentioned. Every `@tags` and `@context` counts.
+- `@id` is the source id. Only the first line with an id has it; a copy of
+  that line is identified as one without. A line without one is identified
+  by its title and the titles above it, each with which of its same-titled
   siblings it is, so adding a line elsewhere does not move it to another
-  record, and two groups of one name keep their own tasks. A renamed line
-  without `@id` is a new record.
+  record, and two groups of one name keep their own tasks. Under a line
+  with `@id` that path starts at the id, so renaming the line keeps what is
+  under it. A renamed line without `@id` is a new record.
+- A line that is already a task, project, or folder in Marskal stays that
+  kind, by `@id` or by its titles. A linked task that gets subtasks is not
+  made a project beside the task, which the shape of the file alone would do.
 - An id that is one of this user's tasks, projects,
   or folders links that record. The
   first link takes the record as it is now as the base: an unchanged file
@@ -289,7 +296,8 @@ TaskPaper is the last format it is said to look like.
   section, so an import leaves both alone.
 - `@repeat-rule` and the OmniFocus repeat parameters are read by
   `Imports.OmnifocusRecurrence`.
-- A date or URL that cannot be read is tagged Unread value. A line with
+- A date or URL that cannot be read is tagged Unread value, and leaves the
+  one Marskal has. A line with
   nothing above it to belong to is left out. A project named Archive is a
   project. TaskPaper has no escape for `@`, so an `@` in a title or a note
   that would read as a tag may be written with a word joiner (U+2060)
