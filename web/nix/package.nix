@@ -39,7 +39,7 @@ let
   pname = "marskal";
   version = "0.7.0";
 
-  depsHash = "sha256-O4pALMxdLgbKJu5HMysLwThPB9rk5LL83/am/xGFueY=";
+  depsHash = "sha256-/pRlBcw62XgPTByS+diotF+XaWPopuPi9zLk74cKqW8=";
 
   src = lib.fileset.toSource {
     root = ../.;
