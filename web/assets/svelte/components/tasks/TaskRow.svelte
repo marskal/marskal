@@ -9,6 +9,7 @@
   // does the same. The list (TaskList.svelte) marks the selected row.
   import { ChevronDown, ChevronRight, Square, SquareCheckBig, SquareOff } from "@lucide/svelte"
   import type { Attachment } from "svelte/attachments"
+  import { taskMenu } from "../../lib/task_menu.svelte"
   import { t } from "../../lib/text"
   import UrlLink from "../../shell/inspector/UrlLink.svelte"
   import Notes from "../Notes.svelte"
@@ -70,6 +71,7 @@
     resolved && "is-resolved",
     dragging && "is-dragging",
     carried && "is-carried",
+    taskMenu.open?.row.id === row.id && "has-menu",
   ]}
   style:--depth={depth > 0 ? depth : null}
   data-depth={nested ? depth : undefined}
@@ -205,7 +207,7 @@
   /* One highlight for the current row, however it was reached: a click
      selects it, and so do the keys (ADR 0031). Where the keys only move
      focus, the focused row takes the same tint. */
-  .task-row:is(.is-selected, :has(button.select:focus-visible)) {
+  .task-row:is(.is-selected, .has-menu, :has(button.select:focus-visible)) {
     background: var(--accent-tint);
   }
 

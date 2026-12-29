@@ -5,6 +5,7 @@
   // The title is the card's focus stop; the board's keys work from it.
   import { ChevronDown, ChevronRight, Square, SquareCheckBig, SquareOff } from "@lucide/svelte"
   import type { Attachment } from "svelte/attachments"
+  import { taskMenu } from "../../lib/task_menu.svelte"
   import { nt, t } from "../../lib/text"
   import UrlLink from "../../shell/inspector/UrlLink.svelte"
   import { collapsed } from "../tasks/collapsed.svelte"
@@ -46,6 +47,7 @@
     row.state !== "to_do" && "is-resolved",
     row.state === "done" && "is-done",
     dragging && "is-dragging",
+    taskMenu.open?.row.id === row.id && "has-menu",
   ]}
   data-inspect-type="task"
   data-inspect-id={row.id}
@@ -122,7 +124,7 @@
     border-color: var(--border-strong);
   }
 
-  .board-card:is(.is-selected, :has(.card-head button.select:focus-visible)) {
+  .board-card:is(.is-selected, .has-menu, :has(.card-head button.select:focus-visible)) {
     border-color: var(--accent);
     background: var(--accent-tint);
   }

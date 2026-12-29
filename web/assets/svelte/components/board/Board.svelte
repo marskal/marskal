@@ -31,6 +31,7 @@
   import { draggedOf, dragData } from "../../lib/drag"
   import { boardBinding, sequences, sequenceWait, typing, type BoardAction, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
+  import { openTaskMenu } from "../../lib/task_menu.svelte"
   import { t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
   import type { SharedProps } from "../../lib/types"
@@ -258,6 +259,10 @@
     if (result.ok) toast("info", t("Dropped “%{title}”.", { title: row.title }))
   }
 
+  function flag(row: Row) {
+    writes.setFlag(row, !row.own_flag)
+  }
+
   /** Moves a card into `column` (Backlog or a section), right after `after_id` (null: first). */
   function moveTo(row: Row, column: Column, after_id: string | null) {
     const from = cardColumn(row.id)
@@ -297,6 +302,10 @@
     const index = column.cards.findIndex((card) => card.row.id === row.id)
     if (by === -1 && index > 0) moveTo(row, column, column.cards[index - 2]?.row.id ?? null)
     if (by === 1 && index < column.cards.length - 1) moveTo(row, column, column.cards[index + 1]!.row.id)
+  }
+
+  function oncontextmenu(event: MouseEvent) {
+    openTaskMenu(event, findRow, { check, flag, drop })
   }
 
   // --- Keys ---------------------------------------------------------------------
@@ -428,7 +437,7 @@
         vertical(el, "move-next")
         return drop(row)
       case "flag":
-        return writes.setFlag(row, !row.own_flag)
+        return flag(row)
       case "new-below":
       case "new-above":
         return openNewCard(row, name === "new-below" ? "below" : "above")
@@ -677,7 +686,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={root} id={boardId} class="board" {onkeydown}>
+<div bind:this={root} id={boardId} class="board" {onkeydown} {oncontextmenu}>
   {#each columns as column (column.key)}
     {#if column.kind === "done"}
       <div class="board-column board-column--add">

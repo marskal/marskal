@@ -36,6 +36,7 @@
   import { endDraft, startDraft, type Draft, type DraftPlace } from "../../lib/draft.svelte"
   import { binding, focusNew, outlineOnly, sequences, sequenceWait, typing, type Action, type Keymap, type Prefix } from "../../lib/keymap"
   import { inspect } from "../../lib/shell"
+  import { openTaskMenu } from "../../lib/task_menu.svelte"
   import { t } from "../../lib/text"
   import { toast } from "../../lib/toast.svelte"
   import type { SharedProps } from "../../lib/types"
@@ -359,6 +360,10 @@
     const { below } = neighbors(row)
     if (below) move(row, { parent_id: row.parent_id, after_id: below.row.id }, keyMoveFailed())
     else if (!row.parent_id) oncross?.(row, "down")
+  }
+
+  function oncontextmenu(event: MouseEvent) {
+    openTaskMenu(event, (id) => byId.get(id), { check, flag, drop })
   }
 
   // --- Keys (ADR 0031) -------------------------------------------------------
@@ -757,7 +762,7 @@
   {@render empty?.()}
 {/if}
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-<ul bind:this={list} {id} class="task-list" data-outline={outline || undefined} data-nested={nested || undefined} {onkeydown} {onclick}>
+<ul bind:this={list} {id} class="task-list" data-outline={outline || undefined} data-nested={nested || undefined} {onkeydown} {onclick} {oncontextmenu}>
   {#each shown.rows as item (item.row.id)}
     {@const row = item.row}
     {@const drop = indicator?.id === row.id ? indicator.instruction : null}

@@ -81,6 +81,7 @@ are the product, so they are recorded here.
 | New task below | `n` | `o` |
 | New task above | | `O` |
 | Edit in the inspector | Enter | |
+| Open the task menu | Shift-F10, or the menu key | |
 | Go to the list | Down, or Escape in an add field | `j` |
 | Go to the sidebar, from a top row | Left | `h` |
 | Back from the sidebar | Right | `l` |
@@ -125,6 +126,19 @@ ADR 0041 adds a board layout and section headings to the project page.
   it too. Up and Down go on between a heading and the outlines around it.
 - `s` adds a section on any project page. In list layout each heading's
   outline keeps the outline keys, `H` and `L` included.
+
+### The task menu (2026-12-29)
+
+- A right-click on a task row or a board card opens a menu of our own:
+  Copy link, and the row's check, flag, and drop. Shift-F10, or the menu
+  key, opens it on the focused row, below its title.
+- Copy link copies `/tasks/<id>`, which opens the task wherever it is by
+  then, not the address of the page it was copied from.
+- In the menu, Up, Down, Home, and End move, Enter chooses, and Escape
+  closes it and returns to the row.
+- The browser's own menu stays for a link or a field in the row, and
+  for Shift with a right-click. It stays for touch, where a long press
+  drags the row.
 
 ## Consequences
 

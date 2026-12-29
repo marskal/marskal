@@ -1,0 +1,4 @@
+component: Web
+kind: Added
+body: Right-clicking a task in a list or on a board opens a menu where you can copy a link to the task, mark it as done, flag it, or drop it. Shift-F10 opens the menu for the task you have selected with the keyboard. Hold Shift while you right-click to get your browser's own menu.
+time: 2026-12-29T12:00:00.000000+01:00

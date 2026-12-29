@@ -182,6 +182,11 @@ msgstr ""
 
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
+msgid "Actions for “%{title}”"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
 msgid "Activate"
 msgstr ""
 
@@ -404,6 +409,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Contents of %{name}"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Copy link"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -1569,6 +1579,11 @@ msgstr ""
 msgid "Open tasks flagged by themselves or by their project."
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Open the task menu"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/security.ex
 #, elixir-autogen, elixir-format
 msgid "Other browsers signed in as you are signed out."
@@ -1727,6 +1742,11 @@ msgstr ""
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Remove %{tag}"
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "Remove flag"
 msgstr ""
 
 #: lib/marskal_web/client_text.ex
@@ -2139,11 +2159,21 @@ msgstr ""
 msgid "The inbox is empty"
 msgstr ""
 
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "The link could not be copied. Your browser may be blocking access to the clipboard."
+msgstr ""
+
 #: lib/marskal_web/controllers/user_session_controller.ex
 #: lib/marskal_web/live/user_live/confirmation.ex
 #: lib/marskal_web/live/user_live/reset_password.ex
 #, elixir-autogen, elixir-format
 msgid "The link is invalid or it has expired."
+msgstr ""
+
+#: lib/marskal_web/client_text.ex
+#, elixir-autogen, elixir-format
+msgid "The link to the task was copied."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/check_email.ex

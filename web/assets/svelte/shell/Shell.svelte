@@ -19,6 +19,7 @@
   import QuickCapture from "./QuickCapture.svelte"
   import Sidebar from "./Sidebar.svelte"
   import SidebarResizer from "./SidebarResizer.svelte"
+  import TaskMenu from "./TaskMenu.svelte"
   import ThemeToggle from "./ThemeToggle.svelte"
   import Toasts from "./Toasts.svelte"
   import Updated from "./Updated.svelte"
@@ -250,5 +251,6 @@
   {#if current.nav !== "inbox"}<QuickCapture />{/if}
 </div>
 
+<TaskMenu />
 <Toasts />
 <Updated />
