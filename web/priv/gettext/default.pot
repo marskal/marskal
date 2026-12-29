@@ -61,6 +61,13 @@ msgid_plural "%{count} items in the Inbox. Clear them before you review?"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "1 line was left out."
+msgid_plural "%{count} lines were left out."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "1 minute"
@@ -294,7 +301,7 @@ msgstr ""
 
 #: lib/marskal_web/live/import_live.ex
 #, elixir-autogen, elixir-format
-msgid "Bring your tasks in from Todoist, from an OmniFocus backup, or from a Trello board."
+msgid "Bring your tasks in from Todoist, an OmniFocus backup, a Trello board, or a TaskPaper outline."
 msgstr ""
 
 #: lib/marskal_web/live/user_live/settings.ex
@@ -1144,6 +1151,11 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Lines that end with a colon become projects, and so do tasks that have other tasks under them. A project that only holds other projects becomes a folder. Tasks under a project named Inbox go to your Inbox, and tasks outside any project go to No project. Tags, dates, links, and repeats come along. If you import this file again, Marskal updates the same items, except where you have changed the same thing in Marskal. Items you have deleted in Marskal come back."
+msgstr ""
+
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "List"
@@ -1695,6 +1707,12 @@ msgstr ""
 msgid "Reading the Trello board…"
 msgstr ""
 
+#: lib/marskal_web/controllers/import_batch_controller.ex
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reading the outline…"
+msgstr ""
+
 #: lib/marskal_web/live/user_live/registration.ex
 #, elixir-autogen, elixir-format
 msgid "Register"
@@ -2046,6 +2064,11 @@ msgstr ""
 msgid "Task"
 msgstr ""
 
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "TaskPaper"
+msgstr ""
+
 #: lib/marskal_web/client_text.ex
 #, elixir-autogen, elixir-format
 msgid "Tasks you move out of the inbox show up here until they are done."
@@ -2294,6 +2317,16 @@ msgstr ""
 
 #: lib/marskal_web/live/import_live.ex
 #, elixir-autogen, elixir-format
+msgid "Upload a TaskPaper file"
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
+msgid "Upload a TaskPaper outline. A project ends with a colon, and a task starts with a dash. OmniFocus writes a project as a task with its tasks indented under it, and that comes in as a project. Any other line is a note."
+msgstr ""
+
+#: lib/marskal_web/live/import_live.ex
+#, elixir-autogen, elixir-format
 msgid "Upload a Trello board"
 msgstr ""
 
@@ -2440,7 +2473,7 @@ msgstr ""
 
 #: lib/marskal_web/live/import_live.ex
 #, elixir-autogen, elixir-format
-msgid "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup or a Trello board."
+msgid "You have not imported anything yet. Import from Todoist, or upload an OmniFocus backup, a Trello board, or a TaskPaper file."
 msgstr ""
 
 #: lib/marskal_web/controllers/user_session_controller.ex

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections); amended 2026-12-16 (Trello); amended 2026-12-19 (upload format)
+Accepted; amended 2026-10-04 (re-import updates); amended 2026-10-07 (import problems); amended 2026-10-09 (Todoist repeats); amended 2026-10-16 (OmniFocus repeats); amended 2026-12-16 (sections); amended 2026-12-16 (Trello); amended 2026-12-19 (upload format); amended 2026-12-19 (TaskPaper)
 
 The framework stands and is ported to Elixir ([ADR 0016](0016-elixir-phoenix-web.md)):
 `Imports.Graph`, `Imports.OmnifocusAdapter`, and Oban jobs in place of Active
@@ -236,9 +236,84 @@ read as another, and could only fail with an error that named them all.
 - `Marskal.Imports.upload_formats/0` lists the formats. A new file format
   adds its key there, an upload page, and its own message in the parser.
 
+### TaskPaper (amended 2026-12-19)
+
+TaskPaper's plain-text outline is an interchange file that several other
+task tools read and write, OmniFocus's "Copy as TaskPaper" among them. Marskal
+imports that file through the same adapter path, uploaded as TaskPaper
+on its own page (see Upload format). Writing the outline back out is a
+later change.
+
+Reading the outline into items, notes, and tags is a library of our own,
+[`taskpaper`](https://github.com/marskal/taskpaper_ex), and writing one goes
+there too. It knows nothing of Marskal: what a tag, a folder, or an Inbox
+means here stays in the adapter.
+
+**Import** (`Marskal.Imports.TaskpaperAdapter`). A file is this format
+when it is UTF-8 text with a task or project line among its first lines;
+its name does not count. A task starts with a dash (or `*` or `+`, which
+TaskPaper takes too), a project ends with a colon, and any other line is
+a note. Indentation is compared with the lines around it, a tab being
+four columns, so a file indented by two spaces nests as well. There is
+no formal specification; where this differs from the OmniFocus
+reference, TaskPaper's own parser (`birch-outline`) decides. Almost any
+text has such a line, so when a file uploaded as another format fails,
+TaskPaper is the last format it is said to look like.
+
+- A project named Inbox is the inbox. A task with no project is No project.
+  OmniFocus writes a project as a task line, with its tasks indented under
+  it. A task line that has tasks under it, and is not already inside a
+  project or a task, is a project. The tasks under it stay tasks, so a
+  group stays nested. A colon line tagged `@folder`, or one that contains
+  projects and no tasks of its own, is a project folder. A project inside
+  another project is filed in the same folder, and the item is tagged
+  Nested project. A task of a folder comes in through the inbox, unless
+  that task has tasks under it, in which case it is a project in the
+  folder. A folder keeps its name and `@dropped`; the preview lists
+  notes, dates, tags, and anything else on one as left out.
+- `@done` and `@dropped` are Done and Dropped. `@due`, `@defer` (and
+  `@start`), and `@planned` are those dates. `@defer` with no date defers
+  indefinitely. `@flagged` is the flag. `@url` is the URL. `@tags` and
+  `@context` are the item's own tags. `Parent : Child` is nesting. Any
+  other tag is one too, and a value it has is kept in `extras`.
+- Tags at the end of a line are taken out of the title or note. One inside
+  a sentence counts as well, and stays in the text: "Talk to @Anna about
+  it" keeps its words. A tag ends at a space or at the end of the line,
+  so `@done,` is text.
+- A tag on the item's own line goes before the same one in its notes, where
+  it may only be mentioned. Every `@tags` and `@context` counts.
+- `@id` is the source id. Only the first line with an id has it; a copy of
+  that line is identified as one without. A line without one is identified
+  by its title and the titles above it, each with which of its same-titled
+  siblings it is, so adding a line elsewhere does not move it to another
+  record, and two groups of one name keep their own tasks. Under a line
+  with `@id` that path starts at the id, so renaming the line keeps what is
+  under it. A renamed line without `@id` is a new record.
+- A line that is already a task, project, or folder in Marskal stays that
+  kind, by `@id` or by its titles. A linked task that gets subtasks is not
+  made a project beside the task, which the shape of the file alone would do.
+- An id that is one of this user's tasks, projects,
+  or folders links that record. The
+  first link takes the record as it is now as the base: an unchanged file
+  writes nothing, and a changed one writes the file. Importing again is the
+  usual three-way merge. A deleted record stays deleted, and the file
+  creates a new one. An outline cannot say a project's layout or a task's
+  section, so an import leaves both alone.
+- `@repeat-rule` and the OmniFocus repeat parameters are read by
+  `Imports.OmnifocusRecurrence`.
+- A date or URL that cannot be read is tagged Unread value, and leaves the
+  one Marskal has. A line with
+  nothing above it to belong to is left out. A project named Archive is a
+  project. TaskPaper has no escape for `@`, so an `@` in a title or a note
+  that would read as a tag may be written with a word joiner (U+2060)
+  before it. Import drops the joiner. Blank lines that only separate
+  paragraphs are kept inside a note and dropped at its ends.
+
 ## Consequences
 
-- New sources add an adapter + sniff, not new controllers.
+- New sources add an adapter + sniff, not new controllers. TaskPaper is one
+  outline interchange, for tools that read or write it; a richer source
+  still adds an adapter.
 - `extras` keeps unmapped values for inspection, not for backfill. The payload
   is gone after apply, so a value is only as complete as what the adapter
   stored. OmniFocus tag definitions, for one, were never stored. Before

@@ -114,6 +114,7 @@ defmodule MarskalWeb.Router do
       live "/imports", ImportLive, :index
       live "/imports/new", ImportLive, :new
       live "/imports/trello", ImportLive, :trello
+      live "/imports/taskpaper", ImportLive, :taskpaper
       live "/imports/:id", ImportLive, :show
       live "/device", DeviceLive, :verify
       live "/device/done", DeviceLive, :done

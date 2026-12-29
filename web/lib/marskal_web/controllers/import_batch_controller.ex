@@ -11,7 +11,7 @@ defmodule MarskalWeb.ImportBatchController do
     case Imports.ingest_upload(user, payload) do
       {:ok, batch} ->
         conn
-        |> put_flash(:info, "Reading backup…")
+        |> put_flash(:info, reading_flash(batch))
         |> redirect(to: ~p"/imports/#{batch.id}")
 
       {:error, message} ->
@@ -21,7 +21,11 @@ defmodule MarskalWeb.ImportBatchController do
     end
   end
 
+  defp reading_flash(%{source: "taskpaper"}), do: gettext("Reading the outline…")
+  defp reading_flash(_batch), do: "Reading backup…"
+
   defp upload_page(%{"format" => "trello"}), do: ~p"/imports/trello"
+  defp upload_page(%{"format" => "taskpaper"}), do: ~p"/imports/taskpaper"
   defp upload_page(%{"format" => "omnifocus"}), do: ~p"/imports/new"
   defp upload_page(_payload), do: ~p"/imports"
 

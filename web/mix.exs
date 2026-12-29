@@ -55,6 +55,7 @@ defmodule Marskal.MixProject do
       {:mdex, "~> 0.16"},
       {:mdex_native, "~> 0.5"},
       {:lucide_icons, "~> 2.4"},
+      {:taskpaper, "~> 0.1.0"},
       {:tz, "~> 0.28"},
       {:ex_cldr_dates_times, "~> 2.25"},
       {:phoenix_live_dashboard, "~> 0.8"},

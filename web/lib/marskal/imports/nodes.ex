@@ -29,7 +29,9 @@ defmodule Marskal.Imports.ProjectNode do
     # The source's sibling order, shared with the folders beside it.
     rank: 0,
     extras: %{},
-    problems: []
+    problems: [],
+    # Merged fields the source gave a value that could not be read.
+    unread: []
   ]
 end
 
@@ -57,7 +59,9 @@ defmodule Marskal.Imports.TaskNode do
     tag_source_ids: [],
     flagged: false,
     extras: %{},
-    problems: []
+    problems: [],
+    # Merged fields the source gave a value that could not be read.
+    unread: []
   ]
 end
 

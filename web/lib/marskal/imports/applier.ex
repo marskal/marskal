@@ -31,6 +31,7 @@ defmodule Marskal.Imports.Applier do
   alias Marskal.Imports
   alias Marskal.Imports.Merge
   alias Marskal.Imports.OmnifocusAdapter
+  alias Marskal.Imports.TaskpaperAdapter
   alias Marskal.Imports.TodoistAdapter
   alias Marskal.Imports.TrelloAdapter
   alias Marskal.ProjectFolders
@@ -43,6 +44,9 @@ defmodule Marskal.Imports.Applier do
   alias Marskal.Sections.Section
   alias Marskal.Tags
   alias Marskal.Tasks
+
+  # What picks out a task's siblings (`Marskal.Tasks.Outline.group/1`).
+  @group [:parent_id, :inbox, :project_id, :section_id]
 
   @kinds %{"folders" => 0, "projects" => 0, "sections" => 0, "tasks" => 0, "tags" => 0}
 
@@ -76,7 +80,8 @@ defmodule Marskal.Imports.Applier do
         kept_count: 0,
         recreated: 0,
         source_tag_ids: MapSet.new(),
-        existing: existing_items(batch)
+        existing: existing_items(batch),
+        tail: %{}
       }
 
       acc =
@@ -134,6 +139,9 @@ defmodule Marskal.Imports.Applier do
 
   defp graph_for(%{source: "todoist"} = batch), do: TodoistAdapter.parse(batch.payload)
   defp graph_for(%{source: "trello"} = batch), do: TrelloAdapter.parse(batch.payload)
+
+  defp graph_for(%{source: "taskpaper"} = batch),
+    do: TaskpaperAdapter.parse(batch.payload, kind_of: Imports.kind_of(batch))
 
   defp graph_for(batch), do: OmnifocusAdapter.parse(batch.payload, filename: batch.filename)
 
@@ -420,11 +428,15 @@ defmodule Marskal.Imports.Applier do
     do: node.tag_source_ids |> Enum.map(&acc.ids[&1]) |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
   defp apply_folder(batch, node, acc) do
-    with %ImportItem{project_folder_id: id} = item <- Map.get(acc.existing, node.source_id),
-         %ProjectFolder{} = folder <- ProjectFolders.get_folder(batch.user, id) do
-      acc |> put_id(node, id) |> update_folder(batch, node, item, folder)
-    else
-      _ ->
+    case resolve(acc, batch, :folder, node, &ProjectFolders.get_folder/2) do
+      {:update, item, folder} ->
+        acc |> put_id(node, folder.id) |> update_folder(batch, node, item, folder)
+
+      {:adopt, folder} ->
+        acc = adopt(acc, batch, :folder, node, folder, &folder_base/1)
+        update_folder(acc, batch, node, Map.fetch!(acc.existing, node.source_id), folder)
+
+      :insert ->
         {:ok, folder} =
           ProjectFolders.create_folder(
             batch.user,
@@ -475,11 +487,15 @@ defmodule Marskal.Imports.Applier do
   end
 
   defp apply_project(batch, node, acc) do
-    with %ImportItem{project_id: id} = item <- Map.get(acc.existing, node.source_id),
-         %Projects.Project{} = project <- Projects.get_project(batch.user, id) do
-      acc |> put_id(node, id) |> update_project(batch, node, item, project)
-    else
-      _ ->
+    case resolve(acc, batch, :project, node, &Projects.get_project/2) do
+      {:update, item, project} ->
+        acc |> put_id(node, project.id) |> update_project(batch, node, item, project)
+
+      {:adopt, project} ->
+        acc = adopt(acc, batch, :project, node, project, &project_base/1)
+        update_project(acc, batch, node, Map.fetch!(acc.existing, node.source_id), project)
+
+      :insert ->
         {:ok, project} =
           Projects.create_project(
             batch.user,
@@ -514,8 +530,13 @@ defmodule Marskal.Imports.Applier do
   defp update_project(acc, batch, node, item, project) do
     user = batch.user
     desired = project_attrs(node, acc, user)
-    incoming = merged(:project, Projects.Project.update_changeset(project, desired))
     base = item.fields || base_from_feed(:project, project.id)
+
+    incoming =
+      :project
+      |> merged(Projects.Project.update_changeset(project, desired))
+      |> keep_unsaid(:project, batch, base)
+      |> keep_unread(node, base)
 
     {patch, kept} = Merge.fields(:project, base, Merge.snapshot(:project, project), incoming)
 
@@ -606,17 +627,26 @@ defmodule Marskal.Imports.Applier do
   end
 
   defp apply_task(batch, node, acc) do
-    with %ImportItem{task_id: id} = item <- Map.get(acc.existing, node.source_id),
-         %Tasks.Task{} = task <- Tasks.get_task(batch.user, id) do
-      acc |> put_id(node, id) |> update_task(batch, node, item, task)
-    else
-      _ ->
+    case resolve(acc, batch, :task, node, &Tasks.get_task/2) do
+      {:update, item, task} ->
+        acc
+        |> put_id(node, task.id)
+        |> update_task(batch, node, item, task)
+        |> finish_task(batch, task.id)
+
+      {:adopt, task} ->
+        acc = adopt(acc, batch, :task, node, task, &task_base/1)
+        item = Map.fetch!(acc.existing, node.source_id)
+
+        acc
+        |> update_task(batch, node, item, task)
+        |> finish_task(batch, task.id)
+
+      :insert ->
+        attrs = node |> task_attrs(acc, batch.user) |> put_after(batch, acc)
+
         {:ok, task} =
-          Tasks.create_task(
-            batch.user,
-            task_attrs(node, acc, batch.user),
-            Ecto.UUID.generate(version: 7)
-          )
+          Tasks.create_task(batch.user, attrs, Ecto.UUID.generate(version: 7))
 
         tags = tag_all!(batch.user, :task, task.id, source_tags(node, acc))
         base = Merge.snapshot(:task, task) |> Map.put("tag_ids", Enum.sort(tags))
@@ -626,11 +656,13 @@ defmodule Marskal.Imports.Applier do
         |> record!(batch, :task, node, %{task_id: task.id}, base)
         |> put_id(node, task.id)
         |> count(:created, "tasks")
+        |> finish_task(batch, task.id)
     end
   end
 
   # The project wins over a source inbox flag. A project the import did
-  # not create leaves the task in the inbox (ADR 0017).
+  # not create leaves the task in the inbox (ADR 0017). A task the source
+  # places in No project stays there.
   defp task_attrs(node, acc, user) do
     project_id = node.project_source_id && acc.ids[node.project_source_id]
     parent_id = acc.ids[node.parent_source_id]
@@ -640,7 +672,7 @@ defmodule Marskal.Imports.Applier do
       "notes" => node.notes,
       "url" => node.url,
       "flagged" => node.flagged == true,
-      "inbox" => is_nil(project_id),
+      "inbox" => inbox?(node, project_id),
       "project_id" => project_id,
       "parent_id" => parent_id,
       "section_id" => section_id(node, acc, project_id, parent_id),
@@ -658,16 +690,109 @@ defmodule Marskal.Imports.Applier do
     if project_id && acc.sections[id] == project_id, do: id
   end
 
+  defp inbox?(node, project_id) do
+    cond do
+      is_binary(project_id) -> false
+      is_binary(node.project_source_id) -> true
+      node.inbox == false -> false
+      true -> true
+    end
+  end
+
+  # Inbox lists newest first, so a new task lands on top. The previous
+  # sibling keeps a TaskPaper file's order. `tail` is the last task placed
+  # in each sibling group as it is here, not in the file: the user may have
+  # filed or indented a task since.
+  defp put_after(attrs, %{source: "taskpaper"}, acc) do
+    group = Map.new(@group, &{&1, attrs[Atom.to_string(&1)]})
+
+    case Map.get(acc.tail, tail_key(group)) do
+      nil -> attrs
+      id -> Map.put(attrs, "after_id", id)
+    end
+  end
+
+  defp put_after(attrs, _batch, _acc), do: attrs
+
+  defp finish_task(acc, %{source: "taskpaper"} = batch, task_id) do
+    task = Tasks.get_task(batch.user, task_id)
+    %{acc | tail: Map.put(acc.tail, tail_key(task), task_id)}
+  end
+
+  defp finish_task(acc, _batch, _task_id), do: acc
+
+  # A subtask lives where its parent does, so the parent alone is its group.
+  defp tail_key(%{parent_id: id}) when is_binary(id), do: id
+  defp tail_key(task), do: {task.inbox, task.project_id, task.section_id}
+
+  defp resolve(acc, batch, kind, node, get) do
+    case Map.get(acc.existing, node.source_id) do
+      %ImportItem{} = item ->
+        case fetch_linked(Map.get(item, link_field(kind)), get, batch.user) do
+          nil -> :insert
+          record -> {:update, item, record}
+        end
+
+      nil ->
+        adopt_or_insert(batch, node, get)
+    end
+  end
+
+  defp link_field(:task), do: :task_id
+  defp link_field(:project), do: :project_id
+  defp link_field(:folder), do: :project_folder_id
+
+  defp fetch_linked(nil, _get, _user), do: nil
+  defp fetch_linked(id, get, user), do: get.(user, id)
+
+  # A TaskPaper @id that is one of this user's records links it. The first
+  # merge treats the record as it is now as the base, so an unchanged file
+  # writes nothing and a changed one writes the file.
+  defp adopt_or_insert(%{source: "taskpaper"} = batch, node, get) do
+    with {:ok, id} <- Ecto.UUID.cast(node.source_id),
+         %{} = record <- get.(batch.user, id) do
+      {:adopt, record}
+    else
+      _ -> :insert
+    end
+  end
+
+  defp adopt_or_insert(_batch, _node, _get), do: :insert
+
+  defp adopt(acc, batch, kind, node, record, base_fun) do
+    acc
+    |> put_id(node, record.id)
+    |> record!(batch, kind, node, link_ids(kind, record.id), base_fun.(record))
+  end
+
+  defp link_ids(:task, id), do: %{task_id: id}
+  defp link_ids(:project, id), do: %{project_id: id}
+  defp link_ids(:folder, id), do: %{project_folder_id: id}
+
+  defp folder_base(folder), do: Merge.snapshot(:folder, folder)
+
+  defp project_base(project) do
+    tags = live_tag_ids(Tags.ProjectTag, :project_id, project.id)
+    Merge.snapshot(:project, project) |> Map.put("tag_ids", Enum.sort(tags))
+  end
+
+  defp task_base(task) do
+    tags = live_tag_ids(Tags.TaskTag, :task_id, task.id)
+    Merge.snapshot(:task, task) |> Map.put("tag_ids", Enum.sort(tags))
+  end
+
   defp update_task(acc, batch, node, item, task) do
     user = batch.user
     desired = task_attrs(node, acc, user)
+    base = item.fields || base_from_feed(:task, task.id)
+
     # The changeset leaves the outline to `Tasks`, so the parent and the
     # section go in here.
     incoming =
       merged(:task, Tasks.Task.update_changeset(task, desired))
       |> Map.merge(Map.take(desired, ["parent_id", "section_id"]))
-
-    base = item.fields || base_from_feed(:task, task.id)
+      |> keep_unsaid(:task, batch, base)
+      |> keep_unread(node, base)
 
     {patch, kept} = Merge.fields(:task, base, Merge.snapshot(:task, task), incoming)
     patch = series_dates(task, patch)
@@ -704,6 +829,24 @@ defmodule Marskal.Imports.Applier do
     |> store_base!(item, Map.put(incoming, "tag_ids", Enum.sort(tags)))
     |> outcome(node.title, "tasks", patch != %{} or add != [] or remove != [], kept)
   end
+
+  # A TaskPaper outline has no way to say a project's layout or a task's
+  # section, so it leaves both as they were. A task it moves to another
+  # project, or under another task, still leaves its section (ADR 0041).
+  defp keep_unsaid(incoming, :project, %{source: "taskpaper"}, base),
+    do: Map.merge(incoming, Map.take(base, ["layout"]))
+
+  defp keep_unsaid(incoming, :task, %{source: "taskpaper"}, base) do
+    if is_nil(incoming["parent_id"]) and incoming["project_id"] == base["project_id"],
+      do: Map.merge(incoming, Map.take(base, ["section_id"])),
+      else: incoming
+  end
+
+  defp keep_unsaid(incoming, _kind, _batch, _base), do: incoming
+
+  # A value that could not be read does not clear the one from before.
+  defp keep_unread(incoming, node, base),
+    do: Map.merge(incoming, Map.take(base, node.unread))
 
   # A parent the user has since put under the task stays where it is.
   defp placeable(_user, _task, %{"parent_id" => nil} = patch, kept), do: {patch, kept}

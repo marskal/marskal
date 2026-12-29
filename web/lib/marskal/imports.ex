@@ -1,6 +1,7 @@
 defmodule Marskal.Imports do
   @moduledoc """
-  Upload an OmniFocus backup, preview it, and apply it.
+  Upload an OmniFocus backup, a Trello board, or a TaskPaper outline,
+  preview it, and apply it.
 
   Parsing and applying run on the Oban `imports` queue. The upload request
   only stores the file and enqueues the job.
@@ -9,14 +10,26 @@ defmodule Marskal.Imports do
   import Ecto.Query
   alias Marskal.Accounts.User
   alias Marskal.ImportBatch
+  alias Marskal.ImportItem
   alias Marskal.Imports.ApplyJob
   alias Marskal.Imports.BundlePackager
   alias Marskal.Imports.Limits
   alias Marskal.Imports.OmnifocusAdapter
   alias Marskal.Imports.ParseJob
+  alias Marskal.Imports.TaskpaperAdapter
   alias Marskal.Imports.Todoist
   alias Marskal.Imports.TrelloAdapter
+  alias Marskal.ProjectFolders.ProjectFolder
+  alias Marskal.Projects.Project
   alias Marskal.Repo
+  alias Marskal.Tasks.Task
+
+  # What an outline's line can be: its kind, and the link on its import item.
+  @records [
+    {:task, Task, :task_id},
+    {:project, Project, :project_id},
+    {:folder, ProjectFolder, :project_folder_id}
+  ]
 
   def list_batches(%User{} = user) do
     ImportBatch
@@ -36,6 +49,43 @@ defmodule Marskal.Imports do
   end
 
   def load_payload(%ImportBatch{} = batch), do: batch
+
+  @doc """
+  A function from a source id to the kind of the live task, project, or
+  folder it stands for: the one an earlier import from this source made or
+  linked, or the user's own record with that id. Nil when there is none.
+  """
+  def kind_of(%ImportBatch{user_id: user_id, source: source}) do
+    imported =
+      for {kind, schema, link} <- @records,
+          source_id <- Repo.all(live_items(user_id, source, kind, schema, link)),
+          into: %{},
+          do: {source_id, kind}
+
+    fn source_id -> imported[source_id] || own_kind(user_id, source_id) end
+  end
+
+  defp live_items(user_id, source, kind, schema, link) do
+    from i in ImportItem,
+      join: r in ^schema,
+      on: r.id == field(i, ^link) and is_nil(r.discarded_at),
+      where: i.user_id == ^user_id and i.source == ^source and i.kind == ^kind,
+      select: i.source_id
+  end
+
+  defp own_kind(user_id, source_id) do
+    case Ecto.UUID.cast(source_id) do
+      {:ok, id} -> Enum.find_value(@records, &own_kind(user_id, id, &1))
+      :error -> nil
+    end
+  end
+
+  defp own_kind(user_id, id, {kind, schema, _link}) do
+    live =
+      from r in schema, where: r.id == ^id and r.user_id == ^user_id and is_nil(r.discarded_at)
+
+    if Repo.exists?(live), do: kind
+  end
 
   def rate_limited?(%User{} = user) do
     hour_ago = DateTime.add(DateTime.utc_now(:second), -3600, :second)
@@ -94,7 +144,7 @@ defmodule Marskal.Imports do
   The file formats an upload can be: the source of its batch. The user
   picks one, and the parser holds the file to it (ADR 0013).
   """
-  def upload_formats, do: [OmnifocusAdapter.key(), TrelloAdapter.key()]
+  def upload_formats, do: [OmnifocusAdapter.key(), TrelloAdapter.key(), TaskpaperAdapter.key()]
 
   defp upload_format(%{"format" => format}) when is_binary(format) do
     if format in upload_formats(), do: {:ok, format}, else: {:error, choose_format_message()}
@@ -103,7 +153,8 @@ defmodule Marskal.Imports do
   defp upload_format(_params), do: {:error, choose_format_message()}
 
   defp choose_format_message,
-    do: "Choose what to import first: an OmniFocus backup or a Trello board."
+    do:
+      "Choose what to import first: an OmniFocus backup, a Trello board, or a TaskPaper outline."
 
   defp rate_limit_message, do: "Too many imports in the last hour. Try again later."
 
@@ -172,6 +223,7 @@ defmodule Marskal.Imports do
   end
 
   defp read_payload("trello", _params), do: {:error, "Choose a Trello board file to upload."}
+  defp read_payload("taskpaper", _params), do: {:error, "Choose a TaskPaper file to upload."}
   defp read_payload(_format, _params), do: {:error, "Choose an OmniFocus backup to upload."}
 
   defp safe_filename(name, format) do
@@ -181,6 +233,7 @@ defmodule Marskal.Imports do
       cond do
         base != "" -> base
         format == "trello" -> "board.json"
+        format == "taskpaper" -> "outline.taskpaper"
         true -> "OmniFocus.ofocus-backup"
       end
 
