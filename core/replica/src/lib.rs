@@ -32,7 +32,7 @@ pub use model::{
     PerspectiveSection, Placement, Project, ProjectState, Rejection, Section, Series, SeriesKind,
     Tag, TagState, Task, TaskState, UserPreferences,
 };
-pub use ops::{CardPlace, Location, NewProject, NewTask, TaskPatch};
+pub use ops::{CardPlace, Location, NewProject, NewTask, ProjectPatch, TaskPatch};
 pub use pull::{Gone, PullResponse, PullUser};
 pub use push::{Command, Op, PushResult, PushStatus, PushSummary};
 pub use store::{Status, Store};
