@@ -244,6 +244,11 @@ imports that file through the same adapter path, uploaded as TaskPaper
 on its own page (see Upload format). Writing the outline back out is a
 later change.
 
+Reading the outline into items, notes, and tags is a library of our own,
+[`taskpaper`](https://github.com/marskal/taskpaper_ex), and writing one goes
+there too. It knows nothing of Marskal: what a tag, a folder, or an Inbox
+means here stays in the adapter.
+
 **Import** (`Marskal.Imports.TaskpaperAdapter`). A file is this format
 when it is UTF-8 text with a task or project line among its first lines;
 its name does not count. A task starts with a dash (or `*` or `+`, which

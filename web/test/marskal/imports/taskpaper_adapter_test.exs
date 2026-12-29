@@ -413,5 +413,21 @@ defmodule Marskal.Imports.TaskpaperAdapterTest do
     end
   end
 
+  test "a file that is not an outline is refused with a message for the user" do
+    assert_raise ArgumentError, ~r/not a TaskPaper outline/, fn ->
+      TaskpaperAdapter.parse("just words\n")
+    end
+
+    assert_raise ArgumentError, "This file is not UTF-8 text.", fn ->
+      TaskpaperAdapter.parse(<<0xFF, 0xFE>>)
+    end
+  end
+
+  test "a word joiner before an @ is dropped" do
+    graph = TaskpaperAdapter.parse("- Email \u2060@Anna\n")
+    assert [%{title: "Email @Anna"}] = graph.tasks
+    assert graph.tags == []
+  end
+
   defp task(graph, title), do: Enum.find(graph.tasks, &(&1.title == title))
 end

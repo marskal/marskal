@@ -23,7 +23,6 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   alias Marskal.Imports.ProjectNode
   alias Marskal.Imports.TagNode
   alias Marskal.Imports.TaskNode
-  alias Marskal.Imports.Taskpaper
   alias Marskal.Url
 
   @source "taskpaper"
@@ -59,7 +58,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   def key, do: @source
 
   @doc "Whether the bytes read as an outline: text with a task or project line."
-  def match?(bytes) when is_binary(bytes), do: not zip?(bytes) and Taskpaper.outline?(bytes)
+  def match?(bytes) when is_binary(bytes), do: not zip?(bytes) and TaskPaper.outline?(bytes)
   def match?(_bytes), do: false
 
   @doc """
@@ -69,7 +68,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   def parse(payload, opts \\ []) when is_binary(payload) do
     limits = Keyword.get(opts, :limits, %Limits{})
     kind_of = Keyword.get(opts, :kind_of, fn _source_id -> nil end)
-    {roots, skipped} = Taskpaper.parse(payload, limits.records)
+    {roots, skipped} = read!(payload, limits.records)
 
     acc =
       walk(roots, root_ctx(), %{
@@ -94,6 +93,24 @@ defmodule Marskal.Imports.TaskpaperAdapter do
       skipped_rows: acc.skipped
     }
     |> Problems.mark("TaskPaper")
+  end
+
+  # `Marskal.Imports.Parser` shows the message on the batch.
+  defp read!(payload, max) do
+    case TaskPaper.parse(payload, max_items: max, word_joiner_escape: true) do
+      {:ok, %{items: []}} ->
+        raise ArgumentError,
+              "This file is not a TaskPaper outline. A task starts with a dash, and a project ends with a colon."
+
+      {:ok, outline} ->
+        {outline.items, outline.skipped_notes}
+
+      {:error, :too_many_items} ->
+        raise ArgumentError, "This outline has too many items."
+
+      {:error, :invalid_encoding} ->
+        raise ArgumentError, "This file is not UTF-8 text."
+    end
   end
 
   defp root_ctx do
@@ -421,8 +438,7 @@ defmodule Marskal.Imports.TaskpaperAdapter do
 
   defp tag_paths(value) do
     value
-    |> split_commas()
-    |> Enum.map(&unescape/1)
+    |> TaskPaper.split_value()
     |> Enum.map(&tag_segments/1)
     |> Enum.reject(&(&1 == []))
   end
@@ -738,27 +754,8 @@ defmodule Marskal.Imports.TaskpaperAdapter do
   defp to_24(hour, "pm") when hour in 1..11, do: hour + 12
   defp to_24(_hour, _ampm), do: nil
 
-  defp split_commas(text), do: split_commas(text, "", [])
-
-  defp split_commas(<<"\\", char::utf8, rest::binary>>, current, acc),
-    do: split_commas(rest, current <> "\\" <> <<char::utf8>>, acc)
-
-  defp split_commas(<<",", rest::binary>>, current, acc),
-    do: split_commas(rest, "", [current | acc])
-
-  defp split_commas(<<char::utf8, rest::binary>>, current, acc),
-    do: split_commas(rest, current <> <<char::utf8>>, acc)
-
-  defp split_commas("", current, acc), do: Enum.reverse([current | acc])
-
   defp unescape(nil), do: ""
-  defp unescape(text), do: unescape(text, "")
-  defp unescape(<<"\\\\", rest::binary>>, acc), do: unescape(rest, acc <> "\\")
-  defp unescape(<<"\\(", rest::binary>>, acc), do: unescape(rest, acc <> "(")
-  defp unescape(<<"\\)", rest::binary>>, acc), do: unescape(rest, acc <> ")")
-  defp unescape(<<"\\,", rest::binary>>, acc), do: unescape(rest, acc <> ",")
-  defp unescape(<<char::utf8, rest::binary>>, acc), do: unescape(rest, acc <> <<char::utf8>>)
-  defp unescape("", acc), do: acc
+  defp unescape(text), do: TaskPaper.unescape(text)
 
   defp skip_notes(notes, acc) when notes in [nil, ""], do: acc
 
