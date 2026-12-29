@@ -2,9 +2,10 @@ defmodule MarskalWeb.SecurityTxt do
   @moduledoc """
   `/.well-known/security.txt` (RFC 9116) from the operator's settings.
 
-  The file is published only when a contact and an expiry are both set
-  and every value that is set is valid. An unconfigured server has no
-  file. The fields are the ones in the IANA security.txt registry.
+  The file is published only when a contact and an expiry are both set,
+  the expiry has not passed, and every value that is set is valid. An
+  unconfigured server has no file. The fields are the ones in the IANA
+  security.txt registry.
   """
 
   @keys [
@@ -20,20 +21,24 @@ defmodule MarskalWeb.SecurityTxt do
     :bug_bounty
   ]
 
+  # DateTime.from_iso8601/1 reads more of ISO 8601 than RFC 3339 allows: a
+  # space for the T, a comma fraction, an offset without its colon.
+  @rfc3339 ~r/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\z/
+
   @doc """
   The response body, or `:unconfigured` when no setting is present.
 
   `{:error, reason}` means a setting is present and the file would not
-  be a valid security.txt, so the server does not publish it. `config`
-  is the `SECURITY_TXT_*` values from the environment.
+  be a valid security.txt, or has expired by `now`, so the server does not
+  publish it. `config` is the `SECURITY_TXT_*` values from the environment.
   """
-  def render(config \\ Application.get_env(:marskal, __MODULE__, [])) do
+  def render(config \\ Application.get_env(:marskal, __MODULE__, []), now \\ DateTime.utc_now()) do
     values = Map.new(config)
 
     if unconfigured?(values) do
       :unconfigured
     else
-      assemble(values)
+      assemble(values, now)
     end
   end
 
@@ -41,9 +46,9 @@ defmodule MarskalWeb.SecurityTxt do
     Enum.all?(@keys, fn key -> blank?(values[key]) end)
   end
 
-  defp assemble(values) do
+  defp assemble(values, now) do
     with {:ok, contacts} <- contacts(values[:contact]),
-         {:ok, expires} <- expires(values[:expires]),
+         {:ok, expires} <- expires(values[:expires], now),
          {:ok, encryption} <-
            links(values[:encryption], "Encryption", "SECURITY_TXT_ENCRYPTION"),
          {:ok, acknowledgments} <-
@@ -80,17 +85,27 @@ defmodule MarskalWeb.SecurityTxt do
     end
   end
 
-  defp expires(value) do
+  defp expires(value, now) do
     if blank?(value) do
       {:error, "SECURITY_TXT_EXPIRES must be set"}
     else
       # RFC 3339 allows a lowercase "z". Elixir's parser accepts "Z".
       candidate = value |> String.trim() |> String.replace_suffix("z", "Z")
 
-      case DateTime.from_iso8601(candidate) do
-        {:ok, _datetime, _offset} -> {:ok, candidate}
-        {:error, _} -> {:error, "SECURITY_TXT_EXPIRES must be an RFC 3339 date and time"}
+      with true <- String.match?(candidate, @rfc3339),
+           {:ok, datetime, _offset} <- DateTime.from_iso8601(candidate) do
+        unexpired(candidate, datetime, now)
+      else
+        _ -> {:error, "SECURITY_TXT_EXPIRES must be an RFC 3339 date and time"}
       end
+    end
+  end
+
+  defp unexpired(value, datetime, now) do
+    if DateTime.after?(datetime, now) do
+      {:ok, value}
+    else
+      {:error, "SECURITY_TXT_EXPIRES has passed (#{value})"}
     end
   end
 

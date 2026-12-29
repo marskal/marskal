@@ -30,14 +30,14 @@ defmodule MarskalWeb.SecurityTxtControllerTest do
   test "GET /.well-known/security.txt is the configured file", %{conn: conn} do
     Application.put_env(:marskal, MarskalWeb.SecurityTxt,
       contact: "mailto:security@example.com",
-      expires: "2027-01-01T00:00:00Z"
+      expires: "2999-01-01T00:00:00Z"
     )
 
     conn = get(conn, ~p"/.well-known/security.txt")
 
     assert response(conn, 200) == """
            Contact: mailto:security@example.com
-           Expires: 2027-01-01T00:00:00Z
+           Expires: 2999-01-01T00:00:00Z
            """
 
     assert get_resp_header(conn, "content-type") == ["text/plain; charset=utf-8"]
@@ -48,7 +48,7 @@ defmodule MarskalWeb.SecurityTxtControllerTest do
   test "HEAD /.well-known/security.txt has no body", %{conn: conn} do
     Application.put_env(:marskal, MarskalWeb.SecurityTxt,
       contact: "mailto:security@example.com",
-      expires: "2027-01-01T00:00:00Z"
+      expires: "2999-01-01T00:00:00Z"
     )
 
     conn = head(conn, ~p"/.well-known/security.txt")
@@ -60,7 +60,7 @@ defmodule MarskalWeb.SecurityTxtControllerTest do
   test "an invalid setting is a 404 and a warning", %{conn: conn} do
     Application.put_env(:marskal, MarskalWeb.SecurityTxt,
       contact: "security@example.com",
-      expires: "2027-01-01T00:00:00Z"
+      expires: "2999-01-01T00:00:00Z"
     )
 
     log =
@@ -70,5 +70,19 @@ defmodule MarskalWeb.SecurityTxtControllerTest do
 
     assert log =~ "security.txt is not served"
     assert log =~ "SECURITY_TXT_CONTACT"
+  end
+
+  test "an expired file is a 404 and a warning", %{conn: conn} do
+    Application.put_env(:marskal, MarskalWeb.SecurityTxt,
+      contact: "mailto:security@example.com",
+      expires: "2020-01-01T00:00:00Z"
+    )
+
+    log =
+      capture_log(fn ->
+        assert response(get(conn, ~p"/.well-known/security.txt"), 404) == ""
+      end)
+
+    assert log =~ "SECURITY_TXT_EXPIRES has passed"
   end
 end

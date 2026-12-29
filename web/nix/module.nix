@@ -116,9 +116,11 @@ let
       SECURITY_TXT_BUG_BOUNTY = if txt.bugBounty then "true" else "false";
     };
 
+  # systemd reads this file, not a shell, and its quoting differs: a JSON
+  # string is a double-quoted value to it.
   securityTxtFile = pkgs.writeText "marskal-security.txt.env" (
     lib.concatStrings (
-      lib.mapAttrsToList (name: value: "${name}=${lib.escapeShellArg value}\n") securityTxtEnvironment
+      lib.mapAttrsToList (name: value: "${name}=${builtins.toJSON value}\n") securityTxtEnvironment
     )
   );
 
@@ -198,6 +200,7 @@ in
         example = "2027-01-01T00:00:00Z";
         description = ''
           When the file becomes stale, as an RFC 3339 date and time.
+          The server stops serving the file then.
           Sets `SECURITY_TXT_EXPIRES`.
         '';
       };
@@ -492,9 +495,10 @@ in
       serviceConfig = {
         User = "marskal";
         Group = "marskal";
-        EnvironmentFile =
-          [ cfg.secretsFile ]
-          ++ lib.optional (securityTxtEnvironment != { }) securityTxtFile;
+        EnvironmentFile = [
+          cfg.secretsFile
+        ]
+        ++ lib.optional (securityTxtEnvironment != { }) securityTxtFile;
         StateDirectory = "marskal";
         StateDirectoryMode = "0750";
         RuntimeDirectory = "marskal";
