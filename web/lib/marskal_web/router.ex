@@ -38,6 +38,7 @@ defmodule MarskalWeb.Router do
     pipe_through :health
 
     get "/up", HealthController, :show
+    get "/.well-known/security.txt", SecurityTxtController, :show
   end
 
   pipeline :api_auth do
