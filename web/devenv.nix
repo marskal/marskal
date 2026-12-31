@@ -1,5 +1,8 @@
 { pkgs, ... }:
 let
+  # OTP 29, the same set the production flake builds with (ADR 0016).
+  # languages.elixir.version follows beam-overlay's newest OTP for that
+  # Elixir, so the pin stays on these packages.
   beam = pkgs.beam.packages.erlang_29;
 in
 {
@@ -11,14 +14,14 @@ in
     pkgs.pkg-config
   ];
 
+  # Hex, Rebar, and Mix deps on shell entry, the same way npm installs
+  # assets below. MIX_HOME is this project's .devenv/state/mix. erl, erlc,
+  # and escript come from the Erlang this Elixir was built with.
   languages.elixir = {
     enable = true;
     package = beam.elixir_1_20;
-  };
-
-  languages.erlang = {
-    enable = true;
-    package = beam.erlang;
+    erlang.package = beam.erlang;
+    mix.deps.enable = true;
   };
 
   # npm for assets/, installed on shell entry. esbuild itself comes from the
