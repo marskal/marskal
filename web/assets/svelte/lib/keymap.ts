@@ -202,6 +202,7 @@ export function helpRows(): HelpRow[] {
     { action: t("New task below"), keys: ["n"], vim: ["o"] },
     { action: t("New task above"), keys: [], vim: ["O"] },
     { action: t("Edit in the inspector"), keys: [t("Enter")], vim: [] },
+    { action: t("Open the task menu"), keys: [{ chord: [t("Shift"), "F10"] }], vim: [] },
     {
       action: t("Move a card to the previous or next column"),
       keys: [{ chord: ["Alt", "←"] }, { chord: ["Alt", "→"] }],
